@@ -1,0 +1,54 @@
+{
+  "name": "리본케어 공식 홈페이지 모달 수정본",
+  "export_date": "2026-11-18",
+  "source_url": "https://reborncare-official-2026.hoony365.chatgpt.site",
+  "source_version": 2,
+  "source_commit": "749b2c64c3f7b29677e7d77f03b2bc96d80992f9",
+  "source_files_unchanged": true,
+  "files": {
+    "dist/app.js": {
+      "sha256": "dfd98b48b6d60ffef3957861de7fd9805e1480f551b51e5fd5f0f6fc0397c694",
+      "size_bytes": 25289
+    },
+    "dist/assets/care-companion.webp": {
+      "sha256": "d804657ffda25efd6a4c368ade7835b42422805c876b27c91a9ccf7e3e795800",
+      "size_bytes": 121562
+    },
+    "dist/assets/care-connection.webp": {
+      "sha256": "a5e22305b1ada89e4265c5d79ccc376268fd54b1dd7599c2bc08fae649559af8",
+      "size_bytes": 97128
+    },
+    "dist/assets/care.webp": {
+      "sha256": "dcc3a8553e74138909af61e440565cc89c8bb40e80c7c093fd35c6f92a3f9fd0",
+      "size_bytes": 241228
+    },
+    "dist/assets/hero.webp": {
+      "sha256": "e6d7177d71e8951666031d88afd812d9c2306039011f037713d51a500885934d",
+      "size_bytes": 162520
+    },
+    "dist/index.html": {
+      "sha256": "01c3a9e5cf675d3179b17293dded49ffe34fc7dfa2c9fdabda88de69fbde618f",
+      "size_bytes": 15375
+    },
+    "dist/modals.css": {
+      "sha256": "8228c00a3ec3fe0eb170bc05e54cbe69ea773f309b236a58ffb50726fa448086",
+      "size_bytes": 21956
+    },
+    "dist/modals.js": {
+      "sha256": "b3cc6860a00e52204a87c0ca4776bc2c3c688ef9cfca51ad61565444588c26c0",
+      "size_bytes": 12021
+    },
+    "dist/preview.html": {
+      "sha256": "23283aff93c799497ad3cdccdf7d1fbf7da776b45ca985ac45aa1ac6b9a9e297",
+      "size_bytes": 1962
+    },
+    "dist/styles.css": {
+      "sha256": "d48c25469359b5a20d3a501af61e1ff2c34fa164d8fd9f8c2054890d46b9fa22",
+      "size_bytes": 32294
+    }
+  },
+  "external_dependencies": [
+    "Google Fonts: DM Sans, Noto Sans KR"
+  ],
+  "functionality": "Design prototype. No backend submission, identity verification, or membership lookup."
+}

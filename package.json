@@ -1,0 +1,10 @@
+{
+  "name": "livon-platform",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix hoon/reborncare-official-antigravity run dev",
+    "start": "npm --prefix hoon/reborncare-official-antigravity start",
+    "preview": "npm --prefix hoon/reborncare-official-antigravity run preview"
+  }
+}
