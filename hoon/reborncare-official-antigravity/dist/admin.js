@@ -1,0 +1,3484 @@
+/* LivOn (RebornCare) Integrated Admin Console */
+(() => {
+  const CONVEX_URL = (window.LIVON_CONVEX_URL || "").replace(/\/+$/, "");
+  const TOKEN_KEY = "livon_admin_token";
+
+  let adminToken = localStorage.getItem(TOKEN_KEY) || "";
+  let currentView = "overview";
+  let popupSubTab = "banner"; // "banner" | "popups"
+  let analyticsLogTab = "logs"; // "logs" | "ips"
+
+  // Cached state for interactive filtering
+  let consultationsCache = { items: [], statusCounts: {}, categoryCounts: {} };
+  let consultFilter = { status: "all", category: "all", landing: "all", search: "" };
+
+  let analyticsState = (() => {
+    const end = getKstDateStr(0);
+    const start = getKstDateStr(-13);
+    return {
+      startDate: start,
+      endDate: end,
+      landingSlug: "all",
+      channelFilter: "all",
+      ipSearch: "",
+      lastData: null,
+    };
+  })();
+
+  let landingsCache = { mainStats: { pv: 0, uv: 0, conversions: 0 }, pages: [] };
+
+  const STATUS_META = {
+    pending: { label: "신규 접수", cls: "status-pending" },
+    consulting: { label: "상담 진행중", cls: "status-consulting" },
+    hold: { label: "보류 · 재연락", cls: "status-hold" },
+    matched: { label: "배정 · 계약진행", cls: "status-matched" },
+    completed: { label: "처리 완료", cls: "status-completed" },
+    cancelled: { label: "취소 · 종결", cls: "status-cancelled" },
+  };
+
+  const PRIORITY_META = {
+    normal: { label: "보통", cls: "prio-normal" },
+    high: { label: "중요", cls: "prio-high" },
+    urgent: { label: "긴급", cls: "prio-urgent" },
+  };
+
+  const CHANNEL_META = {
+    naver: { label: "네이버", cls: "ch-naver" },
+    google: { label: "구글", cls: "ch-google" },
+    kakao: { label: "카카오", cls: "ch-kakao" },
+    social: { label: "인스타·SNS", cls: "ch-social" },
+    youtube: { label: "유튜브", cls: "ch-youtube" },
+    daum: { label: "다음·줌", cls: "ch-daum" },
+    daangn: { label: "당근", cls: "ch-daangn" },
+    campaign: { label: "UTM 캠페인", cls: "ch-campaign" },
+    referral: { label: "외부링크", cls: "ch-referral" },
+    direct: { label: "직접 유입", cls: "ch-direct" },
+  };
+
+  const VIEW_META = {
+    overview: [
+      "대시보드 요약",
+      "리본케어 실시간 상담 현황, 오늘 방문자 통계 및 사이트 운영 상태를 확인합니다.",
+    ],
+    consultations: [
+      "상담 관리",
+      "간병 신청·멤버십 문의·간병인 지원·제휴 문의를 상태값별로 구분하여 체계적으로 관리합니다.",
+    ],
+    analytics: [
+      "통계 분석 (유입경로 · IP)",
+      "일자별 트래픽 추이, 검색·SNS 유입경로, UTM 성과 및 방문자 IP 상세 기록을 분석합니다.",
+    ],
+    hero: [
+      "히어로 섹션 관리",
+      "메인 홈페이지 첫 화면의 배경 이미지·영상·어두움 오버레이 및 문구를 실시간으로 수정합니다.",
+    ],
+    popups: [
+      "팝업 · 상단배너 관리",
+      "홈페이지 최상단 얇은 가로 바 배너와 레이어 팝업의 디자인·일정·노출 대상을 제어합니다.",
+    ],
+    landings: [
+      "랜딩페이지 복제 · 관리",
+      "메인 또는 기존 랜딩페이지를 원클릭 복제하여 광고·제휴 채널별 전용 랜딩페이지를 운영합니다.",
+    ],
+    footer: [
+      "푸터 관리",
+      "홈페이지 하단 고객케어센터, 사업자 법적 정보, 푸터 메뉴, 약관 및 어드민 바로가기를 관리합니다.",
+    ],
+    security: [
+      "보안 · 비밀번호 설정",
+      "관리자 콘솔 접속 비밀번호를 안전하게 변경합니다.",
+    ],
+  };
+
+  // ── Utilities ──
+
+  function getKstDateStr(offsetDays = 0) {
+    const d = new Date(Date.now() + 9 * 60 * 60 * 1000 + offsetDays * 86400000);
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(d.getUTCDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function escapeHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function normalizeAssetUrl(url) {
+    const s = String(url || "").trim();
+    if (!s) return "";
+    if (
+      s.startsWith("http://") ||
+      s.startsWith("https://") ||
+      s.startsWith("/") ||
+      s.startsWith("data:")
+    ) {
+      return s;
+    }
+    return "/" + s.replace(/^\.?\//, "");
+  }
+
+  function formatDateTime(ts) {
+    if (!ts) return "-";
+    const d = new Date(ts);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    return `${y}-${m}-${day} ${hh}:${mm}`;
+  }
+
+  function formatPhone(raw) {
+    const d = String(raw || "").replace(/\D/g, "");
+    if (d.length === 11) return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
+    if (d.length === 10) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+    return raw || "-";
+  }
+
+  function showToast(msg, type = "info") {
+    const stack = document.getElementById("toastStack");
+    if (!stack) return;
+    const el = document.createElement("div");
+    el.className = `toast ${type === "error" ? "is-error" : type === "success" ? "is-success" : ""}`;
+    el.textContent = msg;
+    stack.appendChild(el);
+    setTimeout(() => el.remove(), 3400);
+  }
+
+  function downloadCsv(filename, headers, rows) {
+    const escapeCell = (v) => {
+      const s = String(v ?? "").replace(/"/g, '""');
+      return `"${s}"`;
+    };
+    const csvLines = [
+      headers.map(escapeCell).join(","),
+      ...rows.map((r) => r.map(escapeCell).join(",")),
+    ];
+    const blob = new Blob(["\uFEFF" + csvLines.join("\r\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function callConvex(kind, path, args = {}) {
+    const res = await fetch(`${CONVEX_URL}/api/${kind}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path, args, format: "json" }),
+    });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok || !payload || payload.status !== "success") {
+      const msg = payload?.errorMessage || `오류가 발생했습니다 (${res.status})`;
+      if (msg.includes("인증이 필요") || msg.includes("세션이 만료")) {
+        handleLogout(false);
+      }
+      throw new Error(msg);
+    }
+    return payload.value;
+  }
+
+  const cq = (path, args = {}) => callConvex("query", path, args);
+  const cm = (path, args = {}) => callConvex("mutation", path, args);
+
+  async function uploadFileToConvex(file) {
+    const uploadUrl = await cm("admin:generateUploadUrl", { token: adminToken });
+    const res = await fetch(uploadUrl, {
+      method: "POST",
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+      body: file,
+    });
+    if (!res.ok) throw new Error("파일 업로드에 실패했습니다.");
+    const json = await res.json();
+    const storageId = json.storageId;
+    const publicUrl = await cq("admin:getStorageUrl", {
+      token: adminToken,
+      storageId,
+    });
+    return { storageId, publicUrl };
+  }
+
+  // ── Modal Helpers ──
+  const modalEl = document.getElementById("adminModal");
+  const modalTitleEl = document.getElementById("adminModalTitle");
+  const modalBodyEl = document.getElementById("adminModalBody");
+
+  function openModal(title, bodyHtml) {
+    modalTitleEl.textContent = title;
+    modalBodyEl.innerHTML = bodyHtml;
+    if (!modalEl.open) modalEl.showModal();
+  }
+
+  function closeModal() {
+    if (modalEl.open) modalEl.close();
+  }
+
+  document.getElementById("adminModalClose")?.addEventListener("click", closeModal);
+  modalEl?.addEventListener("click", (e) => {
+    if (e.target === modalEl) closeModal();
+  });
+
+  // ── Auth & App Bootstrap ──
+
+  async function initAdminApp() {
+    const envBadge = document.getElementById("sidebarEnvBadge");
+    if (envBadge) {
+      const env = window.LIVON_CONVEX_ENV || "unknown";
+      envBadge.textContent =
+        env === "development" ? "● 개발 서버 (Development)" : "● 운영 서버 (Production)";
+    }
+
+    if (adminToken) {
+      try {
+        const session = await cq("admin:verifyAdminSession", { token: adminToken });
+        if (session && session.valid) {
+          showAdminShell();
+          return;
+        }
+      } catch {
+        // fall through to login
+      }
+    }
+    showLoginScreen();
+  }
+
+  function showLoginScreen() {
+    document.getElementById("loginView").hidden = false;
+    document.getElementById("adminApp").hidden = true;
+  }
+
+  function showAdminShell() {
+    document.getElementById("loginView").hidden = true;
+    document.getElementById("adminApp").hidden = false;
+    switchView(currentView);
+  }
+
+  function handleLogout(notify = true) {
+    adminToken = "";
+    localStorage.removeItem(TOKEN_KEY);
+    showLoginScreen();
+    if (notify) showToast("로그아웃되었습니다.");
+  }
+
+  document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pwInput = document.getElementById("loginPassword");
+    const errEl = document.getElementById("loginError");
+    const btn = document.getElementById("loginSubmitBtn");
+    errEl.hidden = true;
+    btn.disabled = true;
+    btn.textContent = "인증 중...";
+
+    try {
+      const res = await cm("admin:loginAdmin", { password: pwInput.value });
+      adminToken = res.token;
+      localStorage.setItem(TOKEN_KEY, adminToken);
+      pwInput.value = "";
+      showToast("관리자 콘솔에 로그인했습니다.", "success");
+      showAdminShell();
+    } catch (err) {
+      errEl.textContent = err.message || "로그인에 실패했습니다.";
+      errEl.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "관리자 로그인";
+    }
+  });
+
+  document.getElementById("logoutBtn")?.addEventListener("click", () => handleLogout(true));
+
+  // Sidebar navigation
+  document.querySelectorAll("[data-nav]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.getElementById("adminSidebar")?.classList.remove("is-open");
+      switchView(btn.dataset.nav);
+    });
+  });
+
+  document.getElementById("openSidebarMobile")?.addEventListener("click", () => {
+    document.getElementById("adminSidebar")?.classList.add("is-open");
+  });
+  document.getElementById("closeSidebarMobile")?.addEventListener("click", () => {
+    document.getElementById("adminSidebar")?.classList.remove("is-open");
+  });
+  document.getElementById("refreshCurrentBtn")?.addEventListener("click", () => {
+    switchView(currentView);
+  });
+
+  async function switchView(view) {
+    currentView = view;
+    document.querySelectorAll("[data-nav]").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.nav === view);
+    });
+    const [title, sub] = VIEW_META[view] || ["관리자 콘솔", ""];
+    document.getElementById("pageTitle").textContent = title;
+    document.getElementById("pageSubtitle").textContent = sub;
+
+    const main = document.getElementById("adminMainContent");
+    main.innerHTML = `<div class="card"><p style="color:var(--muted);margin:0">데이터를 불러오는 중입니다...</p></div>`;
+
+    try {
+      if (view === "overview") await renderOverview(main);
+      else if (view === "consultations") await renderConsultations(main);
+      else if (view === "analytics") await renderAnalytics(main);
+      else if (view === "hero") await renderHeroManager(main);
+      else if (view === "popups") await renderPopupsAndBanner(main);
+      else if (view === "landings") await renderLandingsManager(main);
+      else if (view === "footer") await renderFooterManager(main);
+      else if (view === "security") renderSecurityManager(main);
+    } catch (err) {
+      main.innerHTML = `<div class="card"><h3 style="margin-top:0;color:var(--danger)">데이터 로드 오류</h3><p>${escapeHtml(
+        err.message
+      )}</p></div>`;
+    }
+  }
+
+  function updatePendingNavBadge(count) {
+    const badge = document.getElementById("navPendingBadge");
+    if (!badge) return;
+    if (count > 0) {
+      badge.textContent = String(count);
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
+  }
+
+  function renderStatusBadge(status) {
+    const m = STATUS_META[status] || { label: status, cls: "status-cancelled" };
+    return `<span class="badge ${m.cls}">${escapeHtml(m.label)}</span>`;
+  }
+
+  function renderChannelBadge(ch) {
+    const m = CHANNEL_META[ch] || { label: ch || "기타", cls: "ch-direct" };
+    return `<span class="ch-badge ${m.cls}">${escapeHtml(m.label)}</span>`;
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // 1. OVERVIEW DASHBOARD
+  // ═══════════════════════════════════════════════════════
+  async function renderOverview(container) {
+    const data = await cq("admin:getAdminOverview", { token: adminToken });
+    updatePendingNavBadge(data.pendingCount || 0);
+
+    container.innerHTML = `
+      <div class="kpi-grid">
+        <div class="kpi-card highlight">
+          <small>신규 상담 대기</small>
+          <strong>${data.pendingCount}건</strong>
+          <span>진행·보류 ${data.consultingCount}건 / 누적 ${data.totalConsultations}건</span>
+        </div>
+        <div class="kpi-card">
+          <small>오늘 페이지뷰 (PV)</small>
+          <strong>${data.todayPv.toLocaleString()}</strong>
+          <span>기준일: ${escapeHtml(data.todayKey)} (KST)</span>
+        </div>
+        <div class="kpi-card">
+          <small>오늘 순방문자 / 고유 IP</small>
+          <strong>${data.todayUv.toLocaleString()}명</strong>
+          <span>고유 IP ${data.todayIps.toLocaleString()}개</span>
+        </div>
+        <div class="kpi-card">
+          <small>팝업 · 상단 띠배너</small>
+          <strong>${data.activePopupsCount}개 활성</strong>
+          <span>상단 가로 배너: ${data.topBannerActive ? "노출 중" : "비활성"}</span>
+        </div>
+        <div class="kpi-card">
+          <small>복제 랜딩페이지</small>
+          <strong>${data.activeLandingsCount}개 운영</strong>
+          <span>전체 생성 ${data.totalLandingsCount}개</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>빠른 관리 바로가기</h3>
+            <p>자주 사용하는 사이트 운영 메뉴로 즉시 이동합니다.</p>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <button class="btn btn-primary" data-jump="consultations">✉ 미처리 상담 확인 (${data.pendingCount})</button>
+          <button class="btn btn-secondary" data-jump="hero">🖼 히어로 배경 변경</button>
+          <button class="btn btn-secondary" data-jump="popups">❐ 상단 배너 · 팝업 설정</button>
+          <button class="btn btn-secondary" data-jump="landings">⧉ 새 랜딩페이지 복제</button>
+          <button class="btn btn-secondary" data-jump="footer">☰ 하단 푸터 정보 수정</button>
+          <button class="btn btn-secondary" data-jump="analytics">📊 유입경로 · IP 분석</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>최근 접수된 상담</h3>
+              <p>가장 최근 접수된 신청 6건입니다.</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" data-jump="consultations">전체보기 →</button>
+          </div>
+          ${
+            data.recentConsultations.length
+              ? `<div class="table-wrap">
+                  <table class="data-table">
+                    <thead><tr><th>구분</th><th>신청자</th><th>연락처</th><th>상태</th><th>일시</th></tr></thead>
+                    <tbody>
+                      ${data.recentConsultations
+                        .map(
+                          (c) => `
+                        <tr>
+                          <td><b>${escapeHtml(c.category)}</b><br><small style="color:var(--muted)">${escapeHtml(
+                            c.landingSlug === "main" ? "메인" : `/l/${c.landingSlug}`
+                          )}</small></td>
+                          <td>${escapeHtml(c.name)}</td>
+                          <td class="mono">${escapeHtml(formatPhone(c.phone))}</td>
+                          <td>${renderStatusBadge(c.status)}</td>
+                          <td style="font-size:11.5px;color:var(--muted)">${formatDateTime(
+                            c.createdAt
+                          )}</td>
+                        </tr>`
+                        )
+                        .join("")}
+                    </tbody>
+                  </table>
+                </div>`
+              : `<div class="empty-box">접수된 상담 내역이 없습니다.</div>`
+          }
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>오늘 실시간 방문 유입 · IP</h3>
+              <p>오늘 접속한 방문자의 IP와 유입 채널입니다.</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" data-jump="analytics">상세 통계 →</button>
+          </div>
+          ${
+            data.recentVisits.length
+              ? `<div class="table-wrap">
+                  <table class="data-table">
+                    <thead><tr><th>시간</th><th>접속 IP</th><th>유입채널</th><th>랜딩</th><th>기기</th></tr></thead>
+                    <tbody>
+                      ${data.recentVisits
+                        .map(
+                          (v) => `
+                        <tr>
+                          <td style="font-size:11.5px;color:var(--muted)">${formatDateTime(
+                            v.timestamp
+                          ).slice(11)}</td>
+                          <td class="mono">${escapeHtml(v.ip)}</td>
+                          <td>${renderChannelBadge(v.channel)} <small style="color:var(--muted)">${escapeHtml(
+                            v.referrerDomain
+                          )}</small></td>
+                          <td>${escapeHtml(
+                            v.landingSlug === "main" ? "메인" : `/l/${v.landingSlug}`
+                          )}</td>
+                          <td>${escapeHtml(v.deviceType)}</td>
+                        </tr>`
+                        )
+                        .join("")}
+                    </tbody>
+                  </table>
+                </div>`
+              : `<div class="empty-box">오늘 기록된 방문 로그가 아직 없습니다.<br><small>홈페이지를 열면 실시간으로 IP와 유입경로가 자동 집계됩니다.</small></div>`
+          }
+        </div>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => switchView(btn.dataset.jump));
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // 2. CONSULTATION CRM MANAGEMENT
+  // ═══════════════════════════════════════════════════════
+  async function renderConsultations(container) {
+    const data = await cq("admin:listConsultations", { token: adminToken });
+    consultationsCache = data;
+    updatePendingNavBadge(data.statusCounts?.pending || 0);
+    paintConsultationView(container);
+  }
+
+  function getFilteredConsultations() {
+    return (consultationsCache.items || []).filter((item) => {
+      if (consultFilter.status !== "all" && item.status !== consultFilter.status)
+        return false;
+      if (consultFilter.category !== "all" && item.category !== consultFilter.category)
+        return false;
+      if (
+        consultFilter.landing !== "all" &&
+        item.landingSlug !== consultFilter.landing
+      )
+        return false;
+      if (consultFilter.search) {
+        const q = consultFilter.search.toLowerCase();
+        const hay = `${item.requestCode} ${item.name} ${item.phone} ${item.summary} ${item.assignee} ${item.adminMemo} ${item.ip}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function paintConsultationView(container) {
+    const sc = consultationsCache.statusCounts || {};
+    const cc = consultationsCache.categoryCounts || {};
+    const filtered = getFilteredConsultations();
+
+    const landingSet = new Map([["main", "공식 메인 홈페이지"]]);
+    for (const i of consultationsCache.items || []) {
+      if (i.landingSlug) landingSet.set(i.landingSlug, i.landingName || i.landingSlug);
+    }
+
+    const statusOrder = [
+      ["all", "전체"],
+      ["pending", "신규 접수"],
+      ["consulting", "상담 진행중"],
+      ["hold", "보류 · 재연락"],
+      ["matched", "배정 · 계약진행"],
+      ["completed", "처리 완료"],
+      ["cancelled", "취소 · 종결"],
+    ];
+
+    container.innerHTML = `
+      <div class="status-pills">
+        ${statusOrder
+          .map(
+            ([key, label]) => `
+          <button type="button" class="status-pill ${
+            consultFilter.status === key ? "is-active" : ""
+          }" data-status-tab="${key}">
+            <span>${label}</span>
+            <b>${sc[key] || 0}</b>
+          </button>`
+          )
+          .join("")}
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <select id="consultCategoryFilter">
+            <option value="all" ${consultFilter.category === "all" ? "selected" : ""}>모든 상담 유형 (${cc.all || 0})</option>
+            <option value="care" ${consultFilter.category === "care" ? "selected" : ""}>간병 신청 (${cc.care || 0})</option>
+            <option value="membership" ${consultFilter.category === "membership" ? "selected" : ""}>멤버십 문의 (${cc.membership || 0})</option>
+            <option value="caregiver" ${consultFilter.category === "caregiver" ? "selected" : ""}>간병인 지원 (${cc.caregiver || 0})</option>
+            <option value="partner" ${consultFilter.category === "partner" ? "selected" : ""}>기업·제휴 문의 (${cc.partner || 0})</option>
+          </select>
+
+          <select id="consultLandingFilter">
+            <option value="all">모든 랜딩페이지</option>
+            ${Array.from(landingSet.entries())
+              .map(
+                ([slug, name]) =>
+                  `<option value="${escapeHtml(slug)}" ${
+                    consultFilter.landing === slug ? "selected" : ""
+                  }>${escapeHtml(name)} (${escapeHtml(slug)})</option>`
+              )
+              .join("")}
+          </select>
+
+          <input type="search" id="consultSearchInput" class="search-input" placeholder="이름, 연락처, 접수번호, 지역, 메모, IP 검색..." value="${escapeHtml(
+            consultFilter.search
+          )}">
+
+          <button type="button" class="btn btn-secondary btn-sm" id="exportConsultCsvBtn">엑셀(CSV) 다운로드 ⬇</button>
+        </div>
+
+        ${
+          filtered.length
+            ? `<div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>접수번호 · 일시</th>
+                      <th>유형</th>
+                      <th>신청자 · 연락처</th>
+                      <th>주요 신청내용</th>
+                      <th>유입 랜딩 · 경로</th>
+                      <th>담당자 · 우선순위</th>
+                      <th>상태값 구분 (즉시변경)</th>
+                      <th>상세</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${filtered
+                      .map((item) => {
+                        const pMeta =
+                          PRIORITY_META[item.priority] || PRIORITY_META.normal;
+                        return `
+                      <tr data-consult-row="${escapeHtml(item.id)}" data-consult-cat="${escapeHtml(
+                          item.category
+                        )}">
+                        <td>
+                          <b class="mono">${escapeHtml(item.requestCode)}</b><br>
+                          <small style="color:var(--muted)">${formatDateTime(
+                            item.createdAt
+                          )}</small>
+                        </td>
+                        <td><b>${escapeHtml(item.categoryLabel)}</b></td>
+                        <td>
+                          <b>${escapeHtml(item.name)}</b><br>
+                          <a href="tel:${escapeHtml(
+                            item.phone
+                          )}" class="mono" style="color:var(--blue)">${escapeHtml(
+                          formatPhone(item.phone)
+                        )}</a>
+                        </td>
+                        <td style="max-width:250px">
+                          <div>${escapeHtml(item.summary)}</div>
+                          ${
+                            item.adminMemo
+                              ? `<small style="color:var(--rose);display:block;margin-top:3px">📝 ${escapeHtml(
+                                  item.adminMemo.slice(0, 42)
+                                )}</small>`
+                              : ""
+                          }
+                        </td>
+                        <td>
+                          <div style="font-size:12px;font-weight:600">${escapeHtml(
+                            item.landingSlug === "main"
+                              ? "메인 홈페이지"
+                              : item.landingName
+                          )}</div>
+                          <div style="margin-top:3px">${renderChannelBadge(
+                            item.channel
+                          )} ${
+                          item.ip
+                            ? `<small class="mono" style="color:var(--muted)">${escapeHtml(
+                                item.ip
+                              )}</small>`
+                            : ""
+                        }</div>
+                        </td>
+                        <td>
+                          <span class="badge ${pMeta.cls}">${pMeta.label}</span>
+                          <div style="font-size:12px;color:var(--muted);margin-top:3px">${escapeHtml(
+                            item.assignee || "미배정"
+                          )}</div>
+                        </td>
+                        <td>
+                          <select class="inline-select" data-quick-status="${escapeHtml(
+                            item.id
+                          )}" data-quick-cat="${escapeHtml(item.category)}">
+                            ${Object.entries(STATUS_META)
+                              .map(
+                                ([stKey, stVal]) =>
+                                  `<option value="${stKey}" ${
+                                    item.status === stKey ? "selected" : ""
+                                  }>${stVal.label}</option>`
+                              )
+                              .join("")}
+                          </select>
+                        </td>
+                        <td>
+                          <button type="button" class="btn btn-secondary btn-sm" data-open-consult="${escapeHtml(
+                            item.id
+                          )}">상세/메모</button>
+                        </td>
+                      </tr>`;
+                      })
+                      .join("")}
+                  </tbody>
+                </table>
+              </div>`
+            : `<div class="empty-box">조건에 해당하는 상담 내역이 없습니다.</div>`
+        }
+      </div>
+    `;
+
+    // Event bindings
+    container.querySelectorAll("[data-status-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        consultFilter.status = btn.dataset.statusTab;
+        paintConsultationView(container);
+      });
+    });
+
+    container.querySelector("#consultCategoryFilter")?.addEventListener("change", (e) => {
+      consultFilter.category = e.target.value;
+      paintConsultationView(container);
+    });
+
+    container.querySelector("#consultLandingFilter")?.addEventListener("change", (e) => {
+      consultFilter.landing = e.target.value;
+      paintConsultationView(container);
+    });
+
+    const searchEl = container.querySelector("#consultSearchInput");
+    searchEl?.addEventListener("input", (e) => {
+      consultFilter.search = e.target.value;
+      paintConsultationView(container);
+      const nextInput = container.querySelector("#consultSearchInput");
+      if (nextInput) {
+        nextInput.focus();
+        nextInput.setSelectionRange(nextInput.value.length, nextInput.value.length);
+      }
+    });
+
+    container.querySelectorAll("[data-quick-status]").forEach((sel) => {
+      sel.addEventListener("change", async (e) => {
+        const newStatus = e.target.value;
+        const id = sel.dataset.quickStatus;
+        const category = sel.dataset.quickCat;
+        try {
+          await cm("admin:updateConsultation", {
+            token: adminToken,
+            category,
+            id,
+            status: newStatus,
+            historyNote: "목록에서 상태 즉시 변경",
+          });
+          showToast(
+            `상담 상태가 [${STATUS_META[newStatus]?.label || newStatus}](으)로 변경되었습니다.`,
+            "success"
+          );
+          await renderConsultations(container);
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-open-consult]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = (consultationsCache.items || []).find(
+          (x) => x.id === btn.dataset.openConsult
+        );
+        if (item) openConsultationModal(item, container);
+      });
+    });
+
+    container.querySelector("#exportConsultCsvBtn")?.addEventListener("click", () => {
+      const rows = filtered.map((i) => [
+        i.requestCode,
+        formatDateTime(i.createdAt),
+        i.categoryLabel,
+        STATUS_META[i.status]?.label || i.status,
+        PRIORITY_META[i.priority]?.label || i.priority,
+        i.name,
+        formatPhone(i.phone),
+        i.summary,
+        i.assignee || "",
+        i.adminMemo || "",
+        i.landingName,
+        i.channel,
+        i.ip || "",
+      ]);
+      downloadCsv(
+        `리본케어_상담내역_${getKstDateStr(0)}.csv`,
+        [
+          "접수번호",
+          "접수일시",
+          "상담유형",
+          "상태",
+          "우선순위",
+          "신청자",
+          "연락처",
+          "신청내용",
+          "담당자",
+          "상담메모",
+          "유입랜딩",
+          "유입채널",
+          "접속IP",
+        ],
+        rows
+      );
+    });
+  }
+
+  function openConsultationModal(item, parentContainer) {
+    const historyHtml =
+      item.statusHistory && item.statusHistory.length
+        ? `<ul class="history-list">
+            ${[...item.statusHistory]
+              .reverse()
+              .map(
+                (h) => `
+              <li>
+                ${renderStatusBadge(h.status)}
+                <b style="margin-left:6px">${escapeHtml(h.changedBy || "관리자")}</b>
+                <span style="color:var(--muted);float:right">${formatDateTime(
+                  h.changedAt
+                )}</span>
+                ${
+                  h.note
+                    ? `<div style="margin-top:4px;color:#46524c">${escapeHtml(
+                        h.note
+                      )}</div>`
+                    : ""
+                }
+              </li>`
+              )
+              .join("")}
+          </ul>`
+        : `<p style="color:var(--muted);font-size:12.5px">기록된 상태 변경 이력이 없습니다.</p>`;
+
+    openModal(
+      `[${item.categoryLabel}] ${item.requestCode} 상세 관리`,
+      `
+      <div class="card" style="background:#fafbf9;margin-bottom:16px">
+        <div class="field-row" style="gap:10px">
+          ${item.details
+            .map(
+              (d) => `
+            <div style="grid-column:${
+              d.value && d.value.length > 30 ? "1 / -1" : "auto"
+            }">
+              <small style="color:var(--muted);display:block">${escapeHtml(
+                d.label
+              )}</small>
+              <strong style="font-size:14px;white-space:pre-wrap">${escapeHtml(
+                d.label.includes("연락처") ? formatPhone(d.value) : d.value
+              )}</strong>
+            </div>`
+            )
+            .join("")}
+        </div>
+        <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+        <div style="font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:14px">
+          <span><b>유입 랜딩:</b> ${escapeHtml(item.landingName)} (${escapeHtml(
+        item.landingSlug
+      )})</span>
+          <span><b>유입 채널:</b> ${renderChannelBadge(item.channel)}</span>
+          <span><b>신청 IP:</b> <code class="mono">${escapeHtml(
+            item.ip || "미기록"
+          )}</code></span>
+          ${
+            item.utmSource || item.utmCampaign
+              ? `<span><b>UTM:</b> ${escapeHtml(item.utmSource)} / ${escapeHtml(
+                  item.utmMedium
+                )} / ${escapeHtml(item.utmCampaign)}</span>`
+              : ""
+          }
+          ${
+            item.referrer
+              ? `<span style="width:100%"><b>상세 Referrer:</b> ${escapeHtml(
+                  item.referrer
+                )}</span>`
+              : ""
+          }
+        </div>
+      </div>
+
+      <form id="consultDetailForm">
+        <div class="field-row-3">
+          <label class="field">
+            <span>진행 상태값</span>
+            <select name="status">
+              ${Object.entries(STATUS_META)
+                .map(
+                  ([k, v]) =>
+                    `<option value="${k}" ${item.status === k ? "selected" : ""}>${
+                      v.label
+                    }</option>`
+                )
+                .join("")}
+            </select>
+          </label>
+          <label class="field">
+            <span>우선순위</span>
+            <select name="priority">
+              <option value="normal" ${item.priority === "normal" ? "selected" : ""}>보통</option>
+              <option value="high" ${item.priority === "high" ? "selected" : ""}>중요</option>
+              <option value="urgent" ${item.priority === "urgent" ? "selected" : ""}>긴급</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>담당 상담사</span>
+            <input type="text" name="assignee" value="${escapeHtml(
+              item.assignee
+            )}" placeholder="예: 김상담 매니저">
+          </label>
+        </div>
+
+        <label class="field">
+          <span>관리자 상담 메모 (내부 공유용)</span>
+          <textarea name="adminMemo" rows="4" placeholder="환자 상태, 통화 결과, 예상 비용 안내 내역 등을 기록하세요.">${escapeHtml(
+            item.adminMemo
+          )}</textarea>
+        </label>
+
+        <label class="field">
+          <span>상태 변경 코멘트 (이력 타임라인 추가용 · 선택)</span>
+          <input type="text" name="historyNote" placeholder="예: 1차 통화 완료, 내일 오전 10시 재통화 요청">
+        </label>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px">
+          <button type="button" class="btn btn-danger btn-sm" id="deleteConsultBtn">상담 내역 삭제</button>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn btn-secondary" id="cancelConsultModal">닫기</button>
+            <button type="submit" class="btn btn-primary">저장하기</button>
+          </div>
+        </div>
+      </form>
+
+      <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--line)">
+        <h4 style="margin:0 0 10px;font-size:13.5px">상태 변경 · 처리 히스토리</h4>
+        ${historyHtml}
+      </div>
+      `
+    );
+
+    modalBodyEl.querySelector("#cancelConsultModal")?.addEventListener("click", closeModal);
+
+    modalBodyEl
+      .querySelector("#deleteConsultBtn")
+      ?.addEventListener("click", async () => {
+        if (!confirm("이 상담 접수 내역을 영구 삭제하시겠습니까?")) return;
+        try {
+          await cm("admin:deleteConsultation", {
+            token: adminToken,
+            category: item.category,
+            id: item.id,
+          });
+          closeModal();
+          showToast("상담 내역이 삭제되었습니다.");
+          await renderConsultations(parentContainer);
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+
+    modalBodyEl
+      .querySelector("#consultDetailForm")
+      ?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        try {
+          await cm("admin:updateConsultation", {
+            token: adminToken,
+            category: item.category,
+            id: item.id,
+            status: String(fd.get("status")),
+            priority: String(fd.get("priority")),
+            assignee: String(fd.get("assignee") || ""),
+            adminMemo: String(fd.get("adminMemo") || ""),
+            historyNote: String(fd.get("historyNote") || ""),
+          });
+          closeModal();
+          showToast("상담 상세 정보 및 상태가 저장되었습니다.", "success");
+          await renderConsultations(parentContainer);
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // 3. DETAILED ANALYTICS (DAILY, REFERRER, UTM, IP LOGS)
+  // ═══════════════════════════════════════════════════════
+  async function renderAnalytics(container) {
+    const data = await cq("admin:getAnalyticsDashboard", {
+      token: adminToken,
+      startDate: analyticsState.startDate,
+      endDate: analyticsState.endDate,
+      landingSlug: analyticsState.landingSlug,
+      channelFilter: analyticsState.channelFilter,
+      ipSearch: analyticsState.ipSearch,
+    });
+    analyticsState.lastData = data;
+    paintAnalyticsView(container, data);
+  }
+
+  function paintAnalyticsView(container, data) {
+    const { kpi, dailySeries, channelBreakdown, referrerBreakdown, utmBreakdown, ipBreakdown, landingBreakdown, deviceStats, recentLogs, landingOptions } = data;
+    const maxPv = Math.max(1, ...dailySeries.map((d) => d.pv));
+    const maxHour = Math.max(1, ...(deviceStats.hourly || [1]));
+
+    container.innerHTML = `
+      <div class="card">
+        <div class="toolbar" style="margin-bottom:0">
+          <div style="display:flex;gap:5px">
+            <button type="button" class="btn btn-secondary btn-sm" data-range="0">오늘</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-range="-6">7일</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-range="-13">14일</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-range="-29">30일</button>
+          </div>
+          <input type="date" id="anaStart" value="${escapeHtml(analyticsState.startDate)}">
+          <span>~</span>
+          <input type="date" id="anaEnd" value="${escapeHtml(analyticsState.endDate)}">
+
+          <select id="anaLanding">
+            <option value="all" ${analyticsState.landingSlug === "all" ? "selected" : ""}>전체 페이지 통합</option>
+            ${(landingOptions || [])
+              .map(
+                (o) =>
+                  `<option value="${escapeHtml(o.slug)}" ${
+                    analyticsState.landingSlug === o.slug ? "selected" : ""
+                  }>${escapeHtml(o.name)} (${escapeHtml(o.slug)})</option>`
+              )
+              .join("")}
+          </select>
+
+          <select id="anaChannel">
+            <option value="all" ${analyticsState.channelFilter === "all" ? "selected" : ""}>모든 유입채널</option>
+            ${Object.entries(CHANNEL_META)
+              .map(
+                ([k, v]) =>
+                  `<option value="${k}" ${
+                    analyticsState.channelFilter === k ? "selected" : ""
+                  }>${v.label}</option>`
+              )
+              .join("")}
+          </select>
+
+          <input type="search" id="anaIpSearch" class="search-input" placeholder="IP 주소 또는 유입 도메인 검색..." value="${escapeHtml(
+            analyticsState.ipSearch
+          )}">
+
+          <button type="button" class="btn btn-primary btn-sm" id="anaApplyBtn">조회하기</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <small>총 페이지뷰 (PV)</small>
+          <strong>${kpi.totalPv.toLocaleString()}</strong>
+          <span>총 세션 ${kpi.uniqueSessions.toLocaleString()}회</span>
+        </div>
+        <div class="kpi-card">
+          <small>순방문자 수 (UV)</small>
+          <strong>${kpi.totalUv.toLocaleString()}명</strong>
+          <span>고유 브라우저 기준</span>
+        </div>
+        <div class="kpi-card">
+          <small>고유 접속 IP 수</small>
+          <strong>${kpi.uniqueIps.toLocaleString()}개</strong>
+          <span>실제 네트워크 IP 기준</span>
+        </div>
+        <div class="kpi-card highlight">
+          <small>상담 신청 전환수</small>
+          <strong>${kpi.totalConversions.toLocaleString()}건</strong>
+          <span>전환율(CVR) ${kpi.conversionRate}%</span>
+        </div>
+        <div class="kpi-card">
+          <small>모바일 접속 비중</small>
+          <strong>${kpi.mobileRatio}%</strong>
+          <span>PC ${(100 - kpi.mobileRatio).toFixed(1).replace(/\.0$/, "")}%</span>
+        </div>
+      </div>
+
+      <!-- Daily Chart & Daily Table -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>일자별 방문 추이 및 채널별 유입 분석</h3>
+            <p>선택 기간(${escapeHtml(analyticsState.startDate)} ~ ${escapeHtml(
+      analyticsState.endDate
+    )}) 동안의 일자별 PV(진녹색) · UV(로즈) 추이와 유입경로 상세 수치입니다.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="exportDailyCsvBtn">일자별 통계 CSV ⬇</button>
+        </div>
+
+        <div class="daily-chart">
+          ${dailySeries
+            .map((d) => {
+              const pvH = Math.max(3, Math.round((d.pv / maxPv) * 140));
+              const uvH = Math.max(3, Math.round((d.uv / maxPv) * 140));
+              return `
+              <div class="chart-col" title="${d.date}: PV ${d.pv} / UV ${d.uv} / IP ${d.uniqueIps} / 상담 ${d.conversions}">
+                <span class="chart-val">${d.pv || ""}</span>
+                <div class="chart-bars">
+                  <div class="bar-pv" style="height:${d.pv ? pvH : 2}px"></div>
+                  <div class="bar-uv" style="height:${d.uv ? uvH : 2}px"></div>
+                </div>
+                <span class="chart-lbl">${escapeHtml(d.date.slice(5))}</span>
+              </div>`;
+            })
+            .join("")}
+        </div>
+
+        <div class="table-wrap" style="margin-top:18px;max-height:310px;overflow-y:auto">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>일자</th>
+                <th>페이지뷰(PV)</th>
+                <th>순방문자(UV)</th>
+                <th>고유 IP</th>
+                <th>상담 전환</th>
+                <th>네이버</th>
+                <th>구글</th>
+                <th>카카오</th>
+                <th>SNS·유튜브</th>
+                <th>직접 유입</th>
+                <th>기타 외부</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${[...dailySeries]
+                .reverse()
+                .map(
+                  (d) => `
+                <tr>
+                  <td class="mono"><b>${escapeHtml(d.date)}</b></td>
+                  <td><b>${d.pv.toLocaleString()}</b></td>
+                  <td>${d.uv.toLocaleString()}</td>
+                  <td>${d.uniqueIps.toLocaleString()}</td>
+                  <td><b style="color:${d.conversions ? "var(--rose)" : "inherit"}">${
+                    d.conversions
+                  }건</b></td>
+                  <td>${d.naver}</td>
+                  <td>${d.google}</td>
+                  <td>${d.kakao}</td>
+                  <td>${d.social}</td>
+                  <td>${d.direct}</td>
+                  <td>${d.other}</td>
+                </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Channel & Referrer & Landing Breakdown -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>유입 채널 비중 · 상세 도메인 순위</h3>
+              <p>어느 검색엔진·SNS·외부 사이트에서 유입되었는지 분석합니다.</p>
+            </div>
+          </div>
+          ${
+            channelBreakdown.length
+              ? `<div class="horiz-bar-list" style="margin-bottom:22px">
+                  ${channelBreakdown
+                    .map(
+                      (c) => `
+                    <div class="horiz-bar-item">
+                      <div class="horiz-bar-meta">
+                        <span>${renderChannelBadge(c.channel)} <small style="color:var(--muted);margin-left:6px">UV ${
+                        c.uv
+                      }명 · 전환 ${c.conversions}건</small></span>
+                        <b>${c.pv}회 (${c.share}%)</b>
+                      </div>
+                      <div class="horiz-bar-track"><div class="horiz-bar-fill" style="width:${Math.max(
+                        2,
+                        c.share
+                      )}%"></div></div>
+                    </div>`
+                    )
+                    .join("")}
+                </div>`
+              : `<div class="empty-box">유입 데이터가 없습니다.</div>`
+          }
+
+          <h4 style="margin:16px 0 8px;font-size:13px;color:var(--muted)">상위 유입 도메인 (Referrer Host)</h4>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>유입 도메인</th><th>PV</th><th>순방문자(UV)</th></tr></thead>
+              <tbody>
+                ${
+                  referrerBreakdown.length
+                    ? referrerBreakdown
+                        .map(
+                          (r) =>
+                            `<tr><td class="mono">${escapeHtml(r.domain)}</td><td><b>${
+                              r.pv
+                            }</b></td><td>${r.uv}</td></tr>`
+                        )
+                        .join("")
+                    : `<tr><td colspan="3" style="color:var(--muted);text-align:center">기록 없음</td></tr>`
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>랜딩페이지별 성과 · 기기/환경 분포</h3>
+              <p>메인 홈페이지와 복제 랜딩페이지 각각의 유입 및 상담 전환율을 비교합니다.</p>
+            </div>
+          </div>
+          <div class="table-wrap" style="margin-bottom:20px">
+            <table class="data-table">
+              <thead><tr><th>랜딩페이지</th><th>PV</th><th>UV</th><th>고유 IP</th><th>상담전환</th><th>전환율</th></tr></thead>
+              <tbody>
+                ${landingBreakdown
+                  .map(
+                    (lp) => `
+                  <tr>
+                    <td>
+                      <b>${escapeHtml(lp.name)}</b><br>
+                      <a href="${
+                        lp.slug === "main" ? "/" : `/l/${encodeURIComponent(lp.slug)}`
+                      }" target="_blank" class="mono" style="font-size:11px;color:var(--blue)">${
+                      lp.slug === "main" ? "/" : `/l/${escapeHtml(lp.slug)}`
+                    } ↗</a>
+                    </td>
+                    <td><b>${lp.pv}</b></td>
+                    <td>${lp.uv}</td>
+                    <td>${lp.uniqueIps}</td>
+                    <td><b style="color:var(--rose)">${lp.conversions}건</b></td>
+                    <td>${lp.conversionRate}%</td>
+                  </tr>`
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+
+          <h4 style="margin:14px 0 8px;font-size:13px;color:var(--muted)">시간대별 접속 분포 (00시 ~ 23시)</h4>
+          <div style="display:grid;grid-template-columns:repeat(24,1fr);gap:3px;height:74px;align-items:end;padding-top:8px">
+            ${(deviceStats.hourly || [])
+              .map((cnt, hr) => {
+                const hPx = Math.max(3, Math.round((cnt / maxHour) * 52));
+                return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px" title="${hr}시: ${cnt}회">
+                  <div style="width:100%;height:${cnt ? hPx : 2}px;background:${
+                  cnt ? "#3b594d" : "#e5e8e3"
+                };border-radius:2px"></div>
+                  <span style="font-size:9px;color:var(--muted)">${hr}</span>
+                </div>`;
+              })
+              .join("")}
+          </div>
+
+          <div class="field-row-3" style="margin-top:16px">
+            <div style="background:#f8f9f7;padding:10px 12px;border-radius:8px;font-size:12px">
+              <b style="display:block;margin-bottom:5px">디바이스</b>
+              ${Object.entries(deviceStats.devices || {})
+                .map(([k, v]) => `<div>${escapeHtml(k)}: <b>${v}</b></div>`)
+                .join("") || "-"}
+            </div>
+            <div style="background:#f8f9f7;padding:10px 12px;border-radius:8px;font-size:12px">
+              <b style="display:block;margin-bottom:5px">운영체제 (OS)</b>
+              ${Object.entries(deviceStats.os || {})
+                .map(([k, v]) => `<div>${escapeHtml(k)}: <b>${v}</b></div>`)
+                .join("") || "-"}
+            </div>
+            <div style="background:#f8f9f7;padding:10px 12px;border-radius:8px;font-size:12px">
+              <b style="display:block;margin-bottom:5px">브라우저</b>
+              ${Object.entries(deviceStats.browsers || {})
+                .map(([k, v]) => `<div>${escapeHtml(k)}: <b>${v}</b></div>`)
+                .join("") || "-"}
+            </div>
+          </div>
+
+          ${
+            utmBreakdown.length
+              ? `<h4 style="margin:18px 0 8px;font-size:13px;color:var(--muted)">UTM 광고 파라미터 상세</h4>
+                 <div class="table-wrap">
+                   <table class="data-table">
+                     <thead><tr><th>Source</th><th>Medium</th><th>Campaign</th><th>PV</th><th>전환</th></tr></thead>
+                     <tbody>
+                       ${utmBreakdown
+                         .map(
+                           (u) =>
+                             `<tr><td>${escapeHtml(u.source)}</td><td>${escapeHtml(
+                               u.medium
+                             )}</td><td>${escapeHtml(u.campaign)}</td><td><b>${
+                               u.pv
+                             }</b></td><td>${u.conversions}건</td></tr>`
+                         )
+                         .join("")}
+                     </tbody>
+                   </table>
+                 </div>`
+              : ""
+          }
+        </div>
+      </div>
+
+      <!-- Detailed IP Summary & Raw Access Logs -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>IP별 접속 요약 및 개별 유입 상세 로그</h3>
+            <p>접속자 IP를 클릭하면 해당 IP의 전체 방문 경로만 필터링하여 추적할 수 있습니다.</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            ${
+              analyticsState.ipSearch
+                ? `<button type="button" class="btn btn-secondary btn-sm" id="clearIpFilterBtn">필터 해제 (${escapeHtml(
+                    analyticsState.ipSearch
+                  )} ×)</button>`
+                : ""
+            }
+            <button type="button" class="btn btn-secondary btn-sm" id="exportIpLogsCsvBtn">상세 접속로그 CSV ⬇</button>
+          </div>
+        </div>
+
+        <div class="subtabs">
+          <button type="button" class="subtab ${
+            analyticsLogTab === "logs" ? "is-active" : ""
+          }" data-log-tab="logs">실시간 개별 방문 로그 (${recentLogs.length})</button>
+          <button type="button" class="subtab ${
+            analyticsLogTab === "ips" ? "is-active" : ""
+          }" data-log-tab="ips">접속 IP별 누적 분석 (${ipBreakdown.length})</button>
+        </div>
+
+        ${
+          analyticsLogTab === "logs"
+            ? recentLogs.length
+              ? `<div class="table-wrap" style="max-height:480px;overflow-y:auto">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>접속 일시</th>
+                        <th>접속자 IP</th>
+                        <th>유입 채널 · 상세 경로(Referrer / UTM)</th>
+                        <th>접속 랜딩페이지</th>
+                        <th>기기 · OS · 브라우저</th>
+                        <th>상담전환</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${recentLogs
+                        .map(
+                          (l) => `
+                        <tr>
+                          <td class="mono" style="white-space:nowrap">${formatDateTime(
+                            l.timestamp
+                          )}</td>
+                          <td>
+                            <button type="button" class="mono" style="color:var(--blue);font-weight:700;text-decoration:underline" data-filter-ip="${escapeHtml(
+                              l.ip
+                            )}" title="이 IP만 필터링">${escapeHtml(l.ip)}</button>
+                          </td>
+                          <td style="max-width:340px">
+                            <div>${renderChannelBadge(l.channel)} <b>${escapeHtml(
+                            l.referrerDomain
+                          )}</b></div>
+                            ${
+                              l.referrer
+                                ? `<small style="color:var(--muted);display:block;word-break:break-all">${escapeHtml(
+                                    l.referrer.slice(0, 95)
+                                  )}</small>`
+                                : ""
+                            }
+                            ${
+                              l.utmSource || l.utmCampaign
+                                ? `<small style="color:var(--rose);display:block">UTM: ${escapeHtml(
+                                    l.utmSource
+                                  )} / ${escapeHtml(l.utmMedium)} / ${escapeHtml(
+                                    l.utmCampaign
+                                  )}</small>`
+                                : ""
+                            }
+                          </td>
+                          <td>
+                            <b>${escapeHtml(l.landingName)}</b><br>
+                            <small class="mono" style="color:var(--muted)">${escapeHtml(
+                              l.path
+                            )}</small>
+                          </td>
+                          <td style="font-size:12px">
+                            ${escapeHtml(l.deviceType)} · ${escapeHtml(l.os)}<br>
+                            <small style="color:var(--muted)">${escapeHtml(
+                              l.browser
+                            )} ${l.screenSize ? `(${escapeHtml(l.screenSize)})` : ""}</small>
+                          </td>
+                          <td>
+                            ${
+                              l.converted
+                                ? `<span class="badge status-completed">전환 완료 (${escapeHtml(
+                                    l.conversionCode
+                                  )})</span>`
+                                : `<span style="color:var(--muted);font-size:12px">-</span>`
+                            }
+                          </td>
+                        </tr>`
+                        )
+                        .join("")}
+                    </tbody>
+                  </table>
+                </div>`
+              : `<div class="empty-box">조건에 맞는 상세 방문 로그가 없습니다.</div>`
+            : ipBreakdown.length
+            ? `<div class="table-wrap" style="max-height:480px;overflow-y:auto">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>접속자 IP</th>
+                      <th>누적 PV</th>
+                      <th>세션 수</th>
+                      <th>유입 채널</th>
+                      <th>방문 랜딩페이지</th>
+                      <th>주요 기기 환경</th>
+                      <th>최근 접속 일시</th>
+                      <th>전환 여부</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${ipBreakdown
+                      .map(
+                        (ipRow) => `
+                      <tr>
+                        <td>
+                          <button type="button" class="mono" style="color:var(--blue);font-weight:700;text-decoration:underline" data-filter-ip="${escapeHtml(
+                            ipRow.ip
+                          )}">${escapeHtml(ipRow.ip)}</button>
+                        </td>
+                        <td><b>${ipRow.pv}회</b></td>
+                        <td>${ipRow.sessions}회</td>
+                        <td>${ipRow.channels.map(renderChannelBadge).join(" ")}</td>
+                        <td style="font-size:12px">${escapeHtml(
+                          ipRow.landings.join(", ")
+                        )}</td>
+                        <td style="font-size:12px">${escapeHtml(
+                          `${ipRow.device} · ${ipRow.os} · ${ipRow.browser}`
+                        )}</td>
+                        <td class="mono">${formatDateTime(ipRow.lastSeen)}</td>
+                        <td>${
+                          ipRow.converted
+                            ? `<span class="badge status-completed">상담 전환</span>`
+                            : `-`
+                        }</td>
+                      </tr>`
+                      )
+                      .join("")}
+                  </tbody>
+                </table>
+              </div>`
+            : `<div class="empty-box">집계된 IP 데이터가 없습니다.</div>`
+        }
+      </div>
+    `;
+
+    // Bind analytics events
+    container.querySelectorAll("[data-range]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const offset = Number(btn.dataset.range);
+        analyticsState.endDate = getKstDateStr(0);
+        analyticsState.startDate = getKstDateStr(offset);
+        renderAnalytics(container);
+      });
+    });
+
+    const applyFilters = () => {
+      analyticsState.startDate =
+        container.querySelector("#anaStart")?.value || analyticsState.startDate;
+      analyticsState.endDate =
+        container.querySelector("#anaEnd")?.value || analyticsState.endDate;
+      analyticsState.landingSlug =
+        container.querySelector("#anaLanding")?.value || "all";
+      analyticsState.channelFilter =
+        container.querySelector("#anaChannel")?.value || "all";
+      analyticsState.ipSearch =
+        container.querySelector("#anaIpSearch")?.value.trim() || "";
+      renderAnalytics(container);
+    };
+
+    container.querySelector("#anaApplyBtn")?.addEventListener("click", applyFilters);
+    container.querySelector("#anaLanding")?.addEventListener("change", applyFilters);
+    container.querySelector("#anaChannel")?.addEventListener("change", applyFilters);
+
+    container.querySelector("#clearIpFilterBtn")?.addEventListener("click", () => {
+      analyticsState.ipSearch = "";
+      renderAnalytics(container);
+    });
+
+    container.querySelectorAll("[data-log-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        analyticsLogTab = btn.dataset.logTab;
+        paintAnalyticsView(container, data);
+      });
+    });
+
+    container.querySelectorAll("[data-filter-ip]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        analyticsState.ipSearch = btn.dataset.filterIp;
+        analyticsLogTab = "logs";
+        renderAnalytics(container);
+      });
+    });
+
+    container.querySelector("#exportDailyCsvBtn")?.addEventListener("click", () => {
+      downloadCsv(
+        `리본케어_일자별통계_${analyticsState.startDate}_${analyticsState.endDate}.csv`,
+        ["일자", "PV", "UV", "고유IP", "상담전환", "네이버", "구글", "카카오", "SNS_유튜브", "직접유입", "기타"],
+        dailySeries.map((d) => [
+          d.date,
+          d.pv,
+          d.uv,
+          d.uniqueIps,
+          d.conversions,
+          d.naver,
+          d.google,
+          d.kakao,
+          d.social,
+          d.direct,
+          d.other,
+        ])
+      );
+    });
+
+    container.querySelector("#exportIpLogsCsvBtn")?.addEventListener("click", () => {
+      downloadCsv(
+        `리본케어_방문상세로그_${analyticsState.startDate}_${analyticsState.endDate}.csv`,
+        [
+          "접속일시",
+          "IP주소",
+          "유입채널",
+          "유입도메인",
+          "상세Referrer",
+          "UTM_Source",
+          "UTM_Medium",
+          "UTM_Campaign",
+          "접속랜딩",
+          "접속경로",
+          "기기",
+          "OS",
+          "브라우저",
+          "상담전환코드",
+        ],
+        recentLogs.map((l) => [
+          formatDateTime(l.timestamp),
+          l.ip,
+          CHANNEL_META[l.channel]?.label || l.channel,
+          l.referrerDomain,
+          l.referrer,
+          l.utmSource,
+          l.utmMedium,
+          l.utmCampaign,
+          l.landingName,
+          l.path,
+          l.deviceType,
+          l.os,
+          l.browser,
+          l.conversionCode || "",
+        ])
+      );
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // 4. HERO SECTION MANAGER
+  // ═══════════════════════════════════════════════════════
+  async function renderHeroManager(container) {
+    const settings = await cq("admin:getAdminSiteSettings", { token: adminToken });
+    const hero = { ...settings.hero };
+    if (hero.resolvedStorageUrl) {
+      hero.bgImageUrl = hero.resolvedStorageUrl;
+    }
+
+    const presets = [
+      { label: "기본 메인 히어로", url: "/assets/hero.webp" },
+      { label: "따뜻한 돌봄의 손길", url: "/assets/care.webp" },
+      { label: "케어 커넥션", url: "/assets/care-connection.webp" },
+      { label: "케어 컴패니언", url: "/assets/care-companion.webp" },
+    ];
+
+    container.innerHTML = `
+      <div class="grid-editor">
+        <form id="heroSettingsForm" class="card">
+          <div class="card-head">
+            <div>
+              <h3>메인 히어로 섹션 배경 · 문구 설정</h3>
+              <p>이미지 직접 업로드, 배경 영상(MP4), 초점 위치, 오버레이 어두움 농도를 자유롭게 조정할 수 있습니다.</p>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>배경 미디어 유형</span>
+            <select name="bgType" id="heroBgTypeSelect">
+              <option value="image" ${hero.bgType === "image" ? "selected" : ""}>고해상도 이미지 배경 (권장)</option>
+              <option value="video" ${hero.bgType === "video" ? "selected" : ""}>배경 비디오 (MP4 자동재생)</option>
+              <option value="color" ${hero.bgType === "color" ? "selected" : ""}>단색 · 브랜드 컬러 배경</option>
+            </select>
+          </label>
+
+          <div id="heroImageGroup">
+            <div class="upload-zone">
+              <div>
+                <b style="font-size:13px">내 PC에서 새 배경 이미지 업로드</b>
+                <div style="font-size:11.5px;color:var(--muted)">JPG, PNG, WEBP 파일 즉시 업로드 (Convex 클라우드 저장)</div>
+              </div>
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+                파일 선택 업로드
+                <input type="file" id="heroFileUpload" accept="image/*" hidden>
+              </label>
+            </div>
+
+            <label class="field">
+              <span>배경 이미지 URL (또는 업로드된 이미지 경로)</span>
+              <input type="text" name="bgImageUrl" id="heroBgImageUrlInput" value="${escapeHtml(
+                hero.bgImageUrl
+              )}" placeholder="/assets/hero.webp 또는 https://...">
+              <small class="hint">기본 제공 프리셋을 클릭하여 바로 변경할 수도 있습니다:</small>
+              <div class="preset-thumbs">
+                ${presets
+                  .map(
+                    (p) => `
+                  <button type="button" class="preset-thumb ${
+                    normalizeAssetUrl(hero.bgImageUrl) === p.url ? "is-selected" : ""
+                  }" data-preset-img="${p.url}" title="${p.label}">
+                    <img src="${p.url}" alt="${p.label}">
+                  </button>`
+                  )
+                  .join("")}
+              </div>
+            </label>
+          </div>
+
+          <div id="heroVideoGroup" hidden>
+            <div class="upload-zone">
+              <div>
+                <b style="font-size:13px">배경 MP4 비디오 파일 업로드</b>
+                <div style="font-size:11.5px;color:var(--muted)">음소거 루프 재생될 MP4 배경 영상을 업로드합니다.</div>
+              </div>
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+                MP4 업로드
+                <input type="file" id="heroVideoUpload" accept="video/mp4,video/webm" hidden>
+              </label>
+            </div>
+            <label class="field">
+              <span>배경 비디오 URL (MP4)</span>
+              <input type="text" name="bgVideoUrl" id="heroBgVideoUrlInput" value="${escapeHtml(
+                hero.bgVideoUrl || ""
+              )}" placeholder="https://.../hero-video.mp4">
+            </label>
+          </div>
+
+          <div id="heroColorGroup" hidden>
+            <label class="field">
+              <span>배경 컬러 선택</span>
+              <div style="display:flex;gap:10px;align-items:center">
+                <input type="color" id="heroBgColorPicker" value="${escapeHtml(
+                  hero.bgColor || "#3f4739"
+                )}" style="width:52px;height:38px;border:1px solid var(--line);border-radius:6px">
+                <input type="text" name="bgColor" id="heroBgColorText" value="${escapeHtml(
+                  hero.bgColor || "#3f4739"
+                )}">
+              </div>
+            </label>
+          </div>
+
+          <div class="field-row-3">
+            <label class="field">
+              <span>가로 초점 위치 (<b id="posXVal">${hero.bgPositionX}</b>%)</span>
+              <input type="range" name="bgPositionX" id="heroPosX" min="0" max="100" value="${
+                hero.bgPositionX ?? 68
+              }" style="width:100%;accent-color:var(--rose)">
+            </label>
+            <label class="field">
+              <span>세로 초점 위치 (<b id="posYVal">${hero.bgPositionY}</b>%)</span>
+              <input type="range" name="bgPositionY" id="heroPosY" min="0" max="100" value="${
+                hero.bgPositionY ?? 52
+              }" style="width:100%;accent-color:var(--rose)">
+            </label>
+            <label class="field">
+              <span>어두움 오버레이 (<b id="overlayVal">${hero.overlayOpacity}</b>%)</span>
+              <input type="range" name="overlayOpacity" id="heroOverlay" min="0" max="90" value="${
+                hero.overlayOpacity ?? 55
+              }" style="width:100%;accent-color:var(--rose)">
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div>
+              <b>배경 미세 줌/팬 모션 효과 활성화</b>
+              <small>히어로 배경 이미지가 부드럽게 살아 움직이는 연출을 적용합니다.</small>
+            </div>
+            <input type="checkbox" class="toggle-input" name="enableMotion" id="heroMotionToggle" ${
+              hero.enableMotion !== false ? "checked" : ""
+            }>
+          </div>
+
+          <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+
+          <label class="field">
+            <span>상단 영문 라벨 (Eyebrow)</span>
+            <input type="text" name="eyebrow" id="heroEyebrowInput" value="${escapeHtml(
+              hero.eyebrow
+            )}">
+          </label>
+
+          <label class="field">
+            <span>메인 헤드라인 타이틀 (줄바꿈은 &lt;br&gt; 입력)</span>
+            <input type="text" name="titleHtml" id="heroTitleInput" value="${escapeHtml(
+              hero.titleHtml
+            )}">
+          </label>
+
+          <label class="field">
+            <span>서브 설명 문구 (줄바꿈은 &lt;br&gt; 입력)</span>
+            <textarea name="descriptionHtml" id="heroDescInput" rows="2">${escapeHtml(
+              hero.descriptionHtml
+            )}</textarea>
+          </label>
+
+          <div class="field-row">
+            <label class="field">
+              <span>메인 버튼 문구</span>
+              <input type="text" name="primaryBtnText" id="heroPriBtnInput" value="${escapeHtml(
+                hero.primaryBtnText
+              )}">
+            </label>
+            <label class="field">
+              <span>메인 버튼 클릭 동작</span>
+              <select name="primaryBtnTarget">
+                ${renderTargetOptions(hero.primaryBtnTarget || "apply")}
+              </select>
+            </label>
+          </div>
+
+          <div class="field-row">
+            <label class="field">
+              <span>보조 버튼 문구</span>
+              <input type="text" name="secondaryBtnText" id="heroSecBtnInput" value="${escapeHtml(
+                hero.secondaryBtnText
+              )}">
+            </label>
+            <label class="field">
+              <span>보조 버튼 클릭 동작</span>
+              <select name="secondaryBtnTarget">
+                ${renderTargetOptions(hero.secondaryBtnTarget || "membership")}
+              </select>
+            </label>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px">
+            <button type="submit" class="btn btn-primary btn-lg">히어로 섹션 변경사항 저장</button>
+          </div>
+        </form>
+
+        <!-- Live Preview -->
+        <div>
+          <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">실시간 히어로 미리보기</div>
+          <div class="hero-preview-box" id="heroPreviewBox">
+            <div class="hero-preview-bg" id="heroPreviewBg"></div>
+            <div class="hero-preview-shade" id="heroPreviewShade"></div>
+            <div class="hero-preview-content">
+              <div class="hero-preview-eyebrow" id="prevEyebrow"></div>
+              <h4 id="prevTitle"></h4>
+              <p id="prevDesc"></p>
+              <div class="hero-preview-btns">
+                <span id="prevPriBtn"></span>
+                <span id="prevSecBtn"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    let uploadedStorageId = hero.bgStorageId || null;
+    const form = container.querySelector("#heroSettingsForm");
+    const typeSel = container.querySelector("#heroBgTypeSelect");
+    const imgGroup = container.querySelector("#heroImageGroup");
+    const vidGroup = container.querySelector("#heroVideoGroup");
+    const colGroup = container.querySelector("#heroColorGroup");
+
+    const syncTypeVisibility = () => {
+      const t = typeSel.value;
+      imgGroup.hidden = t !== "image";
+      vidGroup.hidden = t !== "video";
+      colGroup.hidden = t !== "color";
+      updatePreview();
+    };
+
+    const updatePreview = () => {
+      const t = typeSel.value;
+      const imgUrl = normalizeAssetUrl(
+        container.querySelector("#heroBgImageUrlInput").value || "/assets/hero.webp"
+      );
+      const col = container.querySelector("#heroBgColorText").value || "#3f4739";
+      const posX = container.querySelector("#heroPosX").value;
+      const posY = container.querySelector("#heroPosY").value;
+      const ov = Number(container.querySelector("#heroOverlay").value);
+
+      container.querySelector("#posXVal").textContent = posX;
+      container.querySelector("#posYVal").textContent = posY;
+      container.querySelector("#overlayVal").textContent = String(ov);
+
+      const bgEl = container.querySelector("#heroPreviewBg");
+      const shadeEl = container.querySelector("#heroPreviewShade");
+      if (t === "color") {
+        bgEl.style.backgroundImage = "none";
+        bgEl.style.backgroundColor = col;
+      } else {
+        bgEl.style.backgroundImage = `url('${imgUrl.replace(/'/g, "\\'")}')`;
+        bgEl.style.backgroundPosition = `${posX}% ${posY}%`;
+      }
+      const a = (ov / 100).toFixed(2);
+      shadeEl.style.background = `linear-gradient(90deg, rgba(13,25,18,${a}) 0%, rgba(18,29,21,${(
+        (ov / 100) *
+        0.6
+      ).toFixed(2)}) 50%, rgba(15,25,20,0.08) 100%)`;
+
+      container.querySelector("#prevEyebrow").textContent =
+        "● " + container.querySelector("#heroEyebrowInput").value;
+      container.querySelector("#prevTitle").innerHTML =
+        container.querySelector("#heroTitleInput").value;
+      container.querySelector("#prevDesc").innerHTML =
+        container.querySelector("#heroDescInput").value;
+      container.querySelector("#prevPriBtn").textContent =
+        container.querySelector("#heroPriBtnInput").value + " ↗";
+      container.querySelector("#prevSecBtn").textContent =
+        container.querySelector("#heroSecBtnInput").value + " ↗";
+    };
+
+    typeSel.addEventListener("change", syncTypeVisibility);
+    form.addEventListener("input", updatePreview);
+
+    container.querySelector("#heroBgColorPicker")?.addEventListener("input", (e) => {
+      container.querySelector("#heroBgColorText").value = e.target.value;
+      updatePreview();
+    });
+
+    container.querySelectorAll("[data-preset-img]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        uploadedStorageId = null;
+        container.querySelector("#heroBgImageUrlInput").value = btn.dataset.presetImg;
+        container.querySelectorAll("[data-preset-img]").forEach((b) =>
+          b.classList.toggle("is-selected", b === btn)
+        );
+        updatePreview();
+      });
+    });
+
+    container.querySelector("#heroBgImageUrlInput")?.addEventListener("input", () => {
+      uploadedStorageId = null;
+    });
+
+    container.querySelector("#heroFileUpload")?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      showToast("배경 이미지를 업로드하는 중입니다...");
+      try {
+        const { storageId, publicUrl } = await uploadFileToConvex(file);
+        uploadedStorageId = storageId;
+        container.querySelector("#heroBgImageUrlInput").value = publicUrl || "";
+        showToast("이미지가 업로드되었습니다. [저장]을 눌러 반영하세요.", "success");
+        updatePreview();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    container.querySelector("#heroVideoUpload")?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      showToast("배경 비디오를 업로드하는 중입니다...");
+      try {
+        const { publicUrl } = await uploadFileToConvex(file);
+        container.querySelector("#heroBgVideoUrlInput").value = publicUrl || "";
+        showToast("비디오 업로드가 완료되었습니다.", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      try {
+        await cm("admin:saveHeroSettings", {
+          token: adminToken,
+          hero: {
+            bgType: String(fd.get("bgType")),
+            bgImageUrl: String(fd.get("bgImageUrl") || "/assets/hero.webp").trim(),
+            bgStorageId: uploadedStorageId,
+            bgVideoUrl: String(fd.get("bgVideoUrl") || "").trim(),
+            bgColor: String(fd.get("bgColor") || "#3f4739").trim(),
+            bgPositionX: Number(fd.get("bgPositionX") || 68),
+            bgPositionY: Number(fd.get("bgPositionY") || 52),
+            overlayOpacity: Number(fd.get("overlayOpacity") || 55),
+            enableMotion: container.querySelector("#heroMotionToggle").checked,
+            eyebrow: String(fd.get("eyebrow") || "").trim(),
+            titleHtml: String(fd.get("titleHtml") || "").trim(),
+            descriptionHtml: String(fd.get("descriptionHtml") || "").trim(),
+            primaryBtnText: String(fd.get("primaryBtnText") || "").trim(),
+            primaryBtnTarget: String(fd.get("primaryBtnTarget") || "apply"),
+            secondaryBtnText: String(fd.get("secondaryBtnText") || "").trim(),
+            secondaryBtnTarget: String(fd.get("secondaryBtnTarget") || "membership"),
+          },
+        });
+        showToast("메인 히어로 섹션 설정이 즉시 반영되었습니다.", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    syncTypeVisibility();
+  }
+
+  function renderTargetOptions(currentVal) {
+    const options = [
+      ["apply", "간병 신청 모달 열기"],
+      ["membership", "멤버십 혜택 확인 모달 열기"],
+      ["membershipproducts", "멤버십 상품 목록 모달 열기"],
+      ["mycare", "나의 케어 조회 모달 열기"],
+      ["caregiver", "간병인 지원 모달 열기"],
+      ["partner", "기업·제휴 문의 모달 열기"],
+      ["diary", "AI 간병일지 체험 모달 열기"],
+      ["service", "간병 서비스 안내 모달 열기"],
+    ];
+    return options
+      .map(
+        ([k, lbl]) =>
+          `<option value="${k}" ${
+            currentVal === k || currentVal === `open:${k}` ? "selected" : ""
+          }>${lbl}</option>`
+      )
+      .join("");
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // 5. POPUPS & TOP THIN HORIZONTAL BANNER MANAGER
+  // ═══════════════════════════════════════════════════════
+  async function renderPopupsAndBanner(container) {
+    const [settings, popups, landingsRes] = await Promise.all([
+      cq("admin:getAdminSiteSettings", { token: adminToken }),
+      cq("admin:listPopups", { token: adminToken }),
+      cq("admin:listLandingPages", { token: adminToken }),
+    ]);
+
+    landingsCache = landingsRes;
+    paintPopupsAndBanner(container, settings.topBanner, popups, landingsRes.pages || []);
+  }
+
+  function paintPopupsAndBanner(container, topBanner, popups, landingPages) {
+    const bannerThemes = [
+      { name: "딥 포레스트 그린", bg: "#253930", text: "#f7f6f2" },
+      { name: "리본 로즈 와인", bg: "#8f4959", text: "#ffffff" },
+      { name: "에디토리얼 차콜", bg: "#1f2523", text: "#f3f5f2" },
+      { name: "웜 아이보리 크림", bg: "#f4ebe8", text: "#3a292d" },
+    ];
+
+    container.innerHTML = `
+      <div class="subtabs">
+        <button type="button" class="subtab ${
+          popupSubTab === "banner" ? "is-active" : ""
+        }" data-psub="banner">상단 얇은 가로 바 배너 (Top Bar)</button>
+        <button type="button" class="subtab ${
+          popupSubTab === "popups" ? "is-active" : ""
+        }" data-psub="popups">레이어 팝업 관리 (${popups.length})</button>
+      </div>
+
+      ${
+        popupSubTab === "banner"
+          ? `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>상단 얇은 가로 바 배너 실시간 미리보기</h3>
+              <p>홈페이지 최상단 헤더 위에 슬림한 가로 바 형태로 노출됩니다.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="resetBannerHideBtn" title="내 브라우저에서 오늘 하루 보지 않기 기록 초기화">내 브라우저 숨김 해제</button>
+          </div>
+
+          <div id="liveRibbonPreview" style="border-radius:8px;overflow:hidden;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;background:${escapeHtml(
+            topBanner.bgColor || "#253930"
+          )};color:${escapeHtml(topBanner.textColor || "#f7f6f2")}">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:auto">
+              <span id="rbPrevBadge" style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(255,255,255,.16)">${escapeHtml(
+                topBanner.badgeText || ""
+              )}</span>
+              <span id="rbPrevMsg" style="font-size:13px">${escapeHtml(
+                topBanner.message || ""
+              )}</span>
+              <u id="rbPrevLink" style="font-size:12px;font-weight:600">${escapeHtml(
+                topBanner.linkText || ""
+              )} ↗</u>
+            </div>
+            <span style="font-size:12px;opacity:.75">오늘 하루 열지 않기 ×</span>
+          </div>
+
+          <form id="topBannerForm">
+            <div class="switch-row">
+              <div>
+                <b>상단 가로 바 배너 활성화</b>
+                <small>비활성화하면 홈페이지 상단에서 즉시 숨겨집니다.</small>
+              </div>
+              <input type="checkbox" class="toggle-input" id="rbIsActive" ${
+                topBanner.isActive ? "checked" : ""
+              }>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span>강조 배지 라벨 (선택)</span>
+                <input type="text" id="rbBadgeText" value="${escapeHtml(
+                  topBanner.badgeText || ""
+                )}" placeholder="예: NEW BENEFIT / 공지 / EVENT">
+              </label>
+              <label class="field">
+                <span>배너 컬러 프리셋 빠른 선택</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  ${bannerThemes
+                    .map(
+                      (th) =>
+                        `<button type="button" class="btn btn-secondary btn-sm" data-rb-bg="${th.bg}" data-rb-txt="${th.text}">
+                          <span style="width:12px;height:12px;border-radius:50%;background:${th.bg};border:1px solid #ccc"></span>
+                          ${th.name}
+                        </button>`
+                    )
+                    .join("")}
+                </div>
+              </label>
+            </div>
+
+            <label class="field">
+              <span>배너 안내 문구</span>
+              <input type="text" id="rbMessage" required value="${escapeHtml(
+                topBanner.message || ""
+              )}" placeholder="상단 가로 바에 표시할 한 줄 메시지를 입력하세요">
+            </label>
+
+            <div class="field-row">
+              <label class="field">
+                <span>우측 바로가기 버튼 문구 (선택)</span>
+                <input type="text" id="rbLinkText" value="${escapeHtml(
+                  topBanner.linkText || ""
+                )}" placeholder="예: 자세히 보기">
+              </label>
+              <label class="field">
+                <span>클릭 시 연결 타겟 (모달 또는 URL)</span>
+                <input type="text" id="rbLinkTarget" list="targetSuggestions" value="${escapeHtml(
+                  topBanner.linkTarget || ""
+                )}" placeholder="예: open:apply, open:membershipproducts, https://...">
+                <datalist id="targetSuggestions">
+                  <option value="open:apply">간병 신청 모달</option>
+                  <option value="open:membershipproducts">멤버십 상품 목록 모달</option>
+                  <option value="open:membership">멤버십 혜택 조회 모달</option>
+                  <option value="open:partner">기업 제휴문의 모달</option>
+                  <option value="open:diary">AI 간병일지 모달</option>
+                  <option value="#membership-products">멤버십 상품 섹션 스크롤</option>
+                </datalist>
+              </label>
+            </div>
+
+            <div class="field-row-3">
+              <label class="field">
+                <span>배경색</span>
+                <div style="display:flex;gap:8px">
+                  <input type="color" id="rbBgPicker" value="${escapeHtml(
+                    topBanner.bgColor || "#253930"
+                  )}" style="width:44px;height:38px;border:1px solid var(--line);border-radius:6px">
+                  <input type="text" id="rbBgColor" value="${escapeHtml(
+                    topBanner.bgColor || "#253930"
+                  )}">
+                </div>
+              </label>
+              <label class="field">
+                <span>글자색</span>
+                <div style="display:flex;gap:8px">
+                  <input type="color" id="rbTxtPicker" value="${escapeHtml(
+                    topBanner.textColor || "#f7f6f2"
+                  )}" style="width:44px;height:38px;border:1px solid var(--line);border-radius:6px">
+                  <input type="text" id="rbTextColor" value="${escapeHtml(
+                    topBanner.textColor || "#f7f6f2"
+                  )}">
+                </div>
+              </label>
+              <label class="field">
+                <span>닫기(오늘 하루 숨김) 버튼 허용</span>
+                <select id="rbDismissible">
+                  <option value="true" ${topBanner.dismissible !== false ? "selected" : ""}>닫기 버튼 표시</option>
+                  <option value="false" ${topBanner.dismissible === false ? "selected" : ""}>고정 노출 (닫기 숨김)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span>노출 시작일 (비워두면 즉시 노출)</span>
+                <input type="date" id="rbStartDate" value="${escapeHtml(
+                  topBanner.startDate || ""
+                )}">
+              </label>
+              <label class="field">
+                <span>노출 종료일 (비워두면 상시 노출)</span>
+                <input type="date" id="rbEndDate" value="${escapeHtml(
+                  topBanner.endDate || ""
+                )}">
+              </label>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;margin-top:10px">
+              <button type="submit" class="btn btn-primary btn-lg">상단 가로 바 배너 저장</button>
+            </div>
+          </form>
+        </div>`
+          : `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>레이어 팝업 목록</h3>
+              <p>이미지형·텍스트형 공지 및 이벤트 팝업을 여러 개 등록하고 노출 위치·기간·대상 랜딩을 관리합니다.</p>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button type="button" class="btn btn-secondary btn-sm" id="resetAllPopupHideBtn">내 브라우저 팝업 숨김 초기화</button>
+              <button type="button" class="btn btn-primary" id="newPopupBtn">+ 새 팝업 만들기</button>
+            </div>
+          </div>
+
+          ${
+            popups.length
+              ? `<div class="item-cards">
+                  ${popups
+                    .map(
+                      (p) => `
+                    <div class="item-card">
+                      ${
+                        p.resolvedImageUrl
+                          ? `<div class="item-card-thumb"><img src="${escapeHtml(
+                              normalizeAssetUrl(p.resolvedImageUrl)
+                            )}" alt="${escapeHtml(p.title)}"></div>`
+                          : `<div class="item-card-thumb" style="display:grid;place-items:center;color:var(--muted);font-size:12px">텍스트 전용 팝업</div>`
+                      }
+                      <div class="item-card-body">
+                        <div style="display:flex;justify-content:space-between;align-items:center">
+                          <span class="badge ${
+                            p.isActive ? "status-completed" : "status-cancelled"
+                          }">${p.isActive ? "노출 중" : "비활성"}</span>
+                          <small style="color:var(--muted)">순서 #${p.order} · ${escapeHtml(
+                        p.position
+                      )}</small>
+                        </div>
+                        <h4>${escapeHtml(p.title)}</h4>
+                        <div style="font-size:12px;color:var(--muted)">
+                          대상: <b>${
+                            p.targetLanding === "all"
+                              ? "전체 페이지"
+                              : p.targetLanding === "main"
+                              ? "공식 메인만"
+                              : `/l/${escapeHtml(p.targetLanding)}`
+                          }</b><br>
+                          기간: ${escapeHtml(p.startDate || "상시")} ~ ${escapeHtml(
+                        p.endDate || "상시"
+                      )}
+                        </div>
+                      </div>
+                      <div class="item-card-foot">
+                        <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer">
+                          <input type="checkbox" data-toggle-popup="${escapeHtml(
+                            p._id
+                          )}" ${p.isActive ? "checked" : ""} style="accent-color:var(--rose)">
+                          노출 ON
+                        </label>
+                        <div style="display:flex;gap:6px">
+                          <button type="button" class="btn btn-secondary btn-sm" data-edit-popup="${escapeHtml(
+                            p._id
+                          )}">수정</button>
+                          <button type="button" class="btn btn-danger btn-sm" data-del-popup="${escapeHtml(
+                            p._id
+                          )}">삭제</button>
+                        </div>
+                      </div>
+                    </div>`
+                    )
+                    .join("")}
+                </div>`
+              : `<div class="empty-box">등록된 레이어 팝업이 없습니다.<br><br><button type="button" class="btn btn-primary" id="newPopupEmptyBtn">+ 첫 팝업 등록하기</button></div>`
+          }
+        </div>`
+      }
+    `;
+
+    container.querySelectorAll("[data-psub]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        popupSubTab = btn.dataset.psub;
+        paintPopupsAndBanner(container, topBanner, popups, landingPages);
+      });
+    });
+
+    if (popupSubTab === "banner") {
+      const syncBannerPrev = () => {
+        const box = container.querySelector("#liveRibbonPreview");
+        const bg = container.querySelector("#rbBgColor").value;
+        const txt = container.querySelector("#rbTextColor").value;
+        box.style.background = bg;
+        box.style.color = txt;
+        const badgeEl = container.querySelector("#rbPrevBadge");
+        const bVal = container.querySelector("#rbBadgeText").value;
+        badgeEl.textContent = bVal;
+        badgeEl.hidden = !bVal;
+        container.querySelector("#rbPrevMsg").textContent =
+          container.querySelector("#rbMessage").value;
+        const lVal = container.querySelector("#rbLinkText").value;
+        const linkEl = container.querySelector("#rbPrevLink");
+        linkEl.textContent = lVal ? `${lVal} ↗` : "";
+        linkEl.hidden = !lVal;
+      };
+
+      container.querySelectorAll("[data-rb-bg]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          container.querySelector("#rbBgColor").value = btn.dataset.rbBg;
+          container.querySelector("#rbBgPicker").value = btn.dataset.rbBg;
+          container.querySelector("#rbTextColor").value = btn.dataset.rbTxt;
+          container.querySelector("#rbTxtPicker").value = btn.dataset.rbTxt;
+          syncBannerPrev();
+        });
+      });
+
+      container.querySelector("#rbBgPicker")?.addEventListener("input", (e) => {
+        container.querySelector("#rbBgColor").value = e.target.value;
+        syncBannerPrev();
+      });
+      container.querySelector("#rbTxtPicker")?.addEventListener("input", (e) => {
+        container.querySelector("#rbTextColor").value = e.target.value;
+        syncBannerPrev();
+      });
+      container.querySelector("#topBannerForm")?.addEventListener("input", syncBannerPrev);
+
+      container.querySelector("#resetBannerHideBtn")?.addEventListener("click", () => {
+        Object.keys(localStorage).forEach((k) => {
+          if (k.startsWith("livon_hide_banner_")) localStorage.removeItem(k);
+        });
+        showToast("이 브라우저의 상단 배너 숨김 기록이 초기화되었습니다.", "success");
+      });
+
+      container.querySelector("#topBannerForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const updated = {
+          isActive: container.querySelector("#rbIsActive").checked,
+          badgeText: container.querySelector("#rbBadgeText").value.trim(),
+          message: container.querySelector("#rbMessage").value.trim(),
+          linkText: container.querySelector("#rbLinkText").value.trim(),
+          linkTarget: container.querySelector("#rbLinkTarget").value.trim(),
+          bgColor: container.querySelector("#rbBgColor").value.trim(),
+          textColor: container.querySelector("#rbTextColor").value.trim(),
+          dismissible: container.querySelector("#rbDismissible").value === "true",
+          startDate: container.querySelector("#rbStartDate").value,
+          endDate: container.querySelector("#rbEndDate").value,
+        };
+        try {
+          await cm("admin:saveTopBanner", { token: adminToken, topBanner: updated });
+          showToast("상단 얇은 가로 바 배너 설정이 저장되었습니다.", "success");
+          await renderPopupsAndBanner(container);
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    } else {
+      const openCreate = () => openPopupEditorModal(null, popups.length + 1, landingPages, container);
+      container.querySelector("#newPopupBtn")?.addEventListener("click", openCreate);
+      container.querySelector("#newPopupEmptyBtn")?.addEventListener("click", openCreate);
+
+      container.querySelector("#resetAllPopupHideBtn")?.addEventListener("click", () => {
+        Object.keys(localStorage).forEach((k) => {
+          if (k.startsWith("livon_popup_hide_")) localStorage.removeItem(k);
+        });
+        showToast("이 브라우저의 팝업 '보지 않기' 기록이 모두 해제되었습니다.", "success");
+      });
+
+      container.querySelectorAll("[data-toggle-popup]").forEach((chk) => {
+        chk.addEventListener("change", async () => {
+          try {
+            await cm("admin:togglePopup", {
+              token: adminToken,
+              id: chk.dataset.togglePopup,
+              isActive: chk.checked,
+            });
+            showToast(chk.checked ? "팝업 노출이 켜졌습니다." : "팝업이 비활성화되었습니다.");
+            await renderPopupsAndBanner(container);
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        });
+      });
+
+      container.querySelectorAll("[data-edit-popup]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = popups.find((x) => x._id === btn.dataset.editPopup);
+          if (p) openPopupEditorModal(p, p.order, landingPages, container);
+        });
+      });
+
+      container.querySelectorAll("[data-del-popup]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("선택한 팝업을 삭제하시겠습니까?")) return;
+          try {
+            await cm("admin:deletePopup", {
+              token: adminToken,
+              id: btn.dataset.delPopup,
+            });
+            showToast("팝업이 삭제되었습니다.");
+            await renderPopupsAndBanner(container);
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        });
+      });
+    }
+  }
+
+  function openPopupEditorModal(popup, defaultOrder, landingPages, parentContainer) {
+    const p = popup || {
+      order: defaultOrder,
+      title: "",
+      subtitle: "NOTICE",
+      bodyHtml: "",
+      imageUrl: "",
+      imageStorageId: null,
+      linkUrl: "open:apply",
+      linkLabel: "간병 상담 신청하기",
+      position: "bottom-left",
+      width: 380,
+      isActive: true,
+      targetLanding: "all",
+      startDate: "",
+      endDate: "",
+      dismissHours: 24,
+      theme: "light",
+    };
+
+    let popupStorageId = p.imageStorageId || null;
+
+    openModal(
+      popup ? "레이어 팝업 수정" : "새 레이어 팝업 등록",
+      `
+      <form id="popupModalForm">
+        <div class="switch-row">
+          <div>
+            <b>팝업 즉시 노출 활성화</b>
+            <small>지정한 기간과 대상 페이지에 맞춰 팝업을 표시합니다.</small>
+          </div>
+          <input type="checkbox" class="toggle-input" id="pmIsActive" ${
+            p.isActive ? "checked" : ""
+          }>
+        </div>
+
+        <div class="field-row">
+          <label class="field">
+            <span>상단 소제목 라벨 (선택)</span>
+            <input type="text" name="subtitle" value="${escapeHtml(
+              p.subtitle || ""
+            )}" placeholder="예: SPECIAL EVENT / 공지사항">
+          </label>
+          <label class="field">
+            <span>노출 대상 페이지</span>
+            <select name="targetLanding">
+              <option value="all" ${p.targetLanding === "all" ? "selected" : ""}>전체 페이지 (메인 + 모든 복제 랜딩)</option>
+              <option value="main" ${p.targetLanding === "main" ? "selected" : ""}>공식 메인 홈페이지만</option>
+              ${landingPages
+                .map(
+                  (lp) =>
+                    `<option value="${escapeHtml(lp.slug)}" ${
+                      p.targetLanding === lp.slug ? "selected" : ""
+                    }>복제 랜딩: ${escapeHtml(lp.name)} (/l/${escapeHtml(
+                      lp.slug
+                    )})</option>`
+                )
+                .join("")}
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>팝업 메인 제목</span>
+          <input type="text" name="title" required value="${escapeHtml(
+            p.title
+          )}" placeholder="팝업 제목을 입력하세요">
+        </label>
+
+        <div class="upload-zone">
+          <div>
+            <b style="font-size:13px">팝업 이미지 파일 업로드 (선택)</b>
+            <div style="font-size:11.5px;color:var(--muted)">배너 포스터나 안내 이미지를 PC에서 바로 업로드합니다.</div>
+          </div>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+            이미지 업로드
+            <input type="file" id="pmImageFile" accept="image/*" hidden>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>팝업 이미지 URL (비워두면 텍스트형 팝업으로 노출)</span>
+          <input type="text" name="imageUrl" id="pmImageUrl" value="${escapeHtml(
+            p.resolvedImageUrl || p.imageUrl || ""
+          )}" placeholder="/assets/membership-premium.jpg 또는 https://...">
+        </label>
+
+        <label class="field">
+          <span>팝업 본문 내용 (HTML 태그 · 줄바꿈 가능)</span>
+          <textarea name="bodyHtml" rows="3" placeholder="안내하실 내용을 입력하세요. 예: <p>전문 상담사가 맞춤형 돌봄 플랜을 안내해 드립니다.</p>">${escapeHtml(
+            p.bodyHtml || ""
+          )}</textarea>
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>하단 액션 버튼명 (선택)</span>
+            <input type="text" name="linkLabel" value="${escapeHtml(
+              p.linkLabel || ""
+            )}" placeholder="예: 자세히 보기">
+          </label>
+          <label class="field">
+            <span>버튼 클릭 시 이동 타겟 (비워두면 버튼 숨김)</span>
+            <input type="text" name="linkUrl" value="${escapeHtml(
+              p.linkUrl || ""
+            )}" placeholder="예: open:apply, open:membership, https://...">
+          </label>
+        </div>
+
+        <div class="field-row-3">
+          <label class="field">
+            <span>화면 노출 위치</span>
+            <select name="position">
+              <option value="bottom-left" ${p.position === "bottom-left" ? "selected" : ""}>좌측 하단 플로팅</option>
+              <option value="bottom-right" ${p.position === "bottom-right" ? "selected" : ""}>우측 하단 플로팅</option>
+              <option value="center" ${p.position === "center" ? "selected" : ""}>화면 정중앙 (배경 암전)</option>
+              <option value="top-left" ${p.position === "top-left" ? "selected" : ""}>좌측 상단</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>팝업 가로 폭 (px)</span>
+            <input type="number" name="width" min="280" max="620" value="${
+              p.width || 380
+            }">
+          </label>
+          <label class="field">
+            <span>팝업 색상 테마</span>
+            <select name="theme">
+              <option value="light" ${p.theme !== "dark" ? "selected" : ""}>화이트 (밝은 테마)</option>
+              <option value="dark" ${p.theme === "dark" ? "selected" : ""}>포레스트 다크 테마</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="field-row-3">
+          <label class="field">
+            <span>노출 시작일</span>
+            <input type="date" name="startDate" value="${escapeHtml(p.startDate || "")}">
+          </label>
+          <label class="field">
+            <span>노출 종료일</span>
+            <input type="date" name="endDate" value="${escapeHtml(p.endDate || "")}">
+          </label>
+          <label class="field">
+            <span>노출 순서</span>
+            <input type="number" name="order" value="${p.order || 1}">
+          </label>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+          <button type="button" class="btn btn-secondary" id="pmCancelBtn">취소</button>
+          <button type="submit" class="btn btn-primary">팝업 저장하기</button>
+        </div>
+      </form>
+      `
+    );
+
+    modalBodyEl.querySelector("#pmCancelBtn")?.addEventListener("click", closeModal);
+
+    modalBodyEl.querySelector("#pmImageUrl")?.addEventListener("input", () => {
+      popupStorageId = null;
+    });
+
+    modalBodyEl.querySelector("#pmImageFile")?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      showToast("팝업 이미지를 업로드하는 중입니다...");
+      try {
+        const { storageId, publicUrl } = await uploadFileToConvex(file);
+        popupStorageId = storageId;
+        modalBodyEl.querySelector("#pmImageUrl").value = publicUrl || "";
+        showToast("이미지가 업로드되었습니다.", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    modalBodyEl.querySelector("#popupModalForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        await cm("admin:savePopup", {
+          token: adminToken,
+          ...(popup ? { id: popup._id } : {}),
+          order: Number(fd.get("order") || 1),
+          title: String(fd.get("title") || "").trim(),
+          subtitle: String(fd.get("subtitle") || "").trim(),
+          bodyHtml: String(fd.get("bodyHtml") || ""),
+          imageUrl: String(fd.get("imageUrl") || "").trim(),
+          imageStorageId: popupStorageId,
+          linkUrl: String(fd.get("linkUrl") || "").trim(),
+          linkLabel: String(fd.get("linkLabel") || "").trim(),
+          position: String(fd.get("position") || "bottom-left"),
+          width: Number(fd.get("width") || 380),
+          isActive: modalBodyEl.querySelector("#pmIsActive").checked,
+          targetLanding: String(fd.get("targetLanding") || "all"),
+          startDate: String(fd.get("startDate") || ""),
+          endDate: String(fd.get("endDate") || ""),
+          dismissHours: 24,
+          theme: String(fd.get("theme") || "light"),
+        });
+        closeModal();
+        showToast("팝업이 저장되었습니다.", "success");
+        await renderPopupsAndBanner(parentContainer);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // 6. LANDING PAGE CLONING & CUSTOMIZATION
+  // ═══════════════════════════════════════════════════════
+  async function renderLandingsManager(container) {
+    const res = await cq("admin:listLandingPages", { token: adminToken });
+    landingsCache = res;
+    const pages = res.pages || [];
+    const origin = window.location.origin;
+
+    container.innerHTML = `
+      <div class="card" style="background:linear-gradient(145deg,#ffffff 0%,#fbf6f7 100%);border-color:#e5ced3">
+        <div class="card-head">
+          <div>
+            <h3>+ 새 랜딩페이지 원클릭 복제 생성</h3>
+            <p>공식 메인 홈페이지 또는 기존 캠페인 랜딩을 그대로 복제한 뒤, 히어로 배경·문구·노출 섹션을 독립적으로 운영하고 유입 성과를 별도 추적합니다.</p>
+          </div>
+        </div>
+        <form id="cloneLandingForm" class="field-row-3" style="align-items:end">
+          <label class="field" style="margin:0">
+            <span>복제할 원본 선택</span>
+            <select name="sourceSlug">
+              <option value="main">공식 메인 홈페이지 (현재 설정 기준)</option>
+              ${pages
+                .map(
+                  (p) =>
+                    `<option value="${escapeHtml(p.slug)}">복제본: ${escapeHtml(
+                      p.name
+                    )} (/l/${escapeHtml(p.slug)})</option>`
+                )
+                .join("")}
+            </select>
+          </label>
+          <label class="field" style="margin:0">
+            <span>캠페인 · 랜딩페이지 이름</span>
+            <input type="text" name="name" id="cloneNameInput" required placeholder="예: 네이버 검색광고 봄 캠페인">
+          </label>
+          <div style="display:flex;gap:10px;align-items:flex-end">
+            <label class="field" style="margin:0;flex:1">
+              <span>접속 슬러그 (영문/숫자, /l/슬러그)</span>
+              <input type="text" name="slug" id="cloneSlugInput" required placeholder="예: naver-spring">
+            </label>
+            <button type="submit" class="btn btn-primary" style="height:40px">복제 생성 ⧉</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>운영 중인 랜딩페이지 목록 (메인 포함 총 ${pages.length + 1}개)</h3>
+            <p>각 랜딩페이지로 유입된 방문자(PV/UV)와 신청된 상담 전환 건수가 자동으로 분리 집계됩니다.</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>상태</th>
+                <th>랜딩페이지명 · 메모</th>
+                <th>전용 접속 주소 (URL)</th>
+                <th>누적 성과 (PV / UV / 전환)</th>
+                <th>생성일</th>
+                <th>관리 액션</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="background:#f9faf8">
+                <td><span class="badge status-completed">기본 메인</span></td>
+                <td>
+                  <b>공식 메인 홈페이지</b><br>
+                  <small style="color:var(--muted)">기본 도메인 루트 랜딩페이지</small>
+                </td>
+                <td>
+                  <code class="mono">${escapeHtml(origin)}/</code>
+                </td>
+                <td>
+                  <b>PV ${res.mainStats.pv}</b> · UV ${res.mainStats.uv} · <b style="color:var(--rose)">상담 ${res.mainStats.conversions}건</b>
+                </td>
+                <td style="color:var(--muted);font-size:12px">기본 제공</td>
+                <td>
+                  <div style="display:flex;gap:6px">
+                    <a href="/" target="_blank" class="btn btn-secondary btn-sm">열기 ↗</a>
+                    <button type="button" class="btn btn-secondary btn-sm" data-utm-slug="main">UTM 링크 생성</button>
+                  </div>
+                </td>
+              </tr>
+
+              ${pages
+                .map((p) => {
+                  const cleanUrl = `${origin}/l/${p.slug}`;
+                  return `
+                <tr>
+                  <td>
+                    <span class="badge ${
+                      p.isActive ? "status-completed" : "status-cancelled"
+                    }">${p.isActive ? "운영 중" : "비활성"}</span>
+                  </td>
+                  <td>
+                    <b>${escapeHtml(p.name)}</b><br>
+                    <small style="color:var(--muted)">${escapeHtml(
+                      p.memo || `원본: ${p.sourceSlug || "main"}`
+                    )}</small>
+                  </td>
+                  <td>
+                    <code class="mono" style="color:var(--blue)">${escapeHtml(cleanUrl)}</code>
+                  </td>
+                  <td>
+                    <b>PV ${p.stats.pv}</b> · UV ${p.stats.uv} · <b style="color:var(--rose)">상담 ${p.stats.conversions}건</b>
+                  </td>
+                  <td style="font-size:12px;color:var(--muted)">${formatDateTime(
+                    p.createdAt
+                  ).slice(0, 10)}</td>
+                  <td>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                      <button type="button" class="btn btn-secondary btn-sm" data-copy-url="${escapeHtml(
+                        cleanUrl
+                      )}">주소복사</button>
+                      <button type="button" class="btn btn-secondary btn-sm" data-utm-slug="${escapeHtml(
+                        p.slug
+                      )}">UTM생성</button>
+                      <a href="/l/${encodeURIComponent(
+                        p.slug
+                      )}" target="_blank" class="btn btn-secondary btn-sm">미리보기 ↗</a>
+                      <button type="button" class="btn btn-primary btn-sm" data-edit-lp="${escapeHtml(
+                        p._id
+                      )}">커스텀 편집</button>
+                      <button type="button" class="btn btn-secondary btn-sm" data-reclone-lp="${escapeHtml(
+                        p.slug
+                      )}" data-reclone-name="${escapeHtml(p.name)}">재복제</button>
+                      <button type="button" class="btn btn-danger btn-sm" data-del-lp="${escapeHtml(
+                        p._id
+                      )}">삭제</button>
+                    </div>
+                  </td>
+                </tr>`;
+                })
+                .join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    container.querySelector("#cloneSlugInput")?.addEventListener("input", (e) => {
+      e.target.value = e.target.value
+        .toLowerCase()
+        .replace(/[^a-z0-9-_]/g, "-")
+        .replace(/-+/g, "-");
+    });
+
+    container.querySelector("#cloneLandingForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        const out = await cm("admin:cloneLandingPage", {
+          token: adminToken,
+          sourceSlug: String(fd.get("sourceSlug") || "main"),
+          name: String(fd.get("name") || "").trim(),
+          slug: String(fd.get("slug") || "").trim(),
+        });
+        showToast(
+          `새 랜딩페이지(/l/${out.slug})가 성공적으로 복제 생성되었습니다!`,
+          "success"
+        );
+        await renderLandingsManager(container);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    container.querySelectorAll("[data-copy-url]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copyUrl);
+          showToast("랜딩페이지 주소가 클립보드에 복사되었습니다.", "success");
+        } catch {
+          prompt("아래 주소를 복사하세요:", btn.dataset.copyUrl);
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-utm-slug]").forEach((btn) => {
+      btn.addEventListener("click", () => openUtmBuilderModal(btn.dataset.utmSlug));
+    });
+
+    container.querySelectorAll("[data-reclone-lp]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const srcSlug = btn.dataset.recloneLp;
+        const srcName = btn.dataset.recloneName;
+        const nextSlug = `${srcSlug}-copy-${Math.random().toString(36).slice(2, 5)}`;
+        try {
+          await cm("admin:cloneLandingPage", {
+            token: adminToken,
+            sourceSlug: srcSlug,
+            name: `${srcName} (복제본)`,
+            slug: nextSlug,
+          });
+          showToast(`복제본(/l/${nextSlug})이 생성되었습니다.`, "success");
+          await renderLandingsManager(container);
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-edit-lp]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const lp = pages.find((x) => x._id === btn.dataset.editLp);
+        if (lp) openLandingEditorModal(lp, container);
+      });
+    });
+
+    container.querySelectorAll("[data-del-lp]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("이 복제 랜딩페이지를 삭제하시겠습니까?")) return;
+        try {
+          await cm("admin:deleteLandingPage", {
+            token: adminToken,
+            id: btn.dataset.delLp,
+          });
+          showToast("랜딩페이지가 삭제되었습니다.");
+          await renderLandingsManager(container);
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+  }
+
+  function openUtmBuilderModal(slug) {
+    const baseUrl =
+      slug === "main" ? `${window.location.origin}/` : `${window.location.origin}/l/${slug}`;
+    openModal(
+      "마케팅 유입 추적(UTM) 링크 생성기",
+      `
+      <p style="margin-top:0;color:var(--muted);font-size:13px">생성된 링크로 광고·블로그·카카오 메시지를 집행하면 [통계 분석] 및 [상담 관리]에 유입 채널과 캠페인명이 자동 기록됩니다.</p>
+      <div class="field-row-3">
+        <label class="field">
+          <span>utm_source (매체)</span>
+          <input type="text" id="utmSrc" value="naver" placeholder="naver, google, kakao">
+        </label>
+        <label class="field">
+          <span>utm_medium (방식)</span>
+          <input type="text" id="utmMed" value="cpc" placeholder="cpc, blog, banner, alimtalk">
+        </label>
+        <label class="field">
+          <span>utm_campaign (캠페인명)</span>
+          <input type="text" id="utmCamp" value="${escapeHtml(
+            slug === "main" ? "brand_main" : slug
+          )}">
+        </label>
+      </div>
+      <label class="field">
+        <span>완성된 추적 URL</span>
+        <input type="text" id="utmResultUrl" readonly class="mono">
+      </label>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button type="button" class="btn btn-secondary" id="utmCloseBtn">닫기</button>
+        <button type="button" class="btn btn-primary" id="utmCopyBtn">추적 URL 복사하기</button>
+      </div>
+      `
+    );
+
+    const buildUrl = () => {
+      const u = new URL(baseUrl);
+      const s = modalBodyEl.querySelector("#utmSrc").value.trim();
+      const m = modalBodyEl.querySelector("#utmMed").value.trim();
+      const c = modalBodyEl.querySelector("#utmCamp").value.trim();
+      if (s) u.searchParams.set("utm_source", s);
+      if (m) u.searchParams.set("utm_medium", m);
+      if (c) u.searchParams.set("utm_campaign", c);
+      modalBodyEl.querySelector("#utmResultUrl").value = u.toString();
+    };
+    buildUrl();
+    ["#utmSrc", "#utmMed", "#utmCamp"].forEach((id) =>
+      modalBodyEl.querySelector(id)?.addEventListener("input", buildUrl)
+    );
+    modalBodyEl.querySelector("#utmCloseBtn")?.addEventListener("click", closeModal);
+    modalBodyEl.querySelector("#utmCopyBtn")?.addEventListener("click", async () => {
+      const val = modalBodyEl.querySelector("#utmResultUrl").value;
+      await navigator.clipboard.writeText(val);
+      showToast("UTM 추적 링크가 복사되었습니다.", "success");
+    });
+  }
+
+  function openLandingEditorModal(lp, parentContainer) {
+    const hv = lp.heroOverride || {
+      enabled: true,
+      bgType: "image",
+      bgImageUrl: "/assets/hero.webp",
+      bgPositionX: 68,
+      bgPositionY: 52,
+      overlayOpacity: 55,
+      enableMotion: true,
+      eyebrow: "LIFE, CONNECTED BY CARE",
+      titleHtml: "돌봄을 잇다.<br>안심을 더하다.",
+      descriptionHtml: "",
+      primaryBtnText: "간병 신청하기",
+      primaryBtnTarget: "apply",
+      secondaryBtnText: "멤버십 혜택 이용하기",
+      secondaryBtnTarget: "membership",
+    };
+    const bv = lp.topBannerOverride || {
+      enabled: false,
+      isActive: true,
+      badgeText: "SPECIAL",
+      message: "",
+      linkText: "자세히 보기",
+      linkTarget: "open:apply",
+      bgColor: "#253930",
+      textColor: "#ffffff",
+      dismissible: true,
+    };
+    const sv = lp.sectionVisibility || {};
+    let lpHeroStorageId = hv.bgStorageId || null;
+
+    const sectionLabels = [
+      ["quickPaths", "목적별 빠른 바로가기 4단 바"],
+      ["services", "서비스 소개 (01~03)"],
+      ["aiDiary", "AI 간병일지 섹션"],
+      ["membership", "제휴 멤버십 혜택 안내"],
+      ["membershipProducts", "리본케어 멤버십 상품 카드"],
+      ["quality", "리본케어 4가지 품질 약속"],
+      ["partners", "기업·기관 제휴 배너"],
+      ["stories", "돌봄 저널 (콘텐츠 카드)"],
+      ["faq", "자주 묻는 질문 (FAQ)"],
+      ["closing", "하단 클로징 간병 신청 바"],
+    ];
+
+    openModal(
+      `복제 랜딩페이지 상세 편집 — ${lp.name}`,
+      `
+      <form id="lpEditForm">
+        <div class="switch-row">
+          <div>
+            <b>이 랜딩페이지 운영 활성화</b>
+            <small>접속 주소: <code>/l/${escapeHtml(lp.slug)}</code></small>
+          </div>
+          <input type="checkbox" class="toggle-input" id="lpIsActive" ${
+            lp.isActive ? "checked" : ""
+          }>
+        </div>
+
+        <div class="field-row">
+          <label class="field">
+            <span>캠페인 · 랜딩 이름</span>
+            <input type="text" name="name" required value="${escapeHtml(lp.name)}">
+          </label>
+          <label class="field">
+            <span>슬러그 (/l/슬러그)</span>
+            <input type="text" name="slug" required value="${escapeHtml(lp.slug)}">
+          </label>
+        </div>
+
+        <div class="field-row">
+          <label class="field">
+            <span>브라우저 탭 제목 (SEO Title)</span>
+            <input type="text" name="metaTitle" value="${escapeHtml(
+              lp.metaTitle || ""
+            )}">
+          </label>
+          <label class="field">
+            <span>내부 관리 메모</span>
+            <input type="text" name="memo" value="${escapeHtml(lp.memo || "")}">
+          </label>
+        </div>
+
+        <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+
+        <div class="switch-row">
+          <div>
+            <b>전용 히어로 섹션(배경·문구) 커스텀 사용</b>
+            <small>메인 홈페이지와 다른 전용 배경 이미지나 캠페인 카피를 적용합니다.</small>
+          </div>
+          <input type="checkbox" class="toggle-input" id="lpHeroEnabled" ${
+            hv.enabled ? "checked" : ""
+          }>
+        </div>
+
+        <div id="lpHeroFields">
+          <div class="upload-zone">
+            <div>
+              <b style="font-size:12.5px">이 랜딩 전용 히어로 배경 이미지 업로드</b>
+            </div>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+              이미지 업로드
+              <input type="file" id="lpHeroUpload" accept="image/*" hidden>
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>히어로 배경 이미지 URL</span>
+              <input type="text" id="lpHeroImg" value="${escapeHtml(
+                lp.resolvedHeroStorageUrl || hv.bgImageUrl || "/assets/hero.webp"
+              )}">
+            </label>
+            <label class="field">
+              <span>배경 어두움 오버레이 (%)</span>
+              <input type="number" id="lpHeroOverlay" min="0" max="90" value="${
+                hv.overlayOpacity ?? 55
+              }">
+            </label>
+          </div>
+          <label class="field">
+            <span>전용 메인 헤드라인 (&lt;br&gt; 줄바꿈 가능)</span>
+            <input type="text" id="lpHeroTitle" value="${escapeHtml(
+              hv.titleHtml || ""
+            )}">
+          </label>
+          <label class="field">
+            <span>전용 서브 설명 문구</span>
+            <textarea id="lpHeroDesc" rows="2">${escapeHtml(
+              hv.descriptionHtml || ""
+            )}</textarea>
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>메인 버튼명</span>
+              <input type="text" id="lpHeroPriText" value="${escapeHtml(
+                hv.primaryBtnText || "간병 신청하기"
+              )}">
+            </label>
+            <label class="field">
+              <span>보조 버튼명</span>
+              <input type="text" id="lpHeroSecText" value="${escapeHtml(
+                hv.secondaryBtnText || "멤버십 혜택 이용하기"
+              )}">
+            </label>
+          </div>
+        </div>
+
+        <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+
+        <div class="switch-row">
+          <div>
+            <b>이 랜딩 전용 상단 가로 바 배너 개별 적용</b>
+            <small>켜면 메인 상단 배너 대신 아래 전용 띠배너 문구가 노출됩니다.</small>
+          </div>
+          <input type="checkbox" class="toggle-input" id="lpBannerEnabled" ${
+            bv.enabled ? "checked" : ""
+          }>
+        </div>
+
+        <div class="field-row">
+          <label class="field">
+            <span>전용 배지 문구</span>
+            <input type="text" id="lpBannerBadge" value="${escapeHtml(
+              bv.badgeText || "CAMPAIGN"
+            )}">
+          </label>
+          <label class="field">
+            <span>전용 상단 배너 메시지</span>
+            <input type="text" id="lpBannerMsg" value="${escapeHtml(
+              bv.message || ""
+            )}" placeholder="이 캠페인 방문자에게만 보여줄 상단 안내 문구">
+          </label>
+        </div>
+
+        <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+
+        <div style="margin-bottom:10px">
+          <b style="font-size:13.5px">섹션별 노출 선택 (압축형 랜딩페이지 구성 가능)</b>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px">체크 해제한 섹션은 이 복제 랜딩페이지에서 숨겨집니다.</div>
+          <div class="section-checks">
+            ${sectionLabels
+              .map(
+                ([key, lbl]) => `
+              <label class="check-card">
+                <input type="checkbox" data-lp-sec="${key}" ${
+                  sv[key] !== false ? "checked" : ""
+                }>
+                <span>${escapeHtml(lbl)}</span>
+              </label>`
+              )
+              .join("")}
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
+          <button type="button" class="btn btn-secondary" id="lpCancelBtn">취소</button>
+          <button type="submit" class="btn btn-primary">랜딩페이지 설정 저장</button>
+        </div>
+      </form>
+      `
+    );
+
+    modalBodyEl.querySelector("#lpCancelBtn")?.addEventListener("click", closeModal);
+    modalBodyEl.querySelector("#lpHeroImg")?.addEventListener("input", () => {
+      lpHeroStorageId = null;
+    });
+
+    modalBodyEl.querySelector("#lpHeroUpload")?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      showToast("전용 히어로 이미지를 업로드 중입니다...");
+      try {
+        const { storageId, publicUrl } = await uploadFileToConvex(file);
+        lpHeroStorageId = storageId;
+        modalBodyEl.querySelector("#lpHeroImg").value = publicUrl || "";
+        showToast("이미지가 업로드되었습니다.", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    modalBodyEl.querySelector("#lpEditForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const nextSecVis = {};
+      modalBodyEl.querySelectorAll("[data-lp-sec]").forEach((chk) => {
+        nextSecVis[chk.dataset.lpSec] = chk.checked;
+      });
+
+      try {
+        await cm("admin:saveLandingPage", {
+          token: adminToken,
+          id: lp._id,
+          name: String(fd.get("name") || "").trim(),
+          slug: String(fd.get("slug") || "").trim(),
+          memo: String(fd.get("memo") || "").trim(),
+          isActive: modalBodyEl.querySelector("#lpIsActive").checked,
+          metaTitle: String(fd.get("metaTitle") || "").trim(),
+          metaDescription: lp.metaDescription || "",
+          heroOverride: {
+            ...hv,
+            enabled: modalBodyEl.querySelector("#lpHeroEnabled").checked,
+            bgType: "image",
+            bgImageUrl: modalBodyEl.querySelector("#lpHeroImg").value.trim(),
+            bgStorageId: lpHeroStorageId,
+            overlayOpacity: Number(
+              modalBodyEl.querySelector("#lpHeroOverlay").value || 55
+            ),
+            titleHtml: modalBodyEl.querySelector("#lpHeroTitle").value.trim(),
+            descriptionHtml: modalBodyEl.querySelector("#lpHeroDesc").value.trim(),
+            primaryBtnText: modalBodyEl.querySelector("#lpHeroPriText").value.trim(),
+            secondaryBtnText: modalBodyEl.querySelector("#lpHeroSecText").value.trim(),
+          },
+          topBannerOverride: {
+            ...bv,
+            enabled: modalBodyEl.querySelector("#lpBannerEnabled").checked,
+            isActive: true,
+            badgeText: modalBodyEl.querySelector("#lpBannerBadge").value.trim(),
+            message: modalBodyEl.querySelector("#lpBannerMsg").value.trim(),
+          },
+          sectionVisibility: nextSecVis,
+        });
+        closeModal();
+        showToast("복제 랜딩페이지 설정이 저장되었습니다.", "success");
+        await renderLandingsManager(parentContainer);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // 7. FOOTER MANAGER
+  // ═══════════════════════════════════════════════════════
+  async function renderFooterManager(container) {
+    const settings = await cq("admin:getAdminSiteSettings", { token: adminToken });
+    const f = JSON.parse(JSON.stringify(settings.footer || {}));
+    if (!Array.isArray(f.columns) || f.columns.length === 0) {
+      f.columns = [
+        { title: "서비스 안내", links: [] },
+        { title: "멤버십 · 케어", links: [] },
+        { title: "파트너 · 회사소개", links: [] },
+      ];
+    }
+    if (!Array.isArray(f.socialLinks)) {
+      f.socialLinks = [
+        { type: "kakao", label: "카카오톡 상담", url: "", isActive: false },
+        { type: "blog", label: "공식 블로그", url: "", isActive: false },
+        { type: "instagram", label: "인스타그램", url: "", isActive: false },
+        { type: "youtube", label: "유튜브", url: "", isActive: false },
+      ];
+    }
+
+    const paint = () => {
+      container.innerHTML = `
+        <form id="footerSettingsForm">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>브랜드 소개 · 고객케어센터 설정</h3>
+                  <p>푸터 좌측 브랜드 영역과 고객센터 전화번호·운영시간 카드를 관리합니다.</p>
+                </div>
+              </div>
+              <label class="field">
+                <span>브랜드 슬로건</span>
+                <input type="text" id="ftSlogan" value="${escapeHtml(f.slogan || "")}">
+              </label>
+              <label class="field">
+                <span>브랜드 소개 문구</span>
+                <textarea id="ftBrandDesc" rows="2">${escapeHtml(
+                  f.brandDescription || ""
+                )}</textarea>
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span>고객센터 타이틀</span>
+                  <input type="text" id="ftCsTitle" value="${escapeHtml(
+                    f.csTitle || ""
+                  )}">
+                </label>
+                <label class="field">
+                  <span>고객센터 대표 전화번호</span>
+                  <input type="text" id="ftCsPhone" value="${escapeHtml(
+                    f.csPhone || ""
+                  )}">
+                </label>
+              </div>
+              <label class="field">
+                <span>운영시간 안내</span>
+                <input type="text" id="ftCsHours" value="${escapeHtml(
+                  f.csHours || ""
+                )}">
+              </label>
+              <label class="field">
+                <span>휴무 · 온라인 상시접수 안내</span>
+                <input type="text" id="ftCsNote" value="${escapeHtml(
+                  f.csHolidayNote || ""
+                )}">
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span>고객센터 버튼 문구</span>
+                  <input type="text" id="ftCsCtaText" value="${escapeHtml(
+                    f.csCtaText || "온라인 상담 신청"
+                  )}">
+                </label>
+                <label class="field">
+                  <span>고객센터 버튼 연결 타겟</span>
+                  <input type="text" id="ftCsCtaTarget" value="${escapeHtml(
+                    f.csCtaTarget || "open:apply"
+                  )}">
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>법적 사업자 정보 · 어드민 바로가기</h3>
+                  <p>푸터 하단 공정위/사업자 필수 표기 정보와 어드민 콘솔 바로가기 버튼을 설정합니다.</p>
+                </div>
+              </div>
+              <div class="field-row-3">
+                <label class="field">
+                  <span>상호명</span>
+                  <input type="text" id="ftCompany" value="${escapeHtml(
+                    f.companyName || ""
+                  )}">
+                </label>
+                <label class="field">
+                  <span>대표자명</span>
+                  <input type="text" id="ftCeo" value="${escapeHtml(f.ceoName || "")}">
+                </label>
+                <label class="field">
+                  <span>사업자등록번호</span>
+                  <input type="text" id="ftBizNo" value="${escapeHtml(
+                    f.bizRegNo || ""
+                  )}">
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span>통신판매업신고번호 (선택)</span>
+                  <input type="text" id="ftTelecom" value="${escapeHtml(
+                    f.telecomSalesNo || ""
+                  )}" placeholder="입력 시 푸터에 함께 표기됩니다">
+                </label>
+                <label class="field">
+                  <span>개인정보보호책임자 표기</span>
+                  <input type="text" id="ftPrivacyOfficer" value="${escapeHtml(
+                    f.privacyOfficer || ""
+                  )}">
+                </label>
+              </div>
+              <label class="field">
+                <span>사업장 주소</span>
+                <input type="text" id="ftAddress" value="${escapeHtml(
+                  f.address || ""
+                )}">
+              </label>
+              <div class="field-row-3">
+                <label class="field">
+                  <span>대표번호</span>
+                  <input type="text" id="ftTel" value="${escapeHtml(f.tel || "")}">
+                </label>
+                <label class="field">
+                  <span>FAX 번호</span>
+                  <input type="text" id="ftFax" value="${escapeHtml(f.fax || "")}">
+                </label>
+                <label class="field">
+                  <span>대표 이메일</span>
+                  <input type="text" id="ftEmail" value="${escapeHtml(f.email || "")}">
+                </label>
+              </div>
+              <label class="field">
+                <span>카피라이트(Copyright) 문구</span>
+                <input type="text" id="ftCopyright" value="${escapeHtml(
+                  f.copyright || ""
+                )}">
+              </label>
+
+              <div class="switch-row" style="margin-top:8px">
+                <div>
+                  <b>푸터 하단 [관리자 콘솔] 바로가기 표시</b>
+                  <small>홈페이지 푸터 우측 하단에 어드민 바로가기 버튼을 노출합니다.</small>
+                </div>
+                <input type="checkbox" class="toggle-input" id="ftShowAdmin" ${
+                  f.showAdminLink !== false ? "checked" : ""
+                }>
+              </div>
+              <label class="field" style="margin-bottom:0">
+                <span>어드민 바로가기 버튼 텍스트</span>
+                <input type="text" id="ftAdminLabel" value="${escapeHtml(
+                  f.adminLinkLabel || "관리자 콘솔"
+                )}">
+              </label>
+            </div>
+          </div>
+
+          <!-- 3-Column Navigation Menu Editor -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>푸터 사이트맵 메뉴 컬럼 관리</h3>
+                <p>연결 타겟에는 <code>open:apply</code>(모달 열기), <code>#ai-diary</code>(섹션 스크롤), 또는 <code>https://...</code>(외부 링크)를 입력할 수 있습니다.</p>
+              </div>
+            </div>
+            <div class="field-row-3">
+              ${f.columns
+                .map(
+                  (col, colIdx) => `
+                <div style="border:1px solid var(--line);border-radius:10px;padding:14px;background:#fafbf9">
+                  <label class="field">
+                    <span>컬럼 #${colIdx + 1} 제목</span>
+                    <input type="text" data-col-title="${colIdx}" value="${escapeHtml(
+                    col.title
+                  )}">
+                  </label>
+                  <div style="display:grid;gap:8px;margin-bottom:10px">
+                    ${(col.links || [])
+                      .map(
+                        (lnk, lIdx) => `
+                      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:5px;align-items:center">
+                        <input type="text" data-lnk-lbl="${colIdx}-${lIdx}" value="${escapeHtml(
+                          lnk.label
+                        )}" placeholder="메뉴명" style="padding:6px 8px;border:1px solid #cfd6cd;border-radius:6px;font-size:12px">
+                        <input type="text" data-lnk-tgt="${colIdx}-${lIdx}" value="${escapeHtml(
+                          lnk.target
+                        )}" placeholder="open:..." style="padding:6px 8px;border:1px solid #cfd6cd;border-radius:6px;font-size:12px">
+                        <button type="button" class="btn btn-danger btn-sm" data-del-lnk="${colIdx}-${lIdx}" style="padding:5px 8px">×</button>
+                      </div>`
+                      )
+                      .join("")}
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm btn-full" data-add-lnk="${colIdx}">+ 메뉴 항목 추가</button>
+                </div>`
+                )
+                .join("")}
+            </div>
+          </div>
+
+          <!-- SNS & Legal Modals -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>SNS · 외부 공식 채널 버튼</h3>
+                  <p>체크하여 활성화하고 URL을 입력하면 푸터 브랜드 영역 하단에 버튼이 생성됩니다.</p>
+                </div>
+              </div>
+              ${f.socialLinks
+                .map(
+                  (s, sIdx) => `
+                <div style="display:grid;grid-template-columns:auto 120px 1fr;gap:10px;align-items:center;margin-bottom:10px">
+                  <input type="checkbox" data-soc-act="${sIdx}" ${
+                    s.isActive ? "checked" : ""
+                  } style="accent-color:var(--rose);width:17px;height:17px">
+                  <input type="text" data-soc-lbl="${sIdx}" value="${escapeHtml(
+                    s.label
+                  )}" style="padding:8px;border:1px solid #cfd6cd;border-radius:7px;font-size:12.5px">
+                  <input type="text" data-soc-url="${sIdx}" value="${escapeHtml(
+                    s.url
+                  )}" placeholder="https://..." style="padding:8px;border:1px solid #cfd6cd;border-radius:7px;font-size:12.5px">
+                </div>`
+                )
+                .join("")}
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>개인정보처리방침 · 이용약관 본문</h3>
+                  <p>푸터에서 클릭 시 열리는 약관 모달 본문(HTML 지원)을 수정합니다.</p>
+                </div>
+              </div>
+              <label class="field">
+                <span>개인정보처리방침 본문</span>
+                <textarea id="ftPrivacyHtml" rows="4">${escapeHtml(
+                  f.privacyHtml || ""
+                )}</textarea>
+              </label>
+              <label class="field" style="margin-bottom:0">
+                <span>서비스 이용약관 본문</span>
+                <textarea id="ftTermsHtml" rows="4">${escapeHtml(
+                  f.termsHtml || ""
+                )}</textarea>
+              </label>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;margin-bottom:30px">
+            <button type="submit" class="btn btn-primary btn-lg">푸터 전체 설정 저장하기</button>
+          </div>
+        </form>
+      `;
+
+      const syncCurrentDraft = () => {
+        f.slogan = container.querySelector("#ftSlogan").value;
+        f.brandDescription = container.querySelector("#ftBrandDesc").value;
+        f.csTitle = container.querySelector("#ftCsTitle").value;
+        f.csPhone = container.querySelector("#ftCsPhone").value;
+        f.csHours = container.querySelector("#ftCsHours").value;
+        f.csHolidayNote = container.querySelector("#ftCsNote").value;
+        f.csCtaText = container.querySelector("#ftCsCtaText").value;
+        f.csCtaTarget = container.querySelector("#ftCsCtaTarget").value;
+        f.companyName = container.querySelector("#ftCompany").value;
+        f.ceoName = container.querySelector("#ftCeo").value;
+        f.bizRegNo = container.querySelector("#ftBizNo").value;
+        f.telecomSalesNo = container.querySelector("#ftTelecom").value;
+        f.privacyOfficer = container.querySelector("#ftPrivacyOfficer").value;
+        f.address = container.querySelector("#ftAddress").value;
+        f.tel = container.querySelector("#ftTel").value;
+        f.fax = container.querySelector("#ftFax").value;
+        f.email = container.querySelector("#ftEmail").value;
+        f.copyright = container.querySelector("#ftCopyright").value;
+        f.showAdminLink = container.querySelector("#ftShowAdmin").checked;
+        f.adminLinkLabel = container.querySelector("#ftAdminLabel").value;
+        f.privacyHtml = container.querySelector("#ftPrivacyHtml").value;
+        f.termsHtml = container.querySelector("#ftTermsHtml").value;
+
+        f.columns.forEach((col, cIdx) => {
+          const titleEl = container.querySelector(`[data-col-title="${cIdx}"]`);
+          if (titleEl) col.title = titleEl.value;
+          col.links.forEach((lnk, lIdx) => {
+            const lblEl = container.querySelector(`[data-lnk-lbl="${cIdx}-${lIdx}"]`);
+            const tgtEl = container.querySelector(`[data-lnk-tgt="${cIdx}-${lIdx}"]`);
+            if (lblEl) lnk.label = lblEl.value;
+            if (tgtEl) lnk.target = tgtEl.value;
+          });
+        });
+
+        f.socialLinks.forEach((s, sIdx) => {
+          s.isActive = container.querySelector(`[data-soc-act="${sIdx}"]`).checked;
+          s.label = container.querySelector(`[data-soc-lbl="${sIdx}"]`).value;
+          s.url = container.querySelector(`[data-soc-url="${sIdx}"]`).value;
+        });
+      };
+
+      container.querySelectorAll("[data-add-lnk]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncCurrentDraft();
+          const cIdx = Number(btn.dataset.addLnk);
+          f.columns[cIdx].links.push({ label: "새 메뉴", target: "open:apply" });
+          paint();
+        });
+      });
+
+      container.querySelectorAll("[data-del-lnk]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncCurrentDraft();
+          const [cIdx, lIdx] = btn.dataset.delLnk.split("-").map(Number);
+          f.columns[cIdx].links.splice(lIdx, 1);
+          paint();
+        });
+      });
+
+      container
+        .querySelector("#footerSettingsForm")
+        ?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          syncCurrentDraft();
+          try {
+            await cm("admin:saveFooterSettings", {
+              token: adminToken,
+              footer: f,
+            });
+            showToast("홈페이지 푸터 설정이 저장되어 즉시 반영되었습니다.", "success");
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        });
+    };
+
+    paint();
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // 8. SECURITY / PASSWORD SETTINGS
+  // ═══════════════════════════════════════════════════════
+  function renderSecurityManager(container) {
+    container.innerHTML = `
+      <div class="card" style="max-width:540px">
+        <div class="card-head">
+          <div>
+            <h3>관리자 비밀번호 변경</h3>
+            <p>보안을 위해 주기적으로 안전한 비밀번호로 변경해 주세요.</p>
+          </div>
+        </div>
+        <form id="changePwForm">
+          <label class="field">
+            <span>현재 비밀번호</span>
+            <input type="password" name="currentPassword" required autocomplete="current-password">
+          </label>
+          <label class="field">
+            <span>새 비밀번호 (4자 이상)</span>
+            <input type="password" name="newPassword" required minlength="4" autocomplete="new-password">
+          </label>
+          <label class="field">
+            <span>새 비밀번호 확인</span>
+            <input type="password" name="confirmPassword" required minlength="4" autocomplete="new-password">
+          </label>
+          <button type="submit" class="btn btn-primary">비밀번호 변경 저장</button>
+        </form>
+      </div>
+    `;
+
+    container.querySelector("#changePwForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const cur = String(fd.get("currentPassword") || "");
+      const nw = String(fd.get("newPassword") || "");
+      const cf = String(fd.get("confirmPassword") || "");
+      if (nw !== cf) {
+        showToast("새 비밀번호와 확인 비밀번호가 일치하지 않습니다.", "error");
+        return;
+      }
+      try {
+        await cm("admin:changeAdminPassword", {
+          token: adminToken,
+          currentPassword: cur,
+          newPassword: nw,
+        });
+        e.target.reset();
+        showToast("관리자 비밀번호가 안전하게 변경되었습니다.", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+  }
+
+  // Initialize
+  initAdminApp();
+})();

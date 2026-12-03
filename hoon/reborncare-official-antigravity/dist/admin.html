@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>리본케어 관리자 콘솔 — LivOn Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="https://res.cloudinary.com/lyjyvy54/image/upload/v1795067777/drilldown_1_uqumrz.png" type="image/png">
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/convex-config.js" defer></script>
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- 1. Login Screen -->
+  <section id="loginView" class="login-view">
+    <div class="login-card">
+      <div class="login-brand">
+        <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1792052606/LivOn_1_rptk5n.png" alt="LivOn" class="login-logo">
+        <span class="login-badge">ADMIN CONSOLE</span>
+      </div>
+      <h1>리본케어 통합 관리자</h1>
+      <p class="login-desc">사이트 디자인·팝업·랜딩 복제·상담 및 방문 통계를 통합 관리합니다.</p>
+      <form id="loginForm" class="login-form">
+        <label class="field">
+          <span>관리자 비밀번호</span>
+          <input type="password" id="loginPassword" placeholder="비밀번호를 입력해 주세요" required autocomplete="current-password">
+        </label>
+        <div id="loginError" class="login-error" hidden></div>
+        <button type="submit" class="btn btn-primary btn-lg btn-full" id="loginSubmitBtn">관리자 로그인</button>
+      </form>
+      <a href="/" class="login-back-home">← 공식 홈페이지로 돌아가기</a>
+    </div>
+  </section>
+
+  <!-- 2. Main Admin App Shell -->
+  <div id="adminApp" class="admin-shell" hidden>
+    <aside class="sidebar" id="adminSidebar">
+      <div class="sidebar-header">
+        <a href="/" target="_blank" class="sidebar-brand" title="공식 홈페이지 새 창 열기">
+          <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1792052606/LivOn_1_rptk5n.png" alt="LivOn">
+          <span>ADMIN</span>
+        </a>
+        <button type="button" class="sidebar-close-mobile" id="closeSidebarMobile" aria-label="메뉴 닫기">×</button>
+      </div>
+
+      <div class="sidebar-env" id="sidebarEnvBadge">ENV:Checking...</div>
+
+      <nav class="sidebar-nav" aria-label="관리자 메뉴">
+        <span class="nav-group-label">운영 · 분석</span>
+        <button type="button" class="nav-item is-active" data-nav="overview">
+          <span class="nav-icon">◈</span>
+          <span>대시보드 요약</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="consultations">
+          <span class="nav-icon">✉</span>
+          <span>상담 관리</span>
+          <b class="nav-badge" id="navPendingBadge" hidden>0</b>
+        </button>
+        <button type="button" class="nav-item" data-nav="analytics">
+          <span class="nav-icon">📊</span>
+          <span>통계 분석 (유입·IP)</span>
+        </button>
+
+        <span class="nav-group-label">사이트 · 마케팅 관리</span>
+        <button type="button" class="nav-item" data-nav="hero">
+          <span class="nav-icon">🖼</span>
+          <span>히어로 섹션 관리</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="popups">
+          <span class="nav-icon">❐</span>
+          <span>팝업 · 상단배너 관리</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="landings">
+          <span class="nav-icon">⧉</span>
+          <span>랜딩페이지 복제·관리</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="footer">
+          <span class="nav-icon">☰</span>
+          <span>푸터 관리</span>
+        </button>
+
+        <span class="nav-group-label">시스템</span>
+        <button type="button" class="nav-item" data-nav="security">
+          <span class="nav-icon">🔒</span>
+          <span>보안 · 비밀번호 설정</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light btn-sm btn-full">홈페이지 미리보기 ↗</a>
+        <button type="button" id="logoutBtn" class="btn btn-ghost-light btn-sm btn-full">로그아웃</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-nav-btn" id="openSidebarMobile" aria-label="메뉴 열기">☰</button>
+          <div>
+            <h2 id="pageTitle">대시보드 요약</h2>
+            <p id="pageSubtitle">리본케어 실시간 상담 현황과 방문자 트래픽을 한눈에 확인합니다.</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-secondary btn-sm" id="refreshCurrentBtn">새로고침 ↻</button>
+          <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">사이트 열기 ↗</a>
+        </div>
+      </header>
+
+      <main class="content-body" id="adminMainContent">
+        <!-- Views dynamically rendered by admin.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Slide-over / Modal Dialog for Detail Editing -->
+  <dialog id="adminModal" class="admin-modal">
+    <div class="admin-modal-box" id="adminModalBox">
+      <div class="admin-modal-head">
+        <h3 id="adminModalTitle">상세 정보</h3>
+        <button type="button" class="modal-close-btn" id="adminModalClose" aria-label="닫기">×</button>
+      </div>
+      <div class="admin-modal-body" id="adminModalBody"></div>
+    </div>
+  </dialog>
+</body>
+</html>

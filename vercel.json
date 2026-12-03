@@ -1,4 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "outputDirectory": "hoon/reborncare-official-antigravity/dist"
+  "outputDirectory": "hoon/reborncare-official-antigravity/dist",
+  "rewrites": [
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/admin/", "destination": "/admin.html" },
+    { "source": "/l/:slug", "destination": "/index.html" },
+    { "source": "/lp/:slug", "destination": "/index.html" }
+  ]
 }

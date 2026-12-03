@@ -5,28 +5,76 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
 const port = Number(process.env.PORT || 4173);
-const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
-if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be an integer between 1 and 65535.');
+const mime = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+};
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error('PORT must be an integer between 1 and 65535.');
+}
+
 const server = http.createServer(async (req, res) => {
   if (!['GET', 'HEAD'].includes(req.method)) {
-    res.writeHead(405, { Allow: 'GET, HEAD' }); res.end(); return;
+    res.writeHead(405, { Allow: 'GET, HEAD' });
+    res.end();
+    return;
   }
   let pathname;
-  try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
-  catch { res.writeHead(400); res.end('Bad request'); return; }
+  try {
+    pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  } catch {
+    res.writeHead(400);
+    res.end('Bad request');
+    return;
+  }
+
+  // Clean route rewrites for Admin Console & Cloned Landing Pages
+  if (pathname === '/admin' || pathname === '/admin/') {
+    pathname = '/admin.html';
+  } else if (/^\/(?:l|lp)\/[^/]+\/?$/i.test(pathname)) {
+    pathname = '/index.html';
+  }
+
   let target = path.resolve(root, '.' + pathname);
   if ((target !== root && !target.startsWith(root + path.sep)) || pathname.includes('\0')) {
-    res.writeHead(403); res.end('Forbidden'); return;
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
   }
   try {
     if ((await stat(target)).isDirectory()) target = path.join(target, 'index.html');
     const data = await readFile(target);
-    res.writeHead(200, { 'Content-Type': mime[path.extname(target)] || 'application/octet-stream', 'Content-Length': data.length, 'Cache-Control': 'no-store' });
+    res.writeHead(200, {
+      'Content-Type': mime[path.extname(target)] || 'application/octet-stream',
+      'Content-Length': data.length,
+      'Cache-Control': 'no-store',
+    });
     res.end(req.method === 'HEAD' ? undefined : data);
-  } catch { res.writeHead(404); res.end('Not found'); }
+  } catch {
+    res.writeHead(404);
+    res.end('Not found');
+  }
 });
-server.on('error', error => { console.error(error.code === 'EADDRINUSE' ? `Port ${port} is in use. Set PORT to another number.` : error.message); process.exitCode = 1; });
+
+server.on('error', (error) => {
+  console.error(
+    error.code === 'EADDRINUSE'
+      ? `Port ${port} is in use. Set PORT to another number.`
+      : error.message
+  );
+  process.exitCode = 1;
+});
+
 server.listen(port, '127.0.0.1', () => {
-  console.log(`리본케어: http://127.0.0.1:${port}/`);
+  console.log(`리본케어 공식홈: http://127.0.0.1:${port}/`);
+  console.log(`리본케어 어드민: http://127.0.0.1:${port}/admin.html`);
   console.log(`PC·모바일 미리보기: http://127.0.0.1:${port}/preview.html`);
 });

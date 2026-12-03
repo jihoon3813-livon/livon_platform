@@ -5,6 +5,11 @@
   "scripts": {
     "dev": "npm --prefix hoon/reborncare-official-antigravity run dev",
     "start": "npm --prefix hoon/reborncare-official-antigravity start",
-    "preview": "npm --prefix hoon/reborncare-official-antigravity run preview"
+    "preview": "npm --prefix hoon/reborncare-official-antigravity run preview",
+    "convex:dev": "npx convex dev",
+    "convex:deploy": "npx convex deploy"
+  },
+  "dependencies": {
+    "convex": "^1.45.0"
   }
 }

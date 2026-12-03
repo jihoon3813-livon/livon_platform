@@ -34,40 +34,40 @@ const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const $ = id => document.getElementById(id);
 const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// 기본 데이터 세트 (초기 기본 템플릿)
-const DEFAULT_PATIENT_INFO = {
-  name: '고○○',
-  age: '60대',
-  gender: '여성',
-  carerName: '권○○',
-  startDate: '09.17',
-  endDate: '10.02',
-  totalDays: 16
+// Convex-only data state (no local storage or hardcoded record sets)
+const EMPTY_PATIENT_INFO = {
+  name: '고객',
+  age: '-',
+  gender: '-',
+  carerName: '-',
+  startDate: '-',
+  endDate: '-',
+  totalDays: 0
 };
 
-const DEFAULT_RECORDS = [
-  { date: '09.17', overall: '식사 부진 상태', states: ['식사 부진', '거동 무리 없음', '확인 필요', '팔골절 후 통증'], scores: [1, 2, null, 2], care: ['식사량이 적음', '특이사항 없음', '거동에 문제 없음', '배변 약 복용, 활력징후 오늘 미측정', '특이사항 없음'], family: ['환자분이 식사를 잘 못 하는 상황입니다. 특별히 신경 써 주세요.', '수면 상태는 확인되지 않았습니다.', '거동은 괜찮으신 상태입니다.', '팔골절 수술 후 어깨 통증을 호소하셨습니다.', '소량씩 배변을 보고 계십니다. 배변 약을 복용 중입니다.', '특이사항 없습니다.'] },
-  { date: '09.18', overall: '팔골절 회복 중', states: ['식사량 부족', '혼자 보행 가능', '확인 필요', '특별한 통증 없음'], scores: [1, 2, null, 0], care: ['식사량이 적음, 배변을 위해 약 복용 중', '특이사항 없음', '혼자 걷기가 가능함', '오늘 활력징후 측정 안 함', '특이사항 없음'], family: ['식사량이 부족하여 걱정되실 수 있지만, 꾸준히 지켜보며 관리하겠습니다.', '수면 상태에 대한 정보가 부족하여 확인이 필요합니다.', '팔골절에도 불구하고 거동에는 문제가 없습니다.', '현재 특별한 통증은 없으니 안심하세요.', '배변이 어려워 약을 복용 중입니다.', '정서적 지지는 잘 되고 있습니다.'] },
-  { date: '09.19', overall: '식사 부진', states: ['식사 부진', '거동 문제 없음', '확인 필요', '팔수술로 인한 통증'], scores: [1, 2, null, 2], care: ['아침식사 부진. 식사량이 적음.', '특이사항 없음', '팔 문제에도 불구하고 거동 가능.', '약물 복용 보조 진행 중.', '특이사항 없음'], family: ['식사를 잘 못 하셨습니다.', '특이사항 없음', '팔 문제에도 불구하고 거동은 괜찮습니다.', '팔 골절로 인한 통증이 있습니다.', '배변이 적은 상태이며 약물 복용 중입니다.', '특이사항 없음'] },
-  { date: '09.20', overall: '식사와 통증 관리 필요', states: ['식사 부진', '거동 문제 없음', '확인 필요', '수술 후 통증'], scores: [1, 2, null, 2], care: ['식사는 부진', '환자의 일상적인 위생 관리 수행', '팔골절에도 불구하고 거동 가능', '배변을 돕기 위한 약 복용 중', '정서적 지원 필요'], family: ['밥을 잘 드시지 않아요.', '수면에 대한 정보는 확인이 필요합니다.', '팔의 상태에도 거동이 괜찮습니다.', '특별한 통증은 없으시지만 수술 후 통증 있음.', '배변은 콩알만큼 하루 두세 번, 약을 복용 중.', '정서적 안정감을 주고 있습니다.'] },
-  { date: '09.21', overall: '일부 염증 증상', states: ['식사량 적음', '거동에 큰 불편 없음', '감기약 복용 후 수면', '염증 징후 있음'], scores: [1, 2, 2, null], care: ['식사 적음', '특이사항 없음', '거동에 큰 불편 없음', '활력 징후 정상 범위로 유지됨', '특이사항 없음'], family: ['식사는 평소대로 조금 드시고 계십니다.', '감기약 복용 후 무난하게 주무셨습니다.', '거동에 큰 불편 없이 잘 활동하셨습니다.', '염증이 약간 있으신 것 같아 계속 주의해 주세요.', '배변과 배뇨는 최근에 시원하게 보십니다.', '특이사항 없이 평안하셨습니다.'] },
-  { date: '09.22', overall: '대체로 양호하지만 염증 우려', states: ['식사량이 적음', '거동 문제 없음', '감기약 복용 후 수면', '특이사항 없음'], scores: [1, 2, 2, 0], care: ['식사량 적으나 혈이 있음. 수분 섭취 별도 언급 없음.', '위생 관련 언급 없음.', '거동에 큰 불편 없음.', '혈압, 맥박, 체온 정상 확인. 염증 수치 우려.', '환자 안심 및 지원.'], family: ['원래 식사량이 적지만 혈은 있습니다.', '어제 감기약을 드시고 주무셨습니다.', '거동에는 크게 불편함 없습니다.', '별로 아프지 않으셨습니다.', '최근 배변과 배뇨가 시원하게 잘 보고 계십니다.', '오늘 하루도 잘 관리되었습니다.'] },
-  { date: '09.23', overall: '전반적 주의 필요', states: ['식사 부진', '거동 괜찮음', '특이사항 없음', '팔 골절 후 회복 중'], scores: [1, 2, null, 0], care: ['식사량 부족, 영양공급 필요', '특이사항 없음', '거동에는 문제 없음', '활력징후 미측정, 배변약 복용', '정서 지원 내역 없음'], family: ['식사량이 부족하여 주의가 필요합니다.', '수면 관련 언급 없습니다.', '거동은 큰 문제 없습니다.', '통증은 없으나 수술 후 회복 주의가 필요합니다.', '배변 약 간헐적 복용 중입니다.', '특별히 정서지원 필요성 언급 없음.'] },
-  { date: '09.24', overall: '전반적으로 주의 필요', states: ['식사 부진', '부축 필요', '특이사항 없음', '통증 없음'], scores: [0, 1, null, 0], care: ['식사 거의 못함', '특이사항 없음', '부축하여 거동 도움', '혈압 측정 정상', '전화 통화로 정서적 지원'], family: ['식사를 거의 못 하고 계세요.', '수면에 특이사항 없었습니다.', '거동 시 부축이 필요합니다. 양쪽 손 사용이 어렵습니다.', '통증 없는 것 같아요.', '배변과 배뇨는 잘 하고 계십니다.', '정서적으로 지원 드려 안심시켜 드렸습니다.'] },
-  { date: '09.25', overall: '식욕 부진', states: ['식사 거부', '부축 필요', '특이사항 없음', '특이사항 없음'], scores: [0, 1, null, 0], care: ['식사를 못하셨지만 수분 섭취는 언급되지 않음.', '위생 관련 특이사항 없음.', '부축하여 거동 가능.', '혈압, 맥박, 체온 정상; 약 복용 상태 양호.', '정서적 지원 관련 언급 없음.'], family: ['오늘 식사를 못 하셨습니다. 지속적으로 관심을 가져주세요.', '수면 관련 언급 없었습니다.', '부축을 통해 거동이 가능합니다.', '통증이나 불편감 보고된 바 없습니다.', '배변이 잘 이루어지고 있습니다.', '정서적 지원 특이사항 없었습니다.'] },
-  { date: '09.26', overall: '전반적 상황 유지', states: ['식사를 하지 못하심', '거동은 가능하나 보조 필요함', '특이사항 없음', '특이사항 없음'], scores: [0, 1, null, 0], care: ['식사를 하지 못하심', '특이사항 없음', '보조를 받아 거동하심', '혈압 정상 확인, 약물 복용 보조', '전화로 상태 확인 및 응대'], family: ['현재 식사를 못하시는 상태입니다.', '특이사항 파악되지 않았습니다.', '거동은 가능하나 보조 필요합니다.', '특이사항 없는 것으로 파악됩니다.', '배변은 잘 하고 계신 상태입니다.', '환자분의 전반적 감정 상태는 안정적입니다.'] },
-  { date: '09.27', overall: '식사 부진', states: ['식사 부진', '부축 필요', '확인 필요', '통증 없음'], scores: [1, 1, null, 0], care: ['식사 부진', '특이사항 없음', '부축 필요 거동', '혈압, 맥박, 체온 정상', '특이사항 없음'], family: ['식사를 잘 못 하고 계십니다.', '수면에 대한 구체적인 언급이 없었습니다. 다음 방문 시 확인이 필요합니다.', '부축이 필요하지만 거동할 수 있는 상태입니다.', '통증 없이 편안함을 느끼며, 통증을 호소하지 않으셨습니다.', '배변과 배뇨는 잘 하고 계십니다.', '정서적 지원에 대한 특이사항은 없었습니다.'] },
-  { date: '09.28', overall: '식사 부진', states: ['식사 부진', '부축 필요', '확인 필요', '통증 없음'], scores: [0, 1, null, 0], care: ['식사를 못 드셨습니다. 수분섭취는 언급 없음.', '특이사항 없음', '부축하여 이동', '혈압 정상 확인, 약물 복용 문제 없음', '정서적 지원 수행 내역 없음'], family: ['식사를 못 드셨다고 합니다.', '수면에 대해서는 별의견이 없으셨습니다.', '지금은 부축하여 거동하십니다.', '현재 통증은 없으신 것 같습니다.', '배변 정상적으로 하십니다.', '특이사항 없습니다.'] },
-  { date: '09.29', overall: '식사 부진', states: ['식사량 부족', '부축하여 거동 가능', '확인 필요', '특이사항 없음'], scores: [1, 1, null, 0], care: ['식사는 부진한 상태. 약은 잘 복용함.', '특이사항 없음', '부축하여 거동 가능함', '혈압 정상 확인', '통화 통해 보호자 안심시킴'], family: ['식사량이 부족합니다. 지속적으로 관찰이 필요합니다.', '수면 상태는 별도로 언급되지 않았습니다. 확인 부탁드립니다.', '환자는 부축하여 거동 가능합니다.', '통증은 없어 보입니다.', '배변 상태는 양호합니다.', '환자에 대한 안심을 위해 지속적인 관찰이 필요합니다.'] },
-  { date: '09.30', overall: '통증, 식사 부진', states: ['식사량 적음', '팔 부상 있으나 거동 괜찮음', '특이사항 없음', '수술 후 통증'], scores: [1, 2, null, 2], care: ['식사 잘 하지 못함.', '특이사항 없음', '팔 부상 있음에도 거동 괜찮음.', '약물 복용 중.', '전화로 간병 상태 확인'], family: ['오늘 식사는 잘 못 하셨습니다.', '특이사항 없습니다.', '팔이 불편하긴 하지만 거동은 괜찮습니다.', '수술 후 통증이 있습니다.', '배변이 어려워 약을 복용 중이십니다.', '전화로 간병 상태를 체크하였습니다.'] },
-  { date: '10.01', overall: '식사 부진', states: ['식사량 부족', '거동 문제 없음', '특이사항 없음', '통증 관리 필요'], scores: [1, 2, null, 1], care: ['식사를 잘 하지 못함.', '위생 관리 관련 언급 없음.', '거동은 문제 없음.', '배변 촉진 약물 복용.', '정서 지원 관련 언급 없음.'], family: ['환자분의 식사량이 많이 부족한 상태입니다. 개선이 필요합니다.', '수면에 대한 언급이 없었습니다. 평소 잘 주무시는지 확인 부탁드립니다.', '거동에는 큰 문제가 없는 상황입니다.', '통증 관리 중입니다. 통증이 있는지 주의 깊게 살펴봐 주세요.', '하루에 두세 번 콩알만큼 배변 중이며, 배변 촉진 약물을 복용 중입니다.', '특이사항 없습니다.'] },
-  { date: '10.02', overall: '일부 주의 필요', states: ['식사 잘 하심', '다리 불편으로 거동 어려움', '수면 불량', '특별한 통증 없음'], scores: [2, 0, 0, 0], care: ['식사 잘 하심', '특이사항 없음', '다리 불편하여 거동 어려움', '혈압과 당뇨 있어 관리 필요', '환자가 스스로 괜찮다고 함'], family: ['식사를 잘 하셨습니다.', '수면의 질이 좋지 않아서 밤에 자주 깨셨습니다.', '다리 불편으로 혼자 거동이 어렵습니다.', '환자가 특별히 아픈 곳은 없다고 하셨습니다.', '배변과 배뇨가 정상적이라고 확신할 수 없습니다.', '환자가 스스로 괜찮다고 하시지만 지병 관리 필요합니다.'] }
-];
-
-let gPatientInfo = { ...DEFAULT_PATIENT_INFO };
-let careRecords = [...DEFAULT_RECORDS];
-let selected = careRecords.length - 1;
+let gPatientInfo = { ...EMPTY_PATIENT_INFO };
+let careRecords = [];
+let selected = 0;
 let presentation = true;
+
+async function fetchConvexMobileDiary(patientKey) {
+  const convexUrl = (window.LIVON_CONVEX_URL || '').replace(/\/+$/, '');
+  if (!convexUrl) return null;
+  const resp = await fetch(`${convexUrl}/api/query`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      path: 'site:getMobileCareDiary',
+      args: { patientKey: patientKey || 'demo-ko' },
+      format: 'json'
+    })
+  });
+  const payload = await resp.json().catch(() => null);
+  if (!resp.ok || !payload || payload.status !== 'success') {
+    throw new Error(payload?.errorMessage || 'Convex 간병일지 조회에 실패했습니다.');
+  }
+  return payload.value;
+}
 
 /**
  * 01 다크 캡슐 LED 신호등 렌더러 (PDF와 100% 동일 규격)
@@ -182,51 +182,28 @@ async function initFromQueryParams() {
     }
   } catch (e) {}
 
-  let loaded = false;
+  const patientKey = params.get('patientKey') || pName || 'demo-ko';
   try {
-    const cachedData = localStorage.getItem('LIVON_MOBILE_REPORT_' + (pName || ''));
-    if (cachedData) {
-      const parsed = JSON.parse(cachedData);
-      if (parsed.patientInfo) gPatientInfo = { ...gPatientInfo, ...parsed.patientInfo };
-      if (Array.isArray(parsed.records) && parsed.records.length > 0) {
-        careRecords = parsed.records;
-        loaded = true;
+    const convexDiary = await fetchConvexMobileDiary(patientKey);
+    if (convexDiary && Array.isArray(convexDiary.records) && convexDiary.records.length > 0) {
+      if (convexDiary.patientInfo) {
+        gPatientInfo = { ...gPatientInfo, ...convexDiary.patientInfo };
       }
+      careRecords = convexDiary.records;
     }
-  } catch (e) {}
-
-  if (dayParam) {
-    const dIdx = parseInt(dayParam, 10) - 1;
-    if (!isNaN(dIdx) && dIdx >= 0 && dIdx < careRecords.length) {
-      selected = dIdx;
-    }
-  } else {
-    selected = careRecords.length - 1;
+  } catch (e) {
+    console.warn('[convex mobile-diary load error]', e);
   }
 
-  if (pName && params.get('sync') === '1') {
-    try {
-      const resp = await fetch(`/api/careport/mobile-report?patient=${encodeURIComponent(pName)}`);
-      if (resp.ok) {
-        const j = await resp.json();
-        if (j.success && Array.isArray(j.records) && j.records.length > 0) {
-          if (j.patientInfo) gPatientInfo = { ...gPatientInfo, ...j.patientInfo };
-          careRecords = j.records;
-          if (dayParam) {
-            const dIdx = parseInt(dayParam, 10) - 1;
-            selected = (!isNaN(dIdx) && dIdx >= 0 && dIdx < careRecords.length) ? dIdx : careRecords.length - 1;
-          } else {
-            selected = careRecords.length - 1;
-          }
-          try {
-            localStorage.setItem('LIVON_MOBILE_REPORT_' + pName, JSON.stringify({ patientInfo: gPatientInfo, records: careRecords }));
-          } catch(e) {}
-          render();
-        }
-      }
-    } catch (e) {
-      console.warn('[mobile-report sync error]', e);
-    }
+  if (dayParam && careRecords.length > 0) {
+    const dIdx = parseInt(dayParam, 10) - 1;
+    selected = (!isNaN(dIdx) && dIdx >= 0 && dIdx < careRecords.length) ? dIdx : careRecords.length - 1;
+  } else {
+    selected = Math.max(0, careRecords.length - 1);
+  }
+
+  if (typeof render === 'function' && careRecords.length > 0) {
+    render();
   }
 }
 
