@@ -1,4 +1,4 @@
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { Id } from "./_generated/dataModel";
 import {
@@ -221,14 +221,14 @@ export const seedSiteContent = mutation({
           order: 1,
           code: "01",
           categoryLabel: "LIFE CARE MEMBERSHIP",
-          title: "리본케어 멤버십 PREMIUM",
+          title: "리본케어 멤버십 라이프케어 160/320",
           description:
-            "간병, 병원 동행, 가사 지원, 스마트 홈케어. 필요한 돌봄을 가족에 맞춰 선택하는 리본케어 멤버십입니다.",
+            "간병, 병원 동행, 가사 지원, 스마트 홈케어. 필요한 돌봄을 가족에 맞춰 조합하는 리본케어 멤버십입니다.",
           image: "assets/membership-premium.jpg",
-          imageAlt: "리본케어 멤버십 PREMIUM",
+          imageAlt: "리본케어 멤버십 라이프케어 160/320",
           badgeText: "이용 가능",
           isLive: true,
-          href: "https://livon-members.vercel.app/",
+          href: "/members/lifecare",
           tags: ["간병", "병원 동행", "가사 지원", "스마트 홈케어"],
           footLabel: "상품 자세히 보기",
           footIcon: "↗",
@@ -237,17 +237,18 @@ export const seedSiteContent = mutation({
         {
           order: 2,
           code: "02",
-          categoryLabel: "NEXT MEMBERSHIP",
-          title: "커밍 순",
+          categoryLabel: "CARE PLUS MEMBERSHIP",
+          title: "리본케어 멤버십 간병PLUS 3/6/9",
           description:
-            "일상과 돌봄을 더욱 든든하게 이어줄 새로운 멤버십 상품을 준비하고 있습니다.",
+            "최장 7·15·30일 전문 간병인 지원과 평상시·가족·주요질병 건강관리 3종 혜택을 결합한 멤버십입니다.",
           image: "assets/care.webp",
-          imageAlt: "신규 멤버십 준비 중",
-          badgeText: "COMING SOON",
-          isLive: false,
-          tags: [],
-          footLabel: "오픈 예정",
-          footIcon: "✧",
+          imageAlt: "리본케어 멤버십 간병PLUS 3/6/9",
+          badgeText: "이용 가능",
+          isLive: true,
+          href: "/members/care-plus",
+          tags: ["간병인 지원", "건강관리 3종", "LITE·SPECIAL·PREMIUM"],
+          footLabel: "상품 자세히 보기",
+          footIcon: "↗",
           isActive: true,
         },
         {
@@ -475,5 +476,61 @@ export const seedSiteContent = mutation({
     }
 
     return { inserted };
+  },
+});
+
+export const syncIntegratedMembershipProducts = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const existing = await ctx.db
+      .query("membershipProducts")
+      .withIndex("by_order")
+      .collect();
+
+    const target01 = {
+      order: 1,
+      code: "01",
+      categoryLabel: "LIFE CARE MEMBERSHIP",
+      title: "리본케어 멤버십 라이프케어 160/320",
+      description:
+        "간병, 병원 동행, 가사 지원, 스마트 홈케어. 필요한 돌봄을 가족에 맞춰 조합하는 리본케어 멤버십입니다.",
+      image: "assets/membership-premium.jpg",
+      imageAlt: "리본케어 멤버십 라이프케어 160/320",
+      badgeText: "이용 가능",
+      isLive: true,
+      href: "/members/lifecare",
+      tags: ["간병", "병원 동행", "가사 지원", "스마트 홈케어"],
+      footLabel: "상품 자세히 보기",
+      footIcon: "↗",
+      isActive: true,
+    };
+
+    const target02 = {
+      order: 2,
+      code: "02",
+      categoryLabel: "CARE PLUS MEMBERSHIP",
+      title: "리본케어 멤버십 간병PLUS 3/6/9",
+      description:
+        "최장 7·15·30일 전문 간병인 지원과 평상시·가족·주요질병 건강관리 3종 혜택을 결합한 멤버십입니다.",
+      image: "assets/care.webp",
+      imageAlt: "리본케어 멤버십 간병PLUS 3/6/9",
+      badgeText: "이용 가능",
+      isLive: true,
+      href: "/members/care-plus",
+      tags: ["간병인 지원", "건강관리 3종", "LITE·SPECIAL·PREMIUM"],
+      footLabel: "상품 자세히 보기",
+      footIcon: "↗",
+      isActive: true,
+    };
+
+    const row01 = existing.find((p) => p.code === "01");
+    if (row01) await ctx.db.patch(row01._id, target01);
+    else await ctx.db.insert("membershipProducts", target01);
+
+    const row02 = existing.find((p) => p.code === "02");
+    if (row02) await ctx.db.patch(row02._id, target02);
+    else await ctx.db.insert("membershipProducts", target02);
+
+    return { updated: true };
   },
 });

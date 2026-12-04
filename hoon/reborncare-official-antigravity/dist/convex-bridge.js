@@ -1055,7 +1055,36 @@
 
       // 1. Membership Products
       if (Array.isArray(content.membershipProducts)) {
-        const products = content.membershipProducts;
+        const products = content.membershipProducts.map((p) => {
+          if (
+            p.code === "01" &&
+            (p.href === "https://livon-members.vercel.app/" ||
+              p.href === "https://livon-members.vercel.app")
+          ) {
+            return {
+              ...p,
+              title: "리본케어 멤버십 라이프케어 160/320",
+              href: "/members/lifecare",
+            };
+          }
+          if (p.code === "02" && !p.isLive && p.title === "커밍 순") {
+            return {
+              ...p,
+              categoryLabel: "CARE PLUS MEMBERSHIP",
+              title: "리본케어 멤버십 간병PLUS 3/6/9",
+              description:
+                "최장 7·15·30일 전문 간병인 지원과 평상시·가족·주요질병 건강관리 3종 혜택을 결합한 멤버십입니다.",
+              imageAlt: "리본케어 멤버십 간병PLUS 3/6/9",
+              badgeText: "이용 가능",
+              isLive: true,
+              href: "/members/care-plus",
+              tags: ["간병인 지원", "건강관리 3종", "LITE·SPECIAL·PREMIUM"],
+              footLabel: "상품 자세히 보기",
+              footIcon: "↗",
+            };
+          }
+          return p;
+        });
         const grid = document.querySelector("#membership-products .product-grid");
         if (grid) {
           grid.innerHTML = products.length
@@ -1080,8 +1109,15 @@
                     <div class="product-card-foot">
                       <span>${escapeHtml(p.footLabel)}</span><b>${escapeHtml(p.footIcon)}</b>
                     </div>`;
-                  return p.isLive && p.href
-                    ? `<a class="product-card is-active" href="${escapeHtml(p.href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
+                  const targetHref =
+                    p.href === "https://livon-members.vercel.app/" ||
+                    p.href === "https://livon-members.vercel.app"
+                      ? "/members/lifecare"
+                      : p.href === "https://livon-members.vercel.app/2"
+                        ? "/members/care-plus"
+                        : p.href;
+                  return p.isLive && targetHref
+                    ? `<a class="product-card is-active" href="${escapeHtml(targetHref)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
                     : `<div class="product-card is-soon" aria-disabled="true">${inner}</div>`;
                 })
                 .join("")
@@ -1114,8 +1150,15 @@
                         ${tagHtml ? `<div class="modal-product-tags">${tagHtml}</div>` : ""}
                         <div class="modal-product-foot"><span>${escapeHtml(p.footLabel)}</span><b>${escapeHtml(p.footIcon)}</b></div>
                       </div>`;
-                    return p.isLive && p.href
-                      ? `<a class="modal-product-card is-active" href="${escapeHtml(p.href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
+                    const targetHref =
+                      p.href === "https://livon-members.vercel.app/" ||
+                      p.href === "https://livon-members.vercel.app"
+                        ? "/members/lifecare"
+                        : p.href === "https://livon-members.vercel.app/2"
+                          ? "/members/care-plus"
+                          : p.href;
+                    return p.isLive && targetHref
+                      ? `<a class="modal-product-card is-active" href="${escapeHtml(targetHref)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
                       : `<div class="modal-product-card is-soon" aria-disabled="true">${inner}</div>`;
                   })
                   .join("")

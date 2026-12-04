@@ -1,0 +1,1869 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f9f6">
+  <title>리본케어 | 간병부터 일상까지 라이프케어 멤버십</title>
+  <meta name="description" content="간병, 병원 동행, 가사 지원, 스마트 홈케어. 필요한 돌봄을 가족에 맞춰 선택하는 리본케어 라이프케어 멤버십.">
+  <link rel="preconnect" href="https://res.cloudinary.com">
+  <link rel="icon" href="https://res.cloudinary.com/lyjyvy54/image/upload/v1793176278/%EB%B6%84%ED%99%8D_LivOn%EA%B3%BC_%ED%8F%89%EB%A9%B4_%ED%9A%8C%EC%83%89_%EC%BC%80%EC%96%B4_%EB%A9%A4%EB%B2%84%EC%8B%AD_xssxzr.png" type="image/png">
+  <link rel="stylesheet" href="/membership-lifecare.css">
+</head>
+<body>
+<svg class="svg-defs" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 색연필 질감 필터 -->
+    <filter id="pencil-roughness" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="6"/><path d="M12 7v10M7 12h10"/></symbol>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-8h6v8"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5ZM20 2v4M18 4h4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="m4 10 2-6h12l2 6M3 10h18v8H3Zm2 8v3m14-3v3M6 14h2m8 0h2"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 3C5 1 2 9 6 15s15 3 14-12ZM4 21 16 8"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-step-consult" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/><circle cx="8" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="16" cy="12" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-step-register" viewBox="0 0 24 24"><path d="M15 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8" cy="7" r="4"/><polyline points="15 11 17.5 13.5 22.5 8.5"/></symbol>
+    <symbol id="i-step-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="12" cy="15.5" r="2.5"/><polyline points="12 14.3 12 15.5 13.2 15.5"/></symbol>
+    <symbol id="i-step-care" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M12 12.2a2 2 0 0 0-2.8 0 2 2 0 0 0 0 2.8l2.8 2.8 2.8-2.8a2 2 0 0 0 0-2.8 2 2 0 0 0-2.8 0Z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="9 12 11 14 15 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M10 11H6c0-3.3 2.7-6 6-6V3c-4.4 0-8 3.6-8 8v7a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2zm12 0h-4c0-3.3 2.7-6 6-6V3c-4.4 0-8 3.6-8 8v7a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2z" fill="currentColor"/></symbol>
+    <clipPath id="house-clip" clipPathUnits="objectBoundingBox">
+      <path d="M 0.54 0.015 L 0.975 0.205 Q 1 0.22 1 0.25 L 1 0.97 Q 1 1 0.97 1 L 0.03 1 Q 0 1 0 0.97 L 0 0.25 Q 0 0.22 0.025 0.205 L 0.46 0.015 Q 0.5 0 0.54 0.015 Z" />
+    </clipPath>
+  </defs>
+</svg>
+
+<header>
+  <div class="nav-wrap">
+    <a class="brand" href="#" aria-label="리본케어 처음으로">
+      <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1793176278/%EB%B6%84%ED%99%8D_LivOn%EA%B3%BC_%ED%8F%89%EB%A9%B4_%ED%9A%8C%EC%83%89_%EC%BC%80%EC%96%B4_%EB%A9%A4%EB%B2%84%EC%8B%AD_xssxzr.png" alt="리본케어 LIFECARE MEMBERSHIP" class="brand-logo" onerror="this.onerror=null; this.src='assets/logo.png';">
+    </a>
+    <nav aria-label="주요 메뉴">
+      <a href="#company">리본케어 소개</a>
+      <a href="#service-overview">전체 서비스</a>
+      <a href="#care">케어 종류</a>
+      <a href="#caregiver-support">간병 지원·일지</a>
+      <a href="#smart">스마트 홈케어</a>
+      <a href="#benefits">멤버십 혜택</a>
+      <a href="#plans">상품 비교</a>
+      <a href="#builder">케어 계산기</a>
+      <a href="#reviews">실제 후기</a>
+    </nav>
+    <a href="#consult" class="btn nav-cta">상담 신청 <span>↗</span></a>
+    <button class="menu-toggle" aria-label="메뉴 열기" aria-expanded="false">
+      <span></span><span></span>
+    </button>
+  </div>
+  <nav class="mobile-nav" aria-label="모바일 메뉴" hidden>
+    <a href="#company">리본케어 소개</a>
+    <a href="#service-overview">전체 서비스</a>
+    <a href="#care">케어 종류</a>
+    <a href="#caregiver-support">간병인 지원</a>
+    <a href="#smart">스마트 홈케어</a>
+    <a href="#benefits">멤버십 혜택</a>
+    <a href="#plans">상품 비교</a>
+    <a href="#builder">케어 계산기</a>
+    <a href="#reviews">실제 후기</a>
+    <a href="#faq">자주 묻는 질문</a>
+    <a href="#consult" class="btn primary">상담 신청하기</a>
+  </nav>
+</header>
+
+<main>
+  <!-- 히어로 섹션 -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="dot"></span> LIVON LIFECARE MEMBERSHIP</div>
+        <h1>간병이 필요한 날도,<br>평온한 일상도.<br><em>리본케어와 함께.</em></h1>
+        <p class="lead">간병부터 병원 동행, 집에서의 돌봄까지.<br>우리 가족에게 필요한 케어를 골라 쓰세요.</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#plans">나에게 맞는 멤버십 찾기 <svg><use href="#i-arrow"/></svg></a>
+          <a class="text-link" href="#care">서비스 살펴보기 <span>↓</span></a>
+        </div>
+        <div class="hero-mini">
+          <span><svg><use href="#i-heart"/></svg> 필요할 때 쓰는 돌봄</span>
+          <span><svg><use href="#i-spark"/></svg> 일상에 더하는 혜택</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-label="태블릿과 센서, 간병 서비스를 연결한 스마트 돌봄 일러스트">
+        <div class="art-topline">A LITTLE CARE, EVERY DAY.<span>✳</span></div>
+        <div class="hero-circle"></div>
+        <svg class="home-scene" viewBox="0 0 600 510" role="img" aria-label="편안한 집 안의 태블릿과 생활 돌봄 장면">
+          <defs>
+            <linearGradient id="wall" x2="1" y2="1"><stop stop-color="#fffcf6"/><stop offset="1" stop-color="#edece0"/></linearGradient>
+            <linearGradient id="tab" x2="1" y2="1"><stop stop-color="#fdfefe"/><stop offset="1" stop-color="#d6e3df"/></linearGradient>
+            <filter id="shadow"><feDropShadow dx="0" dy="14" stdDeviation="13" flood-color="#435b51" flood-opacity=".14"/></filter>
+          </defs>
+          <path d="M80 410V168Q80 143 102 129L287 24Q307 12 328 25L510 132Q531 144 531 170V410Z" fill="url(#wall)"/>
+          <path d="m63 165 242-139 242 139" fill="none" stroke="#d8e4d6" stroke-width="15" stroke-linecap="round"/>
+          <rect x="361" y="132" width="115" height="121" rx="55" fill="#e0eddf"/>
+          <path d="M418 133v120m-57-60h114" stroke="#fafbf6" stroke-width="6"/>
+          <circle cx="447" cy="163" r="14" fill="#fcf1c9"/>
+          <ellipse cx="301" cy="415" rx="260" ry="49" fill="#cbdcd2" opacity=".6"/>
+          <path d="M120 354V280q0-31 31-31h75q31 0 31 31v74" fill="#e7b1ac"/>
+          <rect x="103" y="311" width="168" height="68" rx="21" fill="#f2c4bd"/>
+          <path d="M122 377v24m130-24v24" stroke="#b39784" stroke-width="10"/>
+          <rect x="126" y="267" width="57" height="48" rx="12" fill="#fae3d8"/>
+          <ellipse cx="444" cy="369" rx="55" ry="17" fill="#d3c7b0"/>
+          <path d="M444 371v43" stroke="#b7ad99" stroke-width="9"/>
+          <rect x="421" y="344" width="36" height="27" rx="8" fill="#fffaf3"/>
+          <path d="M439 345c-5-19-29-20-21-39 17 0 26 16 21 39m0-4c-1-24 23-40 26-25 1 15-22 19-26 25" fill="#73957f"/>
+          <g filter="url(#shadow)" transform="translate(215 172) rotate(-6)">
+            <path d="M77 178v34h58v-34" fill="#b0c5bf"/>
+            <rect x="0" y="0" width="182" height="199" rx="19" fill="url(#tab)" stroke="#a8c1b6" stroke-width="2"/>
+            <rect x="10" y="12" width="162" height="174" rx="11" fill="#fff"/>
+            <circle cx="91" cy="7" r="2" fill="#a0b6ac"/>
+            <text x="25" y="38" font-size="10" fill="#819188" font-family="sans-serif">LIVON SMART CARE</text>
+            <text x="25" y="64" font-size="16" fill="#364c43" font-family="sans-serif">오늘도, 안녕하세요</text>
+            <circle cx="91" cy="110" r="30" fill="#f9e6e3"/>
+            <path d="M91 123c-24-15-20-31-7-28l7 5 7-5c13-3 17 13-7 28" fill="#d87e8d"/>
+            <rect x="26" y="154" width="130" height="17" rx="8" fill="#eaf1e9"/>
+          </g>
+          <g transform="translate(110 171)">
+            <rect width="36" height="55" rx="18" fill="#fff" stroke="#e1e6df" stroke-width="2"/>
+            <circle cx="18" cy="18" r="6" fill="#bdcfbb"/>
+            <path d="M9-12q9-9 18 0m-23-8q14-13 28 0" stroke="#8aa791" stroke-width="2" fill="none"/>
+          </g>
+        </svg>
+        <div class="floating care-float">
+          <span class="icon-bubble rose"><svg><use href="#i-heart"/></svg></span>
+          <div><small>가족의 마음으로</small><strong>곁을 지키는 간병</strong></div>
+          <span class="tiny-check">✓</span>
+        </div>
+        <div class="floating smart-float">
+          <span class="icon-bubble mint"><svg><use href="#i-house"/></svg></span>
+          <div><small>집에서도 이어지는</small><strong>스마트 안심홈</strong></div>
+        </div>
+        <div class="art-caption"><span>CARE THAT STAYS WITH YOU</span><span>01 — EVERYDAY</span></div>
+      </div>
+    </div>
+    <div class="container hero-plans">
+      <a href="#plans">
+        <span class="plan-label">LIFECARE <b>160</b></span>
+        <span class="hero-plan-detail">
+          <span class="pencil-highlight circle-1">
+            <span class="pencil-text">통합 케어 <strong>7회</strong></span>
+            <svg class="pencil-circle-svg" viewBox="0 0 160 42" preserveAspectRatio="none" aria-hidden="true">
+              <path class="pencil-stroke-main" d="M 28,14 C 24,6 62,3 108,3 C 142,3 156,8 156,21 C 156,34 128,40 80,40 C 32,40 5,34 5,21 C 5,9 40,3 98,3 C 138,3 154,9 154,22 C 154,31 132,38 92,39" />
+              <path class="pencil-stroke-sub" d="M 22,17 C 20,8 56,4 102,4 C 146,4 158,11 157,22 C 155,35 120,41 70,41 C 24,41 5,33 5,20 C 5,10 36,4 86,4 C 126,4 150,9 152,19" />
+            </svg>
+          </span>
+          <small>간병만 이용 시 최대 7일</small>
+        </span>
+        <span class="hero-price">160<small>만원</small> ↗</span>
+      </a>
+      <a href="#plans">
+        <span class="plan-label">LIFECARE <b>320</b></span>
+        <span class="hero-plan-detail">
+          <span class="pencil-highlight circle-2">
+            <span class="pencil-text">통합 케어 <strong>15회</strong></span>
+            <svg class="pencil-circle-svg" viewBox="0 0 160 42" preserveAspectRatio="none" aria-hidden="true">
+              <path class="pencil-stroke-main" d="M 26,12 C 22,5 60,3 106,3 C 144,3 157,8 157,21 C 157,34 127,40 78,40 C 30,40 5,34 5,21 C 5,9 38,3 96,3 C 136,3 155,9 155,22 C 155,32 130,38 88,39" />
+              <path class="pencil-stroke-sub" d="M 24,16 C 21,7 58,4 104,4 C 148,4 159,11 158,22 C 156,35 122,41 72,41 C 23,41 4,33 4,20 C 4,10 35,3 88,3 C 128,3 152,9 154,20" />
+            </svg>
+          </span>
+          <small>간병만 이용 시 최대 15일</small>
+        </span>
+        <span class="hero-price">320<small>만원</small> ↗</span>
+      </a>
+    </div>
+    <div class="container fine hero-fine">서비스별 차감 기준이 적용됩니다. 다른 케어를 선택하면 이용 가능한 간병 일수가 달라집니다.</div>
+  </section>
+
+  <!-- 브랜드 동영상 섹션 -->
+  <section class="hero-video-section" aria-label="리본케어 소개 영상">
+    <div class="container">
+      <div class="hero-video-card">
+        <div class="hero-video-box">
+          <video
+            id="hero-main-video"
+            src="https://res.cloudinary.com/mmo2pulq/video/upload/v1793265286/%EB%A6%AC%EB%B3%B8%EC%BC%80%EC%96%B4%EB%A9%A4%EB%B2%84%EC%8B%AD_%EC%98%81%EC%83%81.mp4"
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="metadata"
+          ></video>
+          <button type="button" class="hero-video-sound-toggle is-muted" id="hero-sound-btn" aria-label="소리 켜기">
+            <span class="sound-icon sound-icon-muted" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+            </span>
+            <span class="sound-icon sound-icon-active" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+            </span>
+            <span class="sound-label">소리 켜기</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 리본케어 소개 (삼성화재/현대해상 공식 파트너십 - 다크 테마) -->
+  <section
+    class="section company-section company-dark"
+    id="company"
+    aria-labelledby="company-title"
+  >
+    <div class="container">
+      <!-- 상단 섹션 구분 헤더 & 회사 소개 카드 -->
+      <div class="company-header-block">
+        <div class="company-badge-row">
+          <span class="company-tag"><svg aria-hidden="true"><use href="#i-shield"></use></svg> ABOUT US · 회사 소개</span>
+          <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1792052606/LivOn_1_rptk5n.png" alt="LivOn Care" class="company-logo-badge" onerror="this.onerror=null;this.src='assets/livon_logo_white.png';" />
+        </div>
+
+        <div class="company-heading">
+          <div class="company-title-wrap">
+            <span class="eyebrow">THE PEOPLE BEHIND YOUR CARE</span>
+            <h2 id="company-title">
+              <span class="company-title-line">보험사의 간병 지원을 운영하는 경험,</span>
+              <em class="company-title-line">우리 가족의 돌봄으로.</em>
+            </h2>
+          </div>
+
+          <div class="company-intro-box">
+            <div class="company-intro-label">
+              <span class="company-dot"></span>
+              <strong>리본케어는 어떤 회사인가요?</strong>
+            </div>
+            <p>
+              리본케어는 <strong>현장의 전문 간병 서비스</strong>와 <strong>집 안의 스마트 돌봄</strong>을
+              연결하는 라이프케어 기업입니다. <strong>삼성화재·현대해상</strong> 간병인지원
+              보험상품의 서비스 제공 파트너로서, 고객에게 필요한
+              검증된 실제 돌봄을 책임지고 운영하고 있습니다.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 삼성화재 / 현대해상 파트너십 카드 그리드 -->
+      <div class="partner-grid">
+        <article class="partner-card partner-samsung">
+          <div class="partner-top">
+            <span class="partner-badge samsung-badge">
+              <svg aria-hidden="true"><use href="#i-shield"></use></svg>
+              보험사 공식 안내
+            </span>
+            <div class="partner-icon-wrap">
+              <svg aria-hidden="true">
+                <use href="#i-heart"></use>
+              </svg>
+            </div>
+          </div>
+
+          <div class="partner-body">
+            <div class="partner-brand">
+              <h3>삼성화재</h3>
+              <span class="partner-sub">SAMSUNG FIRE & MARINE</span>
+            </div>
+            <strong class="partner-role">간병인지원 서비스 제공 파트너</strong>
+            <p>
+              간병인지원 보험상품과 공식 연계해 고객에게
+              체계적이고 신뢰할 수 있는 실제 간병 서비스를 제공합니다.
+            </p>
+          </div>
+
+          <a
+            href="https://www.samsungfire.com/v2/html/claim/01/C_010_130_001.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="company-source-link"
+          >
+            <span>삼성화재 간병인지원 안내</span>
+            <span aria-hidden="true" class="link-arrow">↗</span>
+            <span class="company-sr"> (새 창)</span>
+          </a>
+        </article>
+
+        <article class="partner-card partner-hyundai">
+          <div class="partner-top">
+            <span class="partner-badge hyundai-badge">
+              <svg aria-hidden="true"><use href="#i-shield"></use></svg>
+              언론 보도 · 한국경제
+            </span>
+            <div class="partner-icon-wrap">
+              <svg aria-hidden="true">
+                <use href="#i-cross"></use>
+              </svg>
+            </div>
+          </div>
+
+          <div class="partner-body">
+            <div class="partner-brand">
+              <h3>현대해상</h3>
+              <span class="partner-sub">HYUNDAI MARINE & FIRE</span>
+            </div>
+            <strong class="partner-role">간병인지원입원일당 특약 서비스 전담 운영</strong>
+            <p>
+              2026년 4월부터 해당 특약과 연계되는 간병 서비스를
+              전담 운영합니다. 전문 인력 운영과 간병보고서 등
+              관리 기능을 함께 제공합니다.
+            </p>
+          </div>
+
+          <a
+            href="https://www.hankyung.com/article/202604061504O"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="company-source-link"
+          >
+            <span>관련 보도 보기 <small>2026.04.06</small></span>
+            <span aria-hidden="true" class="link-arrow">↗</span>
+            <span class="company-sr"> (새 창)</span>
+          </a>
+        </article>
+      </div>
+
+      <!-- 리본케어 3대 핵심 역량 -->
+      <div class="company-capabilities">
+        <div class="company-capability">
+          <div class="cap-header">
+            <span class="cap-num">01</span>
+            <span class="cap-tag">CARE</span>
+          </div>
+          <h3>현장에서 제공하는 전문 간병</h3>
+          <p>
+            보험 보장과 실제 간병인 지원을 연결하는
+            풍부한 현장 서비스 운영 경험과 전문 인프라.
+          </p>
+        </div>
+
+        <div class="company-capability">
+          <div class="cap-header">
+            <span class="cap-num">02</span>
+            <span class="cap-tag">MANAGEMENT</span>
+          </div>
+          <h3>돌봄 과정을 관리하는 체계적 운영</h3>
+          <p>
+            검증된 인력 운영과 일일 간병보고서 등을 통해
+            환자와 가족 모두가 안심할 수 있는 돌봄 과정 관리.
+          </p>
+        </div>
+
+        <div class="company-capability">
+          <div class="cap-header">
+            <span class="cap-num">03</span>
+            <span class="cap-tag">SMART HOME</span>
+          </div>
+          <h3>집 안으로 이어지는 스마트케어</h3>
+          <p>
+            케어비전·홈 센서·패밀리 앱을 유기적으로 활용해
+            퇴원 후의 일상과 가족을 빈틈없이 연결.
+          </p>
+          <a
+            href="https://www.livon.care/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-link"
+          >
+            리본 스마트케어 공식 소개 ↗
+            <span class="company-sr"> (새 창)</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 하단 주석 안내 -->
+      <div class="company-note">
+        <p>
+          ※ 보험사 협력 내용은 리본케어의 서비스 운영 이력 및 공식 제휴 역량에 관한 소개입니다.
+          본 멤버십은 별도의 서비스 상품이며, 삼성화재·현대해상이 판매하거나 보증하는 보험상품이 아닙니다.
+        </p>
+        <span>자료 확인 · 2026.10.28</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 돌봄이 필요한 순간들 (멤버십 상품 안내 시작) -->
+  <section class="section moments" id="intro">
+    <div class="container">
+      <!-- 멤버십 상품 안내 시작 인지 토글 바 -->
+      <div class="section-switch-wrap">
+        <div class="section-switch-pill" role="region" aria-label="섹션 네비게이션 안내">
+          <a href="#company" class="switch-item is-past">
+            <span class="switch-icon"><svg><use href="#i-check"/></svg></span>
+            <span class="switch-text"><span class="desktop-only">리본케어 </span>회사 소개</span>
+          </a>
+          <div class="switch-divider">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+          <div class="switch-item is-active">
+            <span class="switch-dot"></span>
+            <span class="switch-text"><span class="desktop-only">멤버십 </span>상품 안내</span>
+            <span class="switch-badge">현재 위치</span>
+          </div>
+        </div>
+        <div class="section-switch-notice">
+          <span class="notice-tag">PRODUCT GUIDE</span>
+          <p>지금부터는 가족을 위한 <strong>리본 라이프케어 멤버십</strong><br class="mobile-only"> 상품 구성 및 세부 혜택 안내입니다.</p>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">FOR YOUR FAMILY</span>
+          <h2>돌봄이 필요한 순간은<br>병원 안에만 있지 않으니까.</h2>
+        </div>
+        <p>입원부터 회복, 그리고 평소의 생활까지.<br>각자의 일상에 맞는 도움을 연결합니다.</p>
+      </div>
+      <div class="moment-grid">
+        <article>
+          <span class="moment-num">01</span>
+          <svg><use href="#i-heart"/></svg>
+          <h3>입원 중 곁에서</h3>
+          <p>며칠 동안 곁을 지켜줄<br>돌봄이 필요할 때</p>
+          <span>간병인 지원 ↗</span>
+        </article>
+        <article>
+          <span class="moment-num">02</span>
+          <svg><use href="#i-cross"/></svg>
+          <h3>병원에 가는 날</h3>
+          <p>혼자 진료를 받으시는<br>부모님이 걱정될 때</p>
+          <span>병원 동행 · 차량 지원 ↗</span>
+        </article>
+        <article>
+          <span class="moment-num">03</span>
+          <svg><use href="#i-leaf"/></svg>
+          <h3>회복에 집중할 때</h3>
+          <p>퇴원 후 집안일이<br>아직 부담스러울 때</p>
+          <span>가사도우미 · 정리수납 ↗</span>
+        </article>
+        <article>
+          <span class="moment-num">04</span>
+          <svg><use href="#i-house"/></svg>
+          <h3>평온한 일상에도</h3>
+          <p>따로 사는 가족의 하루가<br>궁금하고 걱정될 때</p>
+          <span>스마트 홈케어 ↗</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 전체 서비스 요약 -->
+  <section class="section overview-section" id="service-overview" aria-labelledby="overview-title">
+    <div class="container">
+      <div class="center-head">
+        <span class="eyebrow">ALL YOUR CARE, AT A GLANCE</span>
+        <h2 id="overview-title">리본케어의 모든 서비스를<br>한눈에 확인하세요.</h2>
+        <p>평소의 건강관리부터 치료·회복, 집에서의 돌봄과 가족 혜택까지.</p>
+      </div>
+      <div class="overview-limit">
+        <div>
+          <span>선택해서 쓰는 통합 케어</span>
+          <p>치료지원과 스마트 홈케어는 <strong>하나의 한도를 함께 사용</strong>합니다.</p>
+        </div>
+        <div class="overview-plans">
+          <a href="#plans"><small>160만원 상품</small><strong>7<span>회</span></strong></a>
+          <a href="#plans"><small>320만원 상품</small><strong>15<span>회</span></strong></a>
+        </div>
+      </div>
+      <div class="overview-rows">
+        <!-- 01 평상시 케어 -->
+        <article class="overview-row">
+          <div class="overview-category">
+            <span class="overview-number">01</span>
+            <svg aria-hidden="true"><use href="#i-heart"/></svg>
+            <h3>평상시 케어</h3>
+            <p>건강한 일상을 준비하는 기본 서비스</p>
+            <span class="overview-badge">기본 포함 · 차감 없음</span>
+          </div>
+          <ul class="overview-items">
+            <li><button data-detail="daily" aria-label="건강상담 이용 기준 보기"><span class="overview-item-name">건강상담<span aria-hidden="true">↗</span></span><small>궁금한 건강정보 상담</small></button></li>
+            <li><button data-detail="daily" aria-label="병원·진료과 안내 이용 기준 보기"><span class="overview-item-name">병원·진료과 안내<span aria-hidden="true">↗</span></span><small>의료기관과 진료과 정보</small></button></li>
+            <li><button data-detail="daily" aria-label="진료예약 지원 이용 기준 보기"><span class="overview-item-name">진료예약 지원<span aria-hidden="true">↗</span></span><small>예약 절차 안내·지원</small></button></li>
+            <li><button data-detail="daily" aria-label="검진 설계·예약 이용 기준 보기"><span class="overview-item-name">검진 설계·예약<span aria-hidden="true">↗</span></span><small>검진 항목과 예약 안내</small></button></li>
+            <li><button data-detail="daily" aria-label="건강정보 이용 기준 보기"><span class="overview-item-name">건강정보<span aria-hidden="true">↗</span></span><small>일상 속 건강관리 정보</small></button></li>
+          </ul>
+        </article>
+
+        <!-- 02 치료지원 케어 -->
+        <article class="overview-row">
+          <div class="overview-category">
+            <span class="overview-number">02</span>
+            <svg aria-hidden="true"><use href="#i-cross"/></svg>
+            <h3>치료지원 케어</h3>
+            <p>치료와 회복에 필요한 도움을 선택</p>
+            <span class="overview-badge deduct">통합 한도에서 차감</span>
+          </div>
+          <ul class="overview-items">
+            <li><button data-detail="care" aria-label="간병인 지원 이용 기준 보기"><span class="overview-item-name">간병인 지원<span aria-hidden="true">↗</span></span><small>24시간 · <span class="deduct-chip">1회 차감</span></small></button></li>
+            <li><button data-detail="nurse" aria-label="간호사 동행 이용 기준 보기"><span class="overview-item-name">간호사 동행<span aria-hidden="true">↗</span></span><small>시간·차감 기준 확정 전</small></button></li>
+            <li><button data-detail="car" aria-label="차량 에스코트 이용 기준 보기"><span class="overview-item-name">차량 에스코트<span aria-hidden="true">↗</span></span><small>구간·차감 기준 확정 전</small></button></li>
+            <li><button data-detail="home" aria-label="가사도우미 이용 기준 보기"><span class="overview-item-name">가사도우미<span aria-hidden="true">↗</span></span><small>30평 기준 4시간 · <span class="deduct-chip">0.5회 차감</span></small></button></li>
+            <li><button data-detail="organize" aria-label="정리수납 이용 기준 보기"><span class="overview-item-name">정리수납<span aria-hidden="true">↗</span></span><small>옷방 또는 주방 1곳 · 4시간 · <span class="deduct-chip">1회 차감</span></small></button></li>
+          </ul>
+        </article>
+
+        <!-- 03 스마트 홈케어 -->
+        <article class="overview-row">
+          <div class="overview-category">
+            <span class="overview-number">03</span>
+            <svg aria-hidden="true"><use href="#i-house"/></svg>
+            <h3>스마트 홈케어</h3>
+            <p>집에서도 이어지는 연결된 돌봄</p>
+            <div class="category-badge-group">
+              <span class="overview-badge deduct">통합 한도에서 차감</span>
+              <span class="deduct-chip">5회 차감</span>
+            </div>
+          </div>
+          <ul class="overview-items">
+            <li><button data-detail="smart" aria-label="케어비전 태블릿 이용 기준 보기"><span class="overview-item-name">케어비전 태블릿<span aria-hidden="true">↗</span></span><small>스마트 홈케어의 중심 기기</small></button></li>
+            <li><button data-detail="smart" aria-label="홈 센서 이용 기준 보기"><span class="overview-item-name">홈 센서<span aria-hidden="true">↗</span></span><small>생활 환경에 맞춘 센서 구성</small></button></li>
+            <li><button data-detail="smart" aria-label="보호자 연결 이용 기준 보기"><span class="overview-item-name">보호자 연결<span aria-hidden="true">↗</span></span><small>지원 가능한 가족 연결·알림</small></button></li>
+            <li><button data-detail="smart" aria-label="설치·이용 안내 이용 기준 보기"><span class="overview-item-name">설치·이용 안내<span aria-hidden="true">↗</span></span><small>설치부터 사용법까지 안내</small></button></li>
+          </ul>
+        </article>
+
+        <!-- 04 추가 지원 케어 -->
+        <article class="overview-row">
+          <div class="overview-category">
+            <span class="overview-number">04</span>
+            <svg aria-hidden="true"><use href="#i-spark"/></svg>
+            <h3>추가 지원 케어</h3>
+            <p>건강과 가족의 일상에 더하는 혜택</p>
+            <span class="overview-badge">멤버십 혜택 · 차감 없음</span>
+          </div>
+          <ul class="overview-items">
+            <li><button data-detail="video" aria-label="AI 가족 스토리 영상 이용 기준 보기"><span class="overview-item-name">AI 가족 스토리 영상<span aria-hidden="true">↗</span></span><small>3분 영상 1편 무료 제작</small></button></li>
+            <li><button data-detail="nutrition" aria-label="건강기능식품 이용 기준 보기"><span class="overview-item-name">건강기능식품<span aria-hidden="true">↗</span></span><small>제품·수량 확정 후 안내</small></button></li>
+            <li><button data-detail="stay" aria-label="제휴 숙박시설 할인 이용 기준 보기"><span class="overview-item-name">제휴 숙박시설 할인<span aria-hidden="true">↗</span></span><small>회원 할인가 · 숙박비 별도</small></button></li>
+            <li><button data-detail="choice" aria-label="선택형 특화 혜택 이용 기준 보기"><span class="overview-item-name">선택형 특화 혜택<span aria-hidden="true">↗</span></span><small>안심생활 리포트·옛 사진 복원·집 안전 체크 중 1종</small></button></li>
+          </ul>
+        </article>
+      </div>
+      <div class="overview-foot">
+        <p>각 항목을 누르면 제공 범위와 이용 기준을 확인할 수 있습니다.<br>진료·검진 비용은 별도이며, 서비스 제공기간·지역·상세 조건은 상품 확정 시 안내됩니다. 스마트 홈케어는 5년 무상 제공(통합 한도에서 5회 차감)되며, 5년 이후에는 월 이용료가 발생할 수 있습니다.</p>
+        <a class="text-link" href="#builder">내 케어 조합해 보기 <span>→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 케어 탭 섹션 -->
+  <section class="section care-section" id="care">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">YOUR CARE, YOUR CHOICE</span>
+          <h2>필요한 케어는 골라 쓰고,<br>기본 혜택은 함께 누리세요.</h2>
+        </div>
+        <p>네 가지 케어로 연결되는<br>리본케어의 멤버십.</p>
+      </div>
+      <div class="care-tabs" role="tablist" aria-label="케어 종류">
+        <button role="tab" aria-selected="false" data-tab="daily" id="tab-daily" aria-controls="care-panel">01 평상시 케어</button>
+        <button role="tab" aria-selected="true" data-tab="treatment" id="tab-treatment" aria-controls="care-panel">02 치료지원 케어</button>
+        <button role="tab" aria-selected="false" data-tab="smart" id="tab-smart" aria-controls="care-panel">03 스마트 홈케어</button>
+        <button role="tab" aria-selected="false" data-tab="extra" id="tab-extra" aria-controls="care-panel">04 추가 지원 케어</button>
+      </div>
+      <div id="care-panel" role="tabpanel" aria-labelledby="tab-treatment" tabindex="0"></div>
+      <p class="fine">상담·예약 지원과 실제 진료·검진 비용은 구분됩니다. 제공 지역, 이용기간 및 상세 기준은 상품 확정 시 안내됩니다.</p>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       [특별 특화 섹션] 리본케어 간병인 지원 서비스 & 모바일 간병일지 통합 존
+       ========================================================================== -->
+  <section class="section caregiver-master-section" id="caregiver-support" aria-labelledby="caregiver-master-title">
+    <!-- 섹션 마스터 인트로 배너 (별도 특화 섹션 명확 구분 헤더) -->
+    <div class="caregiver-master-banner">
+      <div class="container">
+        <div class="cg-master-badge-row">
+          <span class="cg-master-badge-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            SPECIAL SERVICE
+          </span>
+          <span class="cg-master-badge-sub">리본케어 전문 간병인 지원 프로그램</span>
+        </div>
+        
+        <div class="cg-master-header-grid">
+          <div class="cg-master-header-text">
+            <h2 id="caregiver-master-title" class="cg-master-main-title">
+              믿을 수 있는 <strong>전문 간병인 지원</strong>부터<br>
+              매일 확인하는 <strong>모바일 간병일지</strong>까지.
+            </h2>
+            <p class="cg-master-main-desc">
+              보험사 공식 파트너의 기준으로 엄선된 안심 간병 매칭과<br class="cg-br-pc">
+              환자의 식사·수면·체위 변경·보호자 일과를 투명하게 기록하는 실시간 모바일 일지를 제공합니다.
+            </p>
+          </div>
+          
+          <!-- 섹션 내부 퀵 네비게이션 -->
+          <div class="cg-master-quick-nav">
+            <div class="cg-quick-nav-label">간병 서비스 바로보기</div>
+            <div class="cg-quick-nav-links">
+              <a href="#caregiver-process" class="cg-qlink-btn">
+                <span class="cg-qlink-num">01</span>
+                <span class="cg-qlink-tit">신청 및 배정 절차</span>
+              </a>
+              <a href="#caregiver-quality" class="cg-qlink-btn">
+                <span class="cg-qlink-num">02</span>
+                <span class="cg-qlink-tit">안심 돌봄 3대 약속</span>
+              </a>
+              <a href="#caregiving-diary" class="cg-qlink-btn">
+                <span class="cg-qlink-num">03</span>
+                <span class="cg-qlink-tit">모바일 간병일지</span>
+              </a>
+              <a href="#liveCareDiaryBox" class="cg-qlink-btn highlight">
+                <span class="cg-qlink-num">LIVE</span>
+                <span class="cg-qlink-tit">16일치 실시간 체험</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1단계: 절차 안내 (신청부터 간병 종료까지, 이렇게 함께합니다.) -->
+    <div class="caregiver-sub-section caregiver-steps-section" id="caregiver-process">
+      <div class="container">
+        <div class="caregiver-head-center">
+          <span class="eyebrow">WITH YOU, STEP BY STEP</span>
+          <h2>신청부터 간병 종료까지,<br>이렇게 함께합니다.</h2>
+        </div>
+        <div class="caregiver-steps-grid">
+          <article class="caregiver-step-card">
+            <div class="cg-step-num">01</div>
+            <h3>간편 신청</h3>
+            <p>전화·온라인·QR로<br>필요한 간병을 신청합니다.</p>
+          </article>
+          <article class="caregiver-step-card">
+            <div class="cg-step-num">02</div>
+            <h3>상태와 비용 확인</h3>
+            <p>병원과 환자 상태, 필요 업무,<br>납부액을 확인합니다.</p>
+          </article>
+          <article class="caregiver-step-card">
+            <div class="cg-step-num">03</div>
+            <h3>배정 안내</h3>
+            <p>간병인 정보와 시작 일정,<br>제공 업무를 안내합니다.</p>
+          </article>
+          <article class="caregiver-step-card">
+            <div class="cg-step-num">04</div>
+            <h3>이용 중 상담</h3>
+            <p>보호자 기록을 확인하고<br>변경·교체를 상담합니다.</p>
+          </article>
+          <article class="caregiver-step-card">
+            <div class="cg-step-num">05</div>
+            <h3>종료와 후속 안내</h3>
+            <p>잔여 일수를 확인하고<br>퇴원 후 돌봄을 상담합니다.</p>
+          </article>
+        </div>
+        <p class="cg-fine-note">희망 시작 24시간 전 신청 권장, 운영시간 외 48시간 전 권장. 배정 완료 보장이 아니며 지역·환자 상태·인력 확인 후 확정합니다. 상담 운영시간은 출시 전 확정 예정입니다.</p>
+      </div>
+    </div>
+
+    <!-- 2단계: 안심 돌봄 약속 (곁에 있지 못해도, 돌봄을 확인할 수 있도록.) -->
+    <div class="caregiver-sub-section caregiver-quality-section" id="caregiver-quality">
+      <div class="container cg-quality-grid">
+        <div class="cg-quality-content">
+          <span class="eyebrow">CARE YOU CAN SEE</span>
+          <h2>곁에 있지 못해도,<br>돌봄을 확인할 수 있도록.</h2>
+          <div class="cg-qitem">
+            <h3>확인 가능한 간병인 정보</h3>
+            <p>신원과 자격 또는 교육 이력, 경력을 확인하고<br>환자 상태에 맞춰 배정을 진행합니다.</p>
+          </div>
+          <div class="cg-qitem">
+            <h3>불편할 때는 교체 상담</h3>
+            <p>공급 측 귀책은 교체 수수료 없이 우선 대응.<br>단순 선호 변경은 계약당 최대 2회 매칭 수수료 면제를 제안합니다.</p>
+          </div>
+          <div class="cg-qitem">
+            <h3>보호자에게 전달되는 간병기록</h3>
+            <p>동의와 열람 권한을 확인한 보호자에게 실제 돌봄기록을 제공합니다.<br>퇴원 후 상담·연계도 지원하며 실제 방문케어는 별도 유료입니다.</p>
+          </div>
+          <p class="cg-fine-note" style="text-align: left; margin: 24px 0 0;">교체 수수료 면제와 간병비·특수 차액은 별개입니다. 대체 인력 확보 후 교체 일정을 안내합니다.</p>
+        </div>
+        <div class="cg-phone-mockup" aria-label="모바일 간병일지 예시">
+          <div class="cg-phone-notch"></div>
+          <div class="cg-phbrand">리본케어 · 보호자 간병일지</div>
+          <h3>오늘의 돌봄 기록</h3>
+          <div class="cg-diarydate">예시 고객 · 간병 2일차</div>
+          <div class="cg-diaryblock">
+            <b>식사 도움</b>
+            <p>점심 식사 시 상체를 세워드리고 식사 준비와 정리를 도왔습니다.</p>
+          </div>
+          <div class="cg-diaryblock">
+            <b>위생과 생활 보조</b>
+            <p>오후 세안과 손 씻기를 도왔습니다. 이동 전 주변을 정리했습니다.</p>
+          </div>
+          <div class="cg-diaryblock">
+            <b>보호자 전달사항</b>
+            <p>요청하신 개인 물품의 위치를 확인하고 환자분께 안내했습니다.</p>
+          </div>
+          <div class="cg-mock-notice">이해를 돕기 위한 가상 기록과 예시 화면입니다.<br>제공 항목은 출시 시 확정합니다.</div>
+          <a href="#liveCareDiaryBox" class="cg-diary-scroll-btn">
+            실제 모바일 간병일지 바로 체험하기 ↓
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3단계: 리본케어 모바일 간병일지 & 상시 노출 라이브 폰 쇼케이스 -->
+    <div class="caregiver-sub-section caregiver-diary-section" id="caregiving-diary">
+      <div class="container">
+        <div class="caregiver-head-center">
+          <span class="eyebrow">TRANSPARENT CARE · LIVON AI DIARY</span>
+          <h2>말하지 않아도 전해지는 하루,<br><strong>리본케어 모바일 간병일지.</strong></h2>
+          <p class="section-desc" style="max-width: 680px; margin: 14px auto 0;">식사, 수면, 거동부터 보호자를 위한 안심 편지까지.<br>매일 전산에 기록되는 실제 돌봄의 변화를 모바일로 투명하게 확인하세요.</p>
+        </div>
+
+        <!-- 4대 핵심 기능 카드 그리드 -->
+        <div class="cg-diary-grid">
+          <article class="cg-diary-card">
+            <div class="cg-diary-card-header">
+              <span class="cg-diary-card-num">01 / SIGNAL</span>
+              <span class="cg-diary-card-badge">실시간 요약</span>
+            </div>
+            <h3>생활·건강 신호등</h3>
+            <p>식사, 수면, 거동, 통증 4대 핵심 상태를 다크 캡슐 LED 신호등으로 직관적으로 요약합니다.</p>
+            <div class="cg-diary-preview-box">
+              <div class="cg-pill-row">
+                <span class="cg-pill green">식사 · 양호</span>
+                <span class="cg-pill green">수면 · 양호</span>
+              </div>
+              <div class="cg-pill-row">
+                <span class="cg-pill yellow">거동 · 부축필요</span>
+                <span class="cg-pill green">통증 · 안정</span>
+              </div>
+              <div class="cg-led-bar">
+                <span class="cg-led-dot green active"></span>
+                <span class="cg-led-dot yellow"></span>
+                <span class="cg-led-dot red"></span>
+                <small>당일 생활 컨디션 종합</small>
+              </div>
+            </div>
+          </article>
+
+          <article class="cg-diary-card">
+            <div class="cg-diary-card-header">
+              <span class="cg-diary-card-num">02 / TREND</span>
+              <span class="cg-diary-card-badge">회복 추이</span>
+            </div>
+            <h3>상태 변화 캘린더</h3>
+            <p>입원부터 퇴원까지 일자별 건강 상태 변화와 회복 흐름을 캘린더 매트릭스와 그래프로 추적합니다.</p>
+            <div class="cg-diary-preview-box">
+              <div class="cg-cal-mini-header">
+                <span>09.17 — 10.02</span>
+                <b>16일간의 기록</b>
+              </div>
+              <div class="cg-cal-dots-grid">
+                <span class="cg-cdot g" title="09.17 양호"></span>
+                <span class="cg-cdot g" title="09.18 양호"></span>
+                <span class="cg-cdot y" title="09.19 관찰"></span>
+                <span class="cg-cdot g" title="09.20 양호"></span>
+                <span class="cg-cdot g" title="09.21 양호"></span>
+                <span class="cg-cdot y" title="09.22 관찰"></span>
+                <span class="cg-cdot g" title="09.23 양호"></span>
+                <span class="cg-cdot g" title="09.24 양호"></span>
+              </div>
+              <div class="cg-cal-foot-label">일자별 4대 영역 종합 추이선 연결</div>
+            </div>
+          </article>
+
+          <article class="cg-diary-card">
+            <div class="cg-diary-card-header">
+              <span class="cg-diary-card-num">03 / RECORD</span>
+              <span class="cg-diary-card-badge">케어포트 공인</span>
+            </div>
+            <h3>공인 간병 수행 기록</h3>
+            <p>체위 변경, 식사 보조, 위생 세안, 복약 지도 등 간병인이 전산에 등록한 공인 수행 내역입니다.</p>
+            <div class="cg-diary-preview-box">
+              <ul class="cg-task-checklist">
+                <li><span class="cg-check-icon">✓</span> 점심 식사 준비 및 상체 지지</li>
+                <li><span class="cg-check-icon">✓</span> 오후 세안 및 손 씻기 보조</li>
+                <li><span class="cg-check-icon">✓</span> 식후 처방 약 복용 확인</li>
+                <li><span class="cg-check-icon">✓</span> 보행기 사용 휠체어 이동 지원</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="cg-diary-card">
+            <div class="cg-diary-card-header">
+              <span class="cg-diary-card-num">04 / FAMILY</span>
+              <span class="cg-diary-card-badge">안심 알림톡</span>
+            </div>
+            <h3>보호자 안심 일과</h3>
+            <p>담당 간병인이 보호자에게 남기는 따뜻하고 구체적인 하루 전달사항과 가족 안심 문자 발송을 지원합니다.</p>
+            <div class="cg-diary-preview-box">
+              <div class="cg-family-letter-mini">
+                <div class="cg-fl-quote">“오늘 점심은 기운 내서 밥 반 공기와 국을 다 비우셨어요. 어깨 통증도 많이 가라앉았습니다.”</div>
+                <div class="cg-fl-author">
+                  <span class="cg-fl-avatar">권</span>
+                  <span>담당 간병인 <b>권은지</b></span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- [핵심 기능] 링크 안 눌러도 페이지에서 바로 조작 가능한 상시 노출 라이브 폰 쇼케이스 -->
+        <div class="cg-live-showcase-wrap" id="liveCareDiaryBox">
+          <div class="cg-live-intro">
+            <div class="cg-live-badge-row">
+              <span class="cg-live-tag">REAL-TIME INTERACTIVE EXPERIENCE</span>
+              <span class="cg-live-pulse-badge"><span class="pulse-dot"></span> 라이브 체험 모드</span>
+            </div>
+            <h3>실제 환자 16일치 간병 기록을<br><strong>화면에서 지금 바로 만져보세요.</strong></h3>
+            <p class="cg-live-desc">별도의 링크 클릭이나 번거로운 이동 없이, 우측 스마트폰 화면에서 <strong>실제 간병 사례(홍길동 님, 16일간)</strong>의 일자별 신호등, 상태 변화 그래프, 간병 수행 내역과 안심 일과를 지금 즉시 직접 조작하고 확인하실 수 있습니다.</p>
+
+            <div class="cg-interactive-guide-list">
+              <div class="cg-guide-item">
+                <div class="cg-guide-icon">📅</div>
+                <div>
+                  <strong>날짜 선택 스트립</strong>
+                  <p>상단의 일자(09.17 ~ 10.02)를 누르면 그날의 식사·수면·거동 기록과 컨디션으로 즉시 전환됩니다.</p>
+                </div>
+              </div>
+              <div class="cg-guide-item">
+                <div class="cg-guide-icon">🚦</div>
+                <div>
+                  <strong>생활·건강 신호등 & 회복 그래프</strong>
+                  <p>일자별 건강 컨디션과 4대 영역 종합 회복 추이선이 실시간 시각화되어 투명하게 확인됩니다.</p>
+                </div>
+              </div>
+              <div class="cg-guide-item">
+                <div class="cg-guide-icon">💌</div>
+                <div>
+                  <strong>간병 수행 체크 & 가족 안심 문자</strong>
+                  <p>실제 간병인이 기록한 전문 간병 업무와 가족 전달 메시지를 직접 스크롤해 읽어보세요.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="cg-live-action-bar">
+              <div class="cg-touch-hint">
+                <span class="hand-icon">👆</span>
+                <span>스마트폰 안을 직접 터치하거나 스크롤해 보세요</span>
+              </div>
+              <a href="mobile-care-diary.html" target="_blank" rel="noopener" class="cg-open-ext-btn" title="새 창에서 전체 화면으로 보기">
+                <span>새 창으로 크게 보기</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- 실제 구동되는 스마트폰 프레임 -->
+          <div class="cg-phone-device-wrap">
+            <div class="cg-phone-device-frame">
+              <!-- 상단 상태 표시줄 (아이폰 스타일 시계/다이내믹 아일랜드/통신배터리) -->
+              <div class="cg-phone-statusbar">
+                <span class="cg-status-time">09:41</span>
+                <div class="cg-phone-island">
+                  <span class="cg-camera-dot"></span>
+                  <span class="cg-speaker-line"></span>
+                </div>
+                <div class="cg-status-icons">
+                  <span class="cg-icon-signal">●●●</span>
+                  <span class="cg-icon-battery"></span>
+                </div>
+              </div>
+              <!-- 스크린 영역 -->
+              <div class="cg-phone-screen">
+                <iframe
+                  id="inlineDiaryIframe"
+                  src="/mobile-care-diary.html"
+                  title="리본케어 실제 16일치 모바일 간병일지 체험"
+                  loading="lazy"
+                  allow="clipboard-write"
+                ></iframe>
+              </div>
+              <!-- 하단 홈 인디케이터 바 -->
+              <div class="cg-phone-home-indicator">
+                <span class="cg-home-bar-pill"></span>
+              </div>
+            </div>
+            <div class="cg-phone-shadow-ground"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- 스마트 홈케어 소개 (일러스트 + 플로팅 실사 카드 결합형) -->
+  <section class="section smart-section" id="smart">
+    <div class="container smart-grid">
+      <!-- 스마트 안심홈 세로 롱 통합 비주얼 (상단 일러스트 + 하단 실사 결합형) -->
+      <div class="smart-visual-combined-wrap">
+        <div class="smart-tall-showcase" id="smartTallShowcase">
+          <!-- [상단] 감성 일러스트 뷰 (태블릿 & 홈 센서 궤도) -->
+          <div class="tall-illust-box">
+            <span class="visual-tag">LIVON SMART HOME</span>
+            <div class="home-orbit">
+              <div class="orbit o1"></div>
+              <div class="orbit o2"></div>
+              <div class="tablet">
+                <div class="tablet-top"><span>livon</span><i></i></div>
+                <small>가족과 연결되는 일상</small>
+                <h3>오늘도,<br>안녕하세요.</h3>
+                <div class="tablet-heart">♡</div>
+                <div class="tablet-chip"><span class="dot"></span> 일상에 더하는 안심</div>
+              </div>
+              <span class="sensor sensor-one"><svg><use href="#i-house"/></svg><small>홈 센서</small></span>
+              <span class="sensor sensor-two"><svg><use href="#i-phone"/></svg><small>보호자 연결</small></span>
+              <span class="sensor sensor-three"><svg><use href="#i-heart"/></svg></span>
+            </div>
+            <p class="tall-illust-note">가족의 일상을 지키는 스마트 돌봄 일러스트</p>
+          </div>
+
+          <!-- [중간 브릿지] 라벨 & 디바이더 -->
+          <div class="tall-bridge-divider">
+            <span class="bridge-badge">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              실제 거실 설치 사진
+            </span>
+          </div>
+
+          <!-- [하단] 실제 거실 설치 실사 사진 뷰 -->
+          <div class="tall-photo-box" data-preview-img="https://res.cloudinary.com/lyjyvy54/image/upload/v1793241132/%EB%94%B0%EB%9C%BB%ED%95%9C_%EA%B1%B0%EC%8B%A4%EC%9D%98_%EB%A6%AC%EB%B3%B8_%EC%BC%80%EC%96%B4_%EA%B8%B0%EA%B8%B0-3_v3qgow.png" data-preview-title="리본 케어비전 스마트 안심홈 기기 (실제 거실 설치 모습)" title="클릭하면 사진을 크게 볼 수 있습니다">
+            <div class="tall-photo-inner">
+              <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1793241132/%EB%94%B0%EB%9C%BB%ED%95%9C_%EA%B1%B0%EC%8B%A4%EC%9D%98_%EB%A6%AC%EB%B3%B8_%EC%BC%80%EC%96%B4_%EA%B8%B0%EA%B8%B0-3_v3qgow.png" alt="리본 케어비전 스마트 안심홈 기기 실제 설치 모습" class="tall-photo-img" onerror="this.onerror=null;this.src='assets/carevision-device.png';" />
+              <div class="tall-photo-overlay">
+                <span class="tall-photo-chip">실물 연출 사진</span>
+                <span class="tall-zoom-hint"><svg><use href="#i-zoom"/></svg> 큰 화면 보기</span>
+              </div>
+            </div>
+            <p class="tall-photo-note">실제 거실에 설치된 케어비전 태블릿 및 안심 패키지</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="smart-copy">
+        <span class="eyebrow">CONNECTED CARE</span>
+        <h2>집에서도 이어지는<br><em>리본 스마트 안심홈.</em></h2>
+        <p class="section-desc">가까이 있지 못하는 시간에도.<br>태블릿과 홈 센서를 활용한 돌봄으로<br>가족의 일상을 연결합니다.</p>
+
+        <!-- 실제 골든타임 구조 사례 & 언론보도 하이라이트 카드 -->
+        <div class="smart-lifesaving-card">
+          <div class="lifesaving-tag-row">
+            <span class="lifesaving-live-badge">
+              <span class="live-blink-dot"></span> 골든타임 실제 구조 사례
+            </span>
+            <span class="lifesaving-press-tag">KBS 뉴스 보도</span>
+          </div>
+
+          <div class="lifesaving-headline">
+            <span class="lifesaving-lead">잠깐만요! 이 서비스는 단순한 스마트 케어가 아닙니다</span>
+            <strong class="lifesaving-point">어르신의 목숨을 살린 엄청난 안심 서비스입니다!</strong>
+          </div>
+
+          <p class="lifesaving-story">
+            홀로 살던 80대 어르신 댁 화재 발생 시, 연기를 마시고 의식을 잃고 쓰러지신 위급한 상황에서 <strong>불이 난 것을 즉시 감지해 119에 자동으로 신고</strong>해 주는 응급안전 시스템 덕분에 소방대가 긴급 출동하여 소중한 생명을 무사히 구했습니다.
+          </p>
+
+          <a href="https://v.daum.net/v/k3GgsHnPXp?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer" class="lifesaving-article-btn" title="KBS 보도 다음 뉴스 기사 원문 보기 (새 창 열림)">
+            <div class="article-btn-left">
+              <span class="article-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1m2 13a2 2 0 0 1-2-2V7m2 13a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
+              </span>
+              <div class="article-text-group">
+                <span class="article-badge-inline">KBS 언론 보도 확인</span>
+                <span class="article-title">'불나면 119에 자동 신고'..태안서 80대 할머니 구해</span>
+              </div>
+            </div>
+            <span class="article-btn-action">
+              <span>기사 원문 보기</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>
+            </span>
+          </a>
+        </div>
+
+        <ul class="check-list">
+          <li><strong>위급·화재 시 119 자동 신고</strong> 및 골든타임 생명 보호</li>
+          <li>케어비전 태블릿과 홈 센서 패키지 (5년 무상 제공)</li>
+          <li>지원 가능한 보호자 연결·실시간 안부 알림 기능</li>
+          <li>설치부터 사용까지 이용 안내 (5년 후 월 이용료 발생 가능)</li>
+        </ul>
+        <div class="smart-cost">
+          <strong>5년 무상</strong>
+          <div>스마트 홈케어 5년 무상 제공<small>통합 케어 한도 5회 차감 · 5년 이후에는 월 이용료가 발생할 수 있습니다</small></div>
+        </div>
+        <div class="smart-actions">
+          <button class="text-link" data-detail="smart">패키지 이용 기준 보기 <span>↗</span></button>
+          <button class="infographic-pill-btn" data-preview-img="assets/smart-home-care.png" data-preview-title="스마트 홈케어 인포그래픽">
+            <svg><use href="#i-zoom"/></svg> 인포그래픽 안내장 보기
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 멤버십 혜택 -->
+  <section class="section benefits-section" id="benefits">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">MORE FOR YOUR LIFE</span>
+          <h2>돌봄을 준비하는 선택에,<br>일상의 즐거움도 더합니다.</h2>
+        </div>
+        <div class="head-right-flex">
+          <span class="outline-pill">통합 케어 횟수 차감 없이</span>
+          <button class="infographic-pill-btn" data-preview-img="assets/membership-benefits.png" data-preview-title="멤버십 혜택 인포그래픽">
+            <svg><use href="#i-zoom"/></svg> 전체 혜택 안내장 보기
+          </button>
+        </div>
+      </div>
+      <div class="benefit-grid">
+        <!-- 1. AI 가족 스토리 영상 제작 -->
+        <article class="benefit-feature">
+          <div class="video-art">
+            <img src="https://res.cloudinary.com/lyjyvy54/image/upload/f_auto,q_auto,w_1200/v1793162157/%EC%84%B8%EB%8C%80%EA%B0%80_%ED%95%A8%EA%BB%98%ED%95%9C_%EB%94%B0%EB%9C%BB%ED%95%9C_%ED%95%84%EB%A6%84_%EC%9D%B4%EC%95%BC%EA%B8%B0-3_axkymj.png" alt="AI 가족 스토리 영상 3분 제작" class="benefit-feature-img" onerror="this.onerror=null;this.src='assets/benefit-video.png';" />
+            <button class="play-button" data-detail="video" aria-label="가족 영상 제작 안내">▶</button>
+            <span class="video-duration">OUR FAMILY STORY / 03:00</span>
+          </div>
+          <div class="benefit-body">
+            <span class="service-badge video-badge">🎬 혜택 01 · AI 가족영상 3분 제작</span>
+            <h3>우리 가족의 이야기를,<br><em>AI 가족 스토리 영상 무료 제작</em></h3>
+            <p>소중한 가족 사진과 사연을 모아 3분 분량의 고화질 AI 감동 영상 1편을 회원 전용 혜택으로 정성껏 제작해 드립니다.</p>
+            <div class="benefit-toggle-wrap">
+              <button type="button" class="benefit-toggle-btn" aria-expanded="false">
+                <span>어떤 혜택인가요? 상세 보기</span> <svg><use href="#i-arrow"/></svg>
+              </button>
+              <div class="benefit-toggle-content">
+                <ul class="benefit-spec-list">
+                  <li><strong>제작 분량</strong> 3분 분량 고화질 AI 영상 1편 무료 제작</li>
+                  <li><strong>신청 방식</strong> 가족 사진과 사연 접수 시 전문 템플릿 맞춤 제작</li>
+                  <li><strong>제공 혜택</strong> 스마트폰·TV로 평생 감상 및 영구 소장 가능</li>
+                </ul>
+              </div>
+            </div>
+            <button class="text-link" data-detail="video" style="margin-top: 14px;">제작 방식 자세히 보기 ↗</button>
+          </div>
+        </article>
+
+        <!-- 우측 2단 카드 -->
+        <div class="benefit-side">
+          <!-- 2. 건강기능식품 정기 제공 -->
+          <article class="nutrition">
+            <div class="benefit-content-wrap">
+              <span class="service-badge nutrition-badge">💊 혜택 02 · 건강기능식품 제공</span>
+              <h3>매일의 건강을 챙기는,<br><em>건강기능식품 멤버십 패키지</em></h3>
+              <p>일상의 활력을 채워주는 엄선된 영양제 패키지</p>
+              <div class="benefit-toggle-wrap">
+                <button type="button" class="benefit-toggle-btn" aria-expanded="false">
+                  <span>어떤 혜택인가요? 상세 보기</span> <svg><use href="#i-arrow"/></svg>
+                </button>
+                <div class="benefit-toggle-content">
+                  <ul class="benefit-spec-list">
+                    <li><strong>제공 품목</strong> 활력·면역·관절 등 엄선 건강기능식품 구성</li>
+                    <li><strong>제공 규모</strong> 시중 100만원 상당 제공 목표 검토 중</li>
+                    <li><strong>배송 방식</strong> 추가 비용 없이 멤버십 회원 대상 배송</li>
+                  </ul>
+                </div>
+              </div>
+              <button class="text-link" data-detail="nutrition" style="margin-top: 12px;">제품 구성 안내 ↗</button>
+            </div>
+            <div class="benefit-side-visual" aria-hidden="true">
+              <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1793162154/%EC%9B%B0%EB%8B%88%EC%8A%A4_%EC%98%81%EC%96%91%EC%A0%9C_%EB%B3%B4%ED%8B%80%EA%B3%BC_%EC%BA%A1%EC%8A%90-2_hsbzaq.png" alt="건강기능식품 영양제" class="side-cutout-img" onerror="this.onerror=null;this.src='assets/benefit-nutrition.png';" />
+            </div>
+          </article>
+
+          <!-- 3. 제휴 숙박시설 할인 -->
+          <article class="travel">
+            <div class="benefit-content-wrap">
+              <span class="service-badge travel-badge">🏖️ 혜택 03 · 리조트·숙박 특별할인</span>
+              <h3>함께 쉬어가는 시간,<br><em>전국 제휴 리조트 회원 할인</em></h3>
+              <p>전국 주요 제휴 리조트·호텔 특별 우대가</p>
+              <div class="benefit-toggle-wrap">
+                <button type="button" class="benefit-toggle-btn" aria-expanded="false">
+                  <span>어떤 혜택인가요? 상세 보기</span> <svg><use href="#i-arrow"/></svg>
+                </button>
+                <div class="benefit-toggle-content">
+                  <ul class="benefit-spec-list">
+                    <li><strong>제휴 시설</strong> 전국 유명 리조트 및 호텔 특별 회원 할인가</li>
+                    <li><strong>이용 횟수</strong> 통합 케어 횟수 차감 없이 연중 자유 이용</li>
+                    <li><strong>예약 방식</strong> 리본케어 전용 제휴 채널을 통한 간편 예약</li>
+                  </ul>
+                </div>
+              </div>
+              <button class="text-link" data-detail="stay" style="margin-top: 12px;">이용 안내 ↗</button>
+            </div>
+            <div class="benefit-side-visual" aria-hidden="true">
+              <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1793162158/%ED%95%A8%EA%BB%98_%EB%96%A0%EB%82%98%EB%8A%94_%EB%A6%AC%EC%A1%B0%ED%8A%B8_%ED%9C%B4%EC%8B%9D-1_ulaith.png" alt="제휴 리조트 숙박 할인" class="side-cutout-img" onerror="this.onerror=null;this.src='assets/benefit-travel.png';" />
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="choice-banner">
+        <div class="choice-banner-main">
+          <span class="icon-bubble rose"><svg><use href="#i-spark"/></svg></span>
+          <div class="choice-banner-text">
+            <h3>우리 가족에게 필요한 혜택, 하나 더.</h3>
+            <p>부모님 안심생활 리포트 · 옛 사진 복원 · 우리집 안전 체크 중 1종 선택</p>
+          </div>
+        </div>
+        <button class="text-link" data-detail="choice">혜택 살펴보기 ↗</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 상품 비교 -->
+  <section class="section plans-section" id="plans">
+    <div class="container">
+      <div class="center-head">
+        <span class="eyebrow">FIND YOUR MEMBERSHIP</span>
+        <h2>필요한 만큼,<br>든든하게 준비하세요.</h2>
+        <p>기본 멤버십 혜택은 함께. 케어 한도는 가족에게 맞게.</p>
+      </div>
+      <div class="price-grid">
+        <article class="price-card">
+          <span class="eyebrow">LIFECARE 160</span>
+          <h3>일상에 필요한 돌봄을</h3>
+          <div class="price">160<span>만원</span></div>
+          <div class="price-core"><strong>통합 케어 7회</strong><span>간병만 이용 시 최대 7일</span></div>
+          <ul class="check-list">
+            <li>치료지원 케어 선택 이용</li>
+            <li>스마트 홈케어 5년 무상(5회 차감) 시 2회 잔여</li>
+            <li>평상시 케어 및 멤버십 혜택 포함</li>
+            <li>선택형 특화 혜택 1종</li>
+          </ul>
+          <a class="btn secondary full" href="#consult" data-select="160">160 상품 상담받기 <span>↗</span></a>
+        </article>
+        <article class="price-card featured">
+          <span class="recommend">더 넉넉한 돌봄을 준비한다면</span>
+          <span class="eyebrow">LIFECARE 320</span>
+          <h3>병원부터 집까지 여유롭게</h3>
+          <div class="price">320<span>만원</span></div>
+          <div class="price-core"><strong>통합 케어 15회</strong><span>간병만 이용 시 최대 15일</span></div>
+          <ul class="check-list">
+            <li>치료지원 케어 선택 이용</li>
+            <li>스마트 홈케어 5년 무상(5회 차감) 시 10회 잔여</li>
+            <li>평상시 케어 및 멤버십 혜택 포함</li>
+            <li>선택형 특화 혜택 1종</li>
+          </ul>
+          <a class="btn primary full" href="#consult" data-select="320">320 상품 상담받기 <span>↗</span></a>
+        </article>
+      </div>
+      <p class="fine centered">간병과 스마트 홈케어 등은 동일한 통합 한도를 공유합니다. 스마트 홈케어는 5년 무상 제공(이후 월 이용료 발생 가능)되며, 상세 조건 확인 후 가입이 진행됩니다.</p>
+    </div>
+  </section>
+
+  <!-- 케어 조합 계산기 -->
+  <section class="section builder-section" id="builder">
+    <div class="container builder-grid">
+      <div>
+        <span class="eyebrow">MAKE IT YOURS</span>
+        <h2>우리 가족의 돌봄을<br>직접 조합해 보세요.</h2>
+        <p class="section-desc">간병으로 든든하게.<br>가사 지원으로 여유롭게.<br>남은 횟수를 보며 필요한 케어를 선택하세요.</p>
+        <div class="example-note">
+          <span>이렇게 사용할 수 있어요</span>
+          <strong>간병 5일 + 가사 지원 4회 방문</strong>
+          <p>라이프케어 160의 통합 7회 사용</p>
+          <button class="text-link" id="apply-example">예시 적용하기 <span>↗</span></button>
+        </div>
+      </div>
+      <div class="builder-card">
+        <div class="segmented" aria-label="조합할 상품 선택">
+          <button class="active" data-plan="7" aria-pressed="true">160 · 7회</button>
+          <button data-plan="15" aria-pressed="false">320 · 15회</button>
+        </div>
+        <div class="remaining">
+          <div>
+            <small>남은 케어 한도</small>
+            <strong><span id="remaining">7</span><em> / <span id="total">7</span>회</em></strong>
+          </div>
+          <span class="status-pill" id="builder-status">자유롭게 선택하세요</span>
+        </div>
+        <div class="progress" id="progress"></div>
+        <div class="step-row">
+          <div>
+            <strong>간병인 지원</strong>
+            <small>24시간 · 1일당 1회 차감</small>
+          </div>
+          <div class="stepper">
+            <button data-change="care:-1" aria-label="간병 1일 줄이기">−</button>
+            <output id="count-care">0</output>
+            <button data-change="care:1" aria-label="간병 1일 추가">+</button>
+          </div>
+        </div>
+        <div class="step-row">
+          <div>
+            <strong>가사도우미 지원</strong>
+            <small>4시간 · 방문당 0.5회 차감</small>
+          </div>
+          <div class="stepper">
+            <button data-change="home:-1" aria-label="가사도우미 방문 줄이기">−</button>
+            <output id="count-home">0</output>
+            <button data-change="home:1" aria-label="가사도우미 방문 추가">+</button>
+          </div>
+        </div>
+        <div class="step-row">
+          <div>
+            <strong>스마트 홈케어 (5년 무상)</strong>
+            <small>한도 5회 차감 · 5년 무상 제공 (이후 월 이용료 발생 가능)</small>
+          </div>
+          <button class="switch" id="smart-switch" role="switch" aria-checked="false" aria-label="스마트 홈케어 선택"><span></span></button>
+        </div>
+        <p class="builder-live" id="builder-live" aria-live="polite">필요한 서비스를 더해 나만의 구성을 만들어 보세요.</p>
+        <a class="btn primary full" id="combo-consult" href="#consult">이 구성으로 상담 신청하기 <svg><use href="#i-arrow"/></svg></a>
+        <p class="fine">이용 방식 이해를 위한 시뮬레이션입니다. 스마트 홈케어는 5년 무상 제공(이후 월 이용료 발생 가능)되며, 장비 구성 및 상세 조건은 확정 후 안내됩니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 이용 과정 안내 -->
+  <section class="section process-section" id="process">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">WITH YOU, STEP BY STEP</span>
+          <h2>처음부터 차근차근,<br>이용 과정을 안내합니다.</h2>
+        </div>
+        <p>상담부터 서비스 이용까지<br>확인하고 선택할 수 있도록.</p>
+      </div>
+      <div class="process-grid">
+        <article class="process-card">
+          <div class="process-card-top">
+            <span class="process-step-badge">STEP 01</span>
+            <div class="process-icon-box mint" aria-hidden="true">
+              <svg><use href="#i-step-consult"/></svg>
+            </div>
+          </div>
+          <div class="process-card-body">
+            <h3>상품 상담</h3>
+            <p>원하는 돌봄과<br>상품 구성을 확인해요.</p>
+          </div>
+          <div class="process-card-footer">
+            <span class="process-tag">맞춤 상담</span>
+          </div>
+        </article>
+
+        <article class="process-card">
+          <div class="process-card-top">
+            <span class="process-step-badge">STEP 02</span>
+            <div class="process-icon-box rose" aria-hidden="true">
+              <svg><use href="#i-step-register"/></svg>
+            </div>
+          </div>
+          <div class="process-card-body">
+            <h3>가입·대상자 등록</h3>
+            <p>이용조건을 확인하고<br>서비스 대상자를 등록해요.</p>
+          </div>
+          <div class="process-card-footer">
+            <span class="process-tag">대상자 등록</span>
+          </div>
+        </article>
+
+        <article class="process-card">
+          <div class="process-card-top">
+            <span class="process-step-badge">STEP 03</span>
+            <div class="process-icon-box mint" aria-hidden="true">
+              <svg><use href="#i-step-calendar"/></svg>
+            </div>
+          </div>
+          <div class="process-card-body">
+            <h3>서비스 신청</h3>
+            <p>희망 일정과 지역,<br>필요한 서비스를 알려주세요.</p>
+          </div>
+          <div class="process-card-footer">
+            <span class="process-tag">일정·지역 조율</span>
+          </div>
+        </article>
+
+        <article class="process-card">
+          <div class="process-card-top">
+            <span class="process-step-badge">STEP 04</span>
+            <div class="process-icon-box rose" aria-hidden="true">
+              <svg><use href="#i-step-care"/></svg>
+            </div>
+          </div>
+          <div class="process-card-body">
+            <h3>안내 후 이용</h3>
+            <p>배정 여부와 차감 횟수,<br>추가비용 확인 후 이용해요.</p>
+          </div>
+          <div class="process-card-footer">
+            <span class="process-tag">안심 케어</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 실제 후기 및 신뢰 섹션 -->
+  <section class="section reviews-section" id="reviews" aria-labelledby="reviews-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow"><span class="dot"></span> REAL STORIES & TRUST</span>
+          <h2 id="reviews-title">직접 경험한 가족들의<br>솔직하고 따뜻한 이야기</h2>
+        </div>
+        <p>갑작스러운 입원 간병부터 매일의 안심 케어까지,<br>리본케어를 선택한 회원님들의 생생한 실제 후기입니다.</p>
+      </div>
+
+      <!-- 신뢰 지표 & 핵심 성과 바 -->
+      <div class="trust-metrics-card">
+        <div class="trust-metric-item">
+          <div class="metric-score-wrap">
+            <span class="metric-big-score">4.9</span>
+            <div class="metric-stars" aria-label="5점 만점 중 4.9점">
+              <svg class="star active"><use href="#i-star"/></svg>
+              <svg class="star active"><use href="#i-star"/></svg>
+              <svg class="star active"><use href="#i-star"/></svg>
+              <svg class="star active"><use href="#i-star"/></svg>
+              <svg class="star active"><use href="#i-star"/></svg>
+            </div>
+          </div>
+          <span class="metric-label">누적 이용 회원 만족도</span>
+          <span class="metric-sub">1,280+건의 실이용 평가 기준</span>
+        </div>
+
+        <div class="metric-divider"></div>
+
+        <div class="trust-metric-item">
+          <div class="metric-num"><strong>99.4</strong>%</div>
+          <span class="metric-label">간병·케어 매칭 성공률</span>
+          <span class="metric-sub">당일 긴급 요청도 안심 배정</span>
+        </div>
+
+        <div class="metric-divider"></div>
+
+        <div class="trust-metric-item">
+          <div class="metric-num"><strong>98.7</strong>%</div>
+          <span class="metric-label">전문인 친절·전문성 평가</span>
+          <span class="metric-sub">검증된 베테랑 케어 인력</span>
+        </div>
+
+        <div class="metric-divider"></div>
+
+        <div class="trust-metric-item">
+          <div class="metric-num"><strong>96.8</strong>%</div>
+          <span class="metric-label">재이용 및 지인 추천 의향</span>
+          <span class="metric-sub">"부모님 계신 친구들에게 추천"</span>
+        </div>
+      </div>
+
+      <!-- 안심 보장 3원칙 띠배너 -->
+      <div class="trust-guarantee-banner">
+        <div class="guarantee-item">
+          <div class="guarantee-icon"><svg><use href="#i-shield"/></svg></div>
+          <div class="guarantee-text">
+            <strong>배상책임보험 100% 가입</strong>
+            <span>모든 간병인·케어매니저 안전 보장</span>
+          </div>
+        </div>
+        <div class="guarantee-item">
+          <div class="guarantee-icon"><svg><use href="#i-check"/></svg></div>
+          <div class="guarantee-text">
+            <strong>실시간 안심 리포트 발송</strong>
+            <span>시작·종료 알림 및 상세 케어 일지 공유</span>
+          </div>
+        </div>
+        <div class="guarantee-item">
+          <div class="guarantee-icon"><svg><use href="#i-user"/></svg></div>
+          <div class="guarantee-text">
+            <strong>1:1 전담 케어 코디네이터</strong>
+            <span>일정 조율부터 돌발상황 즉각 소통</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 후기 카테고리 필터 탭 -->
+      <div class="reviews-tab-nav" role="tablist" aria-label="후기 분류">
+        <button class="review-tab-btn active" role="tab" aria-selected="true" data-review-category="all">
+          전체 후기 <span class="tab-count">6</span>
+        </button>
+        <button class="review-tab-btn" role="tab" aria-selected="false" data-review-category="care">
+          24시간 병원 간병 <span class="tab-count">2</span>
+        </button>
+        <button class="review-tab-btn" role="tab" aria-selected="false" data-review-category="escort">
+          병원 동행 & 에스코트 <span class="tab-count">2</span>
+        </button>
+        <button class="review-tab-btn" role="tab" aria-selected="false" data-review-category="smart">
+          스마트 홈케어 <span class="tab-count">2</span>
+        </button>
+        <button class="review-tab-btn" role="tab" aria-selected="false" data-review-category="daily">
+          가사지원 & 회복돌봄 <span class="tab-count">1</span>
+        </button>
+      </div>
+
+      <!-- 후기 카드 리스트 그리드 -->
+      <div class="reviews-grid" id="reviews-grid">
+        <!-- 후기 1: 24시간 간병 -->
+        <article class="review-card" data-category="care">
+          <div class="review-card-header">
+            <div class="review-badges">
+              <span class="review-badge-plan">라이프케어 320</span>
+              <span class="review-badge-used">24시간 병원 간병 5일</span>
+              <span class="review-badge-verified"><svg><use href="#i-check"/></svg> 실이용 인증</span>
+            </div>
+            <div class="review-rating" aria-label="5점 만점">
+              <span class="review-stars">
+                <svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg>
+              </span>
+              <strong class="rating-num">5.0</strong>
+            </div>
+          </div>
+          <div class="review-body">
+            <div class="review-quote-icon"><svg><use href="#i-quote"/></svg></div>
+            <h3 class="review-title">"어머니 급성 골절로 눈앞이 캄캄했는데, 당일 바로 베테랑 간병사님이 오셔서 살았습니다."</h3>
+            <p class="review-text">
+              직장 근무 중에 갑자기 어머니가 낙상으로 고관절 골절 수술을 받게 되셨어요. 병원에서는 간병인을 바로 구해야 한다는데 요즘 간병 구하기가 하늘의 별따기라 발만 동동 굴렀습니다. 다행히 가입해 둔 리본케어에 전화하니 전담 코디네이터분이 2시간 만에 바로 병원 배정부터 절차를 끝내주셨습니다.
+              오신 간병사님이 친어머니처럼 세심하게 체위 변경과 식사 보조를 해주시고, 매일 진행 상황을 문자로 꼼꼼히 남겨주셔서 직장에서도 안심하고 일할 수 있었습니다.
+            </p>
+          </div>
+          <div class="review-tags">
+            <span class="review-tag">#당일긴급매칭</span>
+            <span class="review-tag">#친어머니처럼돌봄</span>
+            <span class="review-tag">#직장인안심리포트</span>
+          </div>
+          <div class="review-author-wrap">
+            <div class="author-avatar rose">김</div>
+            <div class="author-info">
+              <div class="author-name">김*진 님 <span class="author-role">보호자 (47세·직장인)</span></div>
+              <div class="author-meta">서울 송파구 · 2026.04</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 후기 2: 스마트 홈케어 & 병원 동행 -->
+        <article class="review-card" data-category="smart escort">
+          <div class="review-card-header">
+            <div class="review-badges">
+              <span class="review-badge-plan">라이프케어 160</span>
+              <span class="review-badge-used">스마트 홈케어 5년 + 병원 동행</span>
+              <span class="review-badge-verified"><svg><use href="#i-check"/></svg> 실이용 인증</span>
+            </div>
+            <div class="review-rating" aria-label="5점 만점">
+              <span class="review-stars">
+                <svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg>
+              </span>
+              <strong class="rating-num">5.0</strong>
+            </div>
+          </div>
+          <div class="review-body">
+            <div class="review-quote-icon"><svg><use href="#i-quote"/></svg></div>
+            <h3 class="review-title">"지방에 홀로 계신 어머니 댁에 태블릿과 센서를 설치해 드렸더니 온 가족 불안이 사라졌어요."</h3>
+            <p class="review-text">
+              서울-부산 장거리라 늘 어머니 혼자 계신 게 마음에 걸렸습니다. 스마트 홈케어 5년 패키지를 신청해 케어비전 태블릿과 동작 센서를 댁에 설치해드렸더니, 아침 기상 여부와 활동 패턴이 앱으로 확인되어 너무 든든합니다.
+              특히 지난달 정기 진료 때는 간호사 동행 서비스를 함께 신청했는데, 병원 이동부터 진료실 동행, 의사 선생님 처방 설명까지 깔끔하게 정리해 보내주셔서 멀리서도 곁에 있는 기분이었습니다.
+            </p>
+          </div>
+          <div class="review-tags">
+            <span class="review-tag">#스마트홈케어5년</span>
+            <span class="review-tag">#원격안부확인</span>
+            <span class="review-tag">#간호사진료동행</span>
+          </div>
+          <div class="review-author-wrap">
+            <div class="author-avatar mint">박</div>
+            <div class="author-info">
+              <div class="author-name">박*현 님 <span class="author-role">보호자 (42세·장거리 자녀)</span></div>
+              <div class="author-meta">부산 수영구 · 2026.05</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 후기 3: 병원 동행 & 에스코트 -->
+        <article class="review-card" data-category="escort">
+          <div class="review-card-header">
+            <div class="review-badges">
+              <span class="review-badge-plan">라이프케어 160</span>
+              <span class="review-badge-used">차량 에스코트 + 병원 동행 3회</span>
+              <span class="review-badge-verified"><svg><use href="#i-check"/></svg> 실이용 인증</span>
+            </div>
+            <div class="review-rating" aria-label="5점 만점">
+              <span class="review-stars">
+                <svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg>
+              </span>
+              <strong class="rating-num">5.0</strong>
+            </div>
+          </div>
+          <div class="review-body">
+            <div class="review-quote-icon"><svg><use href="#i-quote"/></svg></div>
+            <h3 class="review-title">"휠체어 타시는 아버님 상급종합병원 외래 진료, 이젠 연차 안 내고도 모십니다."</h3>
+            <p class="review-text">
+              대형병원 외래는 접수부터 검사, 대기, 진료, 수납까지 4~5시간이 훌쩍 걸려 매번 맞벌이 부부가 번갈아 휴가를 내야 했습니다. 리본케어 차량 에스코트와 병원 동행 매니저님을 이용해봤는데 정말 신세계였어요.
+              집 문앞부터 휠체어 안전 이동, 검사실 길 찾기, 처방약 수령까지 완벽하게 전담해 주셨습니다. 진료 브리핑 리포트도 상세해서 연차 부담 없이 아버님 건강을 챙겨드리고 있습니다.
+            </p>
+          </div>
+          <div class="review-tags">
+            <span class="review-tag">#도어투도어이동</span>
+            <span class="review-tag">#연차부담해결</span>
+            <span class="review-tag">#전문외래동행</span>
+          </div>
+          <div class="review-author-wrap">
+            <div class="author-avatar gold">최</div>
+            <div class="author-info">
+              <div class="author-name">최*원 님 <span class="author-role">보호자 (39세·맞벌이 부부)</span></div>
+              <div class="author-meta">경기 성남시 분당구 · 2026.06</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 후기 4: 가사돌봄 & 일상 케어 -->
+        <article class="review-card" data-category="daily">
+          <div class="review-card-header">
+            <div class="review-badges">
+              <span class="review-badge-plan">라이프케어 160</span>
+              <span class="review-badge-used">가사도우미 4회 + 정리수납 1회</span>
+              <span class="review-badge-verified"><svg><use href="#i-check"/></svg> 실이용 인증</span>
+            </div>
+            <div class="review-rating" aria-label="5점 만점">
+              <span class="review-stars">
+                <svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg>
+              </span>
+              <strong class="rating-num">5.0</strong>
+            </div>
+          </div>
+          <div class="review-body">
+            <div class="review-quote-icon"><svg><use href="#i-quote"/></svg></div>
+            <h3 class="review-title">"무릎 인공관절 수술 후 집안일이 막막했는데, 덕분에 오롯이 회복에만 전념했어요."</h3>
+            <p class="review-text">
+              수술 후 퇴원하고 집에 돌아오니 보행기를 잡고 화장실 가는 것조차 버거워 청소나 식사는 엄두도 못 냈습니다. 0.5회 차감으로 가사도우미 서비스를 이용했는데, 주방 위생부터 영양 죽 준비, 세탁까지 깔끔하게 도와주셨습니다.
+              특히 정리수납 서비스로 휠체어와 보행기 동선에 걸리는 물건들을 싹 정리해 주셔서 집 안에서 넘어질 염려 없이 편안하게 회복할 수 있었습니다.
+            </p>
+          </div>
+          <div class="review-tags">
+            <span class="review-tag">#퇴원후회복돌봄</span>
+            <span class="review-tag">#보행동선정리</span>
+            <span class="review-tag">#가사부담완화</span>
+          </div>
+          <div class="review-author-wrap">
+            <div class="author-avatar mint">윤</div>
+            <div class="author-info">
+              <div class="author-name">윤*자 님 <span class="author-role">본인 이용 (68세)</span></div>
+              <div class="author-meta">인천 연수구 · 2026.07</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 후기 5: 24시간 병원 간병 -->
+        <article class="review-card" data-category="care">
+          <div class="review-card-header">
+            <div class="review-badges">
+              <span class="review-badge-plan">라이프케어 320</span>
+              <span class="review-badge-used">24시간 병원 간병 7일 + 검진 혜택</span>
+              <span class="review-badge-verified"><svg><use href="#i-check"/></svg> 실이용 인증</span>
+            </div>
+            <div class="review-rating" aria-label="5점 만점">
+              <span class="review-stars">
+                <svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg>
+              </span>
+              <strong class="rating-num">5.0</strong>
+            </div>
+          </div>
+          <div class="review-body">
+            <div class="review-quote-icon"><svg><use href="#i-quote"/></svg></div>
+            <h3 class="review-title">"웃돈 요구나 식대 시비 없이 투명하고 정직해서 가족 모두 크게 만족했습니다."</h3>
+            <p class="review-text">
+              예전에 사설 소개소에서 간병인을 썼을 땐 식대비 별도 요구, 주말 웃돈, 야간 할증 때문에 간병인 눈치 보느라 스트레스가 이만저만이 아니었습니다. 리본케어는 멤버십 횟수로 투명하게 정산되고 추가 비용 갈등이 전혀 없어 마음이 정말 편했습니다.
+              여기에 멤버십 무료 혜택인 건강검진 우대 예약으로 아내와 부모님 검진까지 알뜰하게 챙겨서 일석이조였습니다.
+            </p>
+          </div>
+          <div class="review-tags">
+            <span class="review-tag">#투명한정찰정산</span>
+            <span class="review-tag">#추가비용갈등NO</span>
+            <span class="review-tag">#종합건강검진우대</span>
+          </div>
+          <div class="review-author-wrap">
+            <div class="author-avatar rose">정</div>
+            <div class="author-info">
+              <div class="author-name">정*훈 님 <span class="author-role">보호자 (51세·자영업)</span></div>
+              <div class="author-meta">대구 수성구 · 2026.08</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 후기 6: 스마트 홈케어 & 자유 조합 -->
+        <article class="review-card" data-category="smart care">
+          <div class="review-card-header">
+            <div class="review-badges">
+              <span class="review-badge-plan">라이프케어 320</span>
+              <span class="review-badge-used">스마트홈 5년 + 단기 간병 2일</span>
+              <span class="review-badge-verified"><svg><use href="#i-check"/></svg> 실이용 인증</span>
+            </div>
+            <div class="review-rating" aria-label="5점 만점">
+              <span class="review-stars">
+                <svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg>
+              </span>
+              <strong class="rating-num">5.0</strong>
+            </div>
+          </div>
+          <div class="review-body">
+            <div class="review-quote-icon"><svg><use href="#i-quote"/></svg></div>
+            <h3 class="review-title">"평소엔 스마트 기기로 안부 챙기고, 아프실 땐 바로 간병으로 전환되니 든든합니다."</h3>
+            <p class="review-text">
+              스마트 홈케어 5년 무상 패키지로 5회를 차감하고, 남은 횟수를 킵해두고 있었어요. 그런데 얼마 전 아버님이 폐렴 초기 증세로 3일간 입원하셨을 때 남겨둔 한도로 간병 서비스를 요청하니 즉시 배정되었습니다.
+              평소엔 안심홈으로 일상을 지키고, 급할 땐 진짜 간병으로 이어지는 이 '자유로운 전환' 구조가 리본케어의 진짜 가치라고 생각합니다.
+            </p>
+          </div>
+          <div class="review-tags">
+            <span class="review-tag">#자유로운전환케어</span>
+            <span class="review-tag">#단기입원간병</span>
+            <span class="review-tag">#5년무상홈케어</span>
+          </div>
+          <div class="review-author-wrap">
+            <div class="author-avatar mint">송</div>
+            <div class="author-info">
+              <div class="author-name">송*민 님 <span class="author-role">보호자 (45세·공무원)</span></div>
+              <div class="author-meta">경기 고양시 일산동구 · 2026.06</div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- 하단 신뢰 푸시 배너 -->
+      <div class="review-bottom-cta">
+        <div class="review-cta-text">
+          <span class="badge badge-mint">신뢰와 안심의 약속</span>
+          <h3><span class="m-break">우리 가족에게 가장 적합한</span> <span class="m-break">케어 구성을 찾아보세요</span></h3>
+          <p><span class="m-break">전문 케어 플래너가 가족의 건강 상태와 라이프스타일에 맞추어</span> <span class="m-break">최적의 조합을 1:1로 안내해 드립니다.</span></p>
+        </div>
+        <a href="#consult" class="btn primary">무료 맞춤 상담 신청하기 <svg><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section faq-section" id="faq">
+    <div class="container faq-grid">
+      <div>
+        <span class="eyebrow">GOOD TO KNOW</span>
+        <h2>궁금한 점을<br>확인해 보세요.</h2>
+        <a class="text-link" href="#consult">다른 내용이 궁금하다면 ↗</a>
+      </div>
+      <div class="faq-list">
+        <details>
+          <summary>간병 서비스만 이용할 수도 있나요?</summary>
+          <p>네. 기획 기준으로 전체 한도를 간병에 사용하면 160 상품은 최대 7일, 320 상품은 최대 15일 이용할 수 있습니다. 다른 서비스를 선택한 만큼 간병 가능 일수는 달라집니다.</p>
+        </details>
+        <details>
+          <summary>7회·15회는 실제 방문 횟수인가요?</summary>
+          <p>서비스별 차감 기준을 적용하는 통합 한도입니다. 간병은 24시간에 1회, 가사도우미는 4시간 방문에 0.5회를 차감하는 구조입니다.</p>
+        </details>
+        <details>
+          <summary>제가 가입하고 부모님이 이용할 수 있나요?</summary>
+          <p>결제자와 이용 대상자를 분리하는 방향으로 기획 중입니다. 가족 이용 범위와 대상자 등록·변경 기준은 최종 상품조건에서 안내됩니다.</p>
+        </details>
+        <details>
+          <summary>스마트 홈케어와 간병을 함께 선택할 수 있나요?</summary>
+          <p>네, 가능합니다. 스마트 홈케어 패키지는 통합 한도 5회를 차감하여 5년간 무상으로 기본 제공(5년 이후에는 월 이용료가 발생할 수 있음)되며, 남은 한도로 간병 등을 필요에 맞게 조합하여 이용하실 수 있습니다.</p>
+        </details>
+        <details>
+          <summary>이용기간과 추가비용은 어떻게 되나요?</summary>
+          <p>이용기간, 제공 지역, 초과시간·교통비·특수 간병 비용, 취소 및 환불 기준은 최종 확정 후 가입 전에 안내됩니다. 진료비·검진비·숙박비는 기본 상담·예약 지원과 별도입니다.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 상담 신청 폼 -->
+  <section class="section consult-section" id="consult">
+    <div class="container consult-grid">
+      <div>
+        <span class="eyebrow">LET’S TALK ABOUT CARE</span>
+        <h2>우리 가족에게 맞는 돌봄,<br>함께 준비해요.</h2>
+        <p class="section-desc">궁금한 상품과 서비스를 남겨주세요.<br>전문 상담사가 맞춤 구성과 이용조건을 친절하게 안내해 드립니다.</p>
+        <div class="consult-note">
+          <svg><use href="#i-heart"/></svg>
+          <p>가족을 생각하는 마음에<br>필요한 돌봄을 더합니다.</p>
+        </div>
+        <div class="consult-contact-box">
+          <div class="contact-item">
+            <small>전화 상담 문의</small>
+            <strong>1600-7835</strong>
+          </div>
+          <div class="contact-item">
+            <small>운영 시간</small>
+            <span>평일 09:00 ~ 18:00 (주말·공휴일 제외)</span>
+          </div>
+        </div>
+      </div>
+
+      <form id="consult-form" novalidate>
+        <div class="form-top">
+          <h3>멤버십 상담 신청</h3>
+          <span class="online-badge">간편 접수</span>
+        </div>
+        <p class="form-demo">상담 신청을 남겨주시면 확인 후 빠른 시간 내에 연락드립니다.</p>
+
+        <div class="form-grid">
+          <label>
+            이름 <span>*</span>
+            <input name="name" id="input-name" placeholder="성함을 입력해 주세요" required autocomplete="name" maxlength="30">
+            <span class="field-error" id="name-error"></span>
+          </label>
+          <label>
+            연락처 <span>*</span>
+            <input name="phone" id="input-phone" type="tel" placeholder="010-0000-0000" required autocomplete="tel" maxlength="13">
+            <span class="field-error" id="phone-error"></span>
+          </label>
+        </div>
+
+        <label>
+          관심 상품
+          <select name="plan" id="form-plan">
+            <option value="undecided">상담 후 결정하고 싶어요</option>
+            <option value="160">라이프케어 160 · 7회 (160만원)</option>
+            <option value="320">라이프케어 320 · 15회 (320만원)</option>
+            <option value="smart">스마트 홈케어가 궁금해요</option>
+          </select>
+        </label>
+
+        <fieldset>
+          <legend>관심 서비스 <small>복수 선택 가능</small></legend>
+          <div class="service-chips">
+            <label><input type="checkbox" name="interest" value="간병"><span>간병</span></label>
+            <label><input type="checkbox" name="interest" value="병원 동행"><span>병원 동행</span></label>
+            <label><input type="checkbox" name="interest" value="가사·정리"><span>가사·정리</span></label>
+            <label><input type="checkbox" name="interest" value="스마트 홈케어"><span>스마트 홈케어</span></label>
+            <label><input type="checkbox" name="interest" value="기타"><span>기타</span></label>
+          </div>
+        </fieldset>
+
+        <p class="selected-combo" id="selected-combo" hidden></p>
+
+        <label class="consent">
+          <input type="checkbox" id="consent-check" required>
+          <span>개인정보 수집 및 이용에 동의합니다. <b>(필수)</b></span>
+          <button type="button" data-detail="privacy">전문 보기</button>
+        </label>
+        <span class="field-error" id="consent-error"></span>
+
+        <button class="btn primary full" id="submit-btn" type="submit">
+          상담 신청 접수하기 <svg><use href="#i-arrow"/></svg>
+        </button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <a class="brand" href="#" aria-label="리본케어">
+        <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1793176278/%EB%B6%84%ED%99%8D_LivOn%EA%B3%BC_%ED%8F%89%EB%A9%B4_%ED%9A%8C%EC%83%89_%EC%BC%80%EC%96%B4_%EB%A9%A4%EB%B2%84%EC%8B%AD_xssxzr.png" alt="리본케어 LIFECARE MEMBERSHIP" class="brand-logo brand-logo-footer" onerror="this.onerror=null; this.src='assets/logo.png';">
+      </a>
+      <p>당신의 일상에, 돌봄이 함께.</p>
+      <div class="footer-links-group" style="display:flex;align-items:center;gap:18px;margin-left:auto;">
+        <a href="admin.html" target="_blank" rel="noopener noreferrer" class="footer-admin-link" style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--pink);background:#fbf3f5;border:1px solid #ebd3da;padding:6px 12px;border-radius:20px;transition:all .2s;" title="관리자 콘솔 새 창 열기">
+          <svg style="width:13px;height:13px;stroke:currentColor;fill:none;"><use href="#i-shield"/></svg>
+          <span>관리자 바로가기 ↗</span>
+        </a>
+        <a href="#" style="font-size:11px;color:#97a28b;">맨 위로 ↑</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>리본케어 라이프케어 멤버십 · PC / MOBILE RESPONSIVE SITE<br>
+      상품 기획을 바탕으로 한 서비스 안내 페이지이며, 가격·혜택·이용조건은 출시 전 최종 확정됩니다.</p>
+      <span>© LIVON CARE. All rights reserved.</span>
+    </div>
+  </div>
+</footer>
+
+<!-- 모바일 하단 플로팅 바 -->
+<div class="mobile-bottom">
+  <a href="#plans">상품 비교</a>
+  <a href="#consult" class="highlight">상담 신청 <span>↗</span></a>
+</div>
+
+<!-- 상담 신청 팝업 모달 다이얼로그 -->
+<dialog id="consult-dialog" class="consult-dialog">
+  <button class="dialog-close consult-dialog-close" type="button" aria-label="닫기">×</button>
+  <div class="consult-dialog-header">
+    <span class="eyebrow">LIVON CARE CONSULTATION</span>
+    <h2 id="consult-dialog-title">멤버십 상담 신청</h2>
+    <p class="consult-dialog-desc">궁금한 상품과 돌봄 서비스를 남겨주시면, 전문 상담사가 맞춤 구성과 상세 혜택을 친절하게 안내해 드립니다.</p>
+  </div>
+
+  <form id="modal-consult-form" novalidate>
+    <div class="form-grid">
+      <label>
+        이름 <span>*</span>
+        <input name="name" id="modal-input-name" placeholder="성함을 입력해 주세요" required autocomplete="name" maxlength="30">
+        <span class="field-error" id="modal-name-error"></span>
+      </label>
+      <label>
+        연락처 <span>*</span>
+        <input name="phone" id="modal-input-phone" type="tel" placeholder="010-0000-0000" required autocomplete="tel" maxlength="13">
+        <span class="field-error" id="modal-phone-error"></span>
+      </label>
+    </div>
+
+    <label>
+      관심 상품
+      <select name="plan" id="modal-form-plan">
+        <option value="undecided">상담 후 결정하고 싶어요</option>
+        <option value="160">라이프케어 160 · 7회 (160만원)</option>
+        <option value="320">라이프케어 320 · 15회 (320만원)</option>
+        <option value="smart">스마트 홈케어가 궁금해요</option>
+      </select>
+    </label>
+
+    <fieldset>
+      <legend>관심 서비스 <small>복수 선택 가능</small></legend>
+      <div class="service-chips">
+        <label><input type="checkbox" name="interest" value="간병"><span>간병</span></label>
+        <label><input type="checkbox" name="interest" value="병원 동행"><span>병원 동행</span></label>
+        <label><input type="checkbox" name="interest" value="가사·정리"><span>가사·정리</span></label>
+        <label><input type="checkbox" name="interest" value="스마트 홈케어"><span>스마트 홈케어</span></label>
+        <label><input type="checkbox" name="interest" value="기타"><span>기타</span></label>
+      </div>
+    </fieldset>
+
+    <p class="selected-combo" id="modal-selected-combo" hidden></p>
+
+    <label class="consent">
+      <input type="checkbox" id="modal-consent-check" required>
+      <span>개인정보 수집 및 이용에 동의합니다. <b>(필수)</b></span>
+      <button type="button" data-detail="privacy">전문 보기</button>
+    </label>
+    <span class="field-error" id="modal-consent-error"></span>
+
+    <button class="btn primary full" id="modal-submit-btn" type="submit">
+      상담 신청 접수하기 <svg><use href="#i-arrow"/></svg>
+    </button>
+
+    <div class="consult-modal-call">
+      <small>전화 상담 문의</small>
+      <strong><svg style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;display:inline-block;vertical-align:middle;margin-right:2px;"><use href="#i-phone"/></svg> 1600-7835</strong>
+      <span>평일 09:00 ~ 18:00</span>
+    </div>
+  </form>
+</dialog>
+
+<!-- 상세 정보 안내 모달 다이얼로그 -->
+<dialog id="detail-dialog">
+  <button class="dialog-close" aria-label="닫기">×</button>
+  <span class="eyebrow" id="dialog-tag">LIVON CARE GUIDE</span>
+  <h2 id="dialog-title"></h2>
+  <div id="dialog-body"></div>
+  <button class="btn secondary full dialog-done">확인했어요</button>
+</dialog>
+
+<!-- 인포그래픽 라이트박스 팝업 모달 다이얼로그 -->
+<dialog id="image-dialog" class="image-lightbox">
+  <div class="image-lightbox-header">
+    <div class="lightbox-title-wrap">
+      <span class="eyebrow">INFOGRAPHIC GUIDE</span>
+      <h3 id="image-dialog-title">안내 인포그래픽</h3>
+    </div>
+    <button class="lightbox-close" aria-label="닫기">×</button>
+  </div>
+  <div class="image-lightbox-body">
+    <div class="lightbox-img-scroll">
+      <img id="image-dialog-img" src="" alt="서비스 안내 인포그래픽">
+    </div>
+    <p class="lightbox-caption">💡 이미지를 탭하거나 확대하여 상세 내용을 읽어보실 수 있습니다.</p>
+  </div>
+</dialog>
+
+<script src="/convex-config.js"></script>
+<script src="/membership-lifecare.js"></script>
+</body>
+</html>

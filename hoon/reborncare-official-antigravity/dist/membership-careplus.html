@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#213e36" />
+    <meta name="description" content="평소의 건강부터 돌봄이 필요한 순간까지. 건강관리 3종과 간병인 지원을 함께 준비하는 리본케어 멤버십." />
+    <link rel="icon" href="https://res.cloudinary.com/lyjyvy54/image/upload/v1793176278/%EB%B6%84%ED%99%8D_LivOn%EA%B3%BC_%ED%8F%89%EB%A9%B4_%ED%9A%8C%EC%83%89_%EC%BC%80%EC%96%B4_%EB%A9%A4%EB%B2%84%EC%8B%AD_xssxzr.png" type="image/png" />
+    <title>리본케어 멤버십 | 간병PLUS 3/6/9 (LITE · SPECIAL · PREMIUM)</title>
+    <script type="module" crossorigin src="/membership-careplus.js"></script>
+    <link rel="stylesheet" crossorigin href="/membership-careplus.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="/convex-config.js"></script>
+    <script>
+      (() => {
+        try {
+          const siteUrl = (window.LIVON_CONVEX_SITE_URL || "").replace(/\/+$/, "");
+          if (!siteUrl) return;
+          const sid = sessionStorage.getItem("livon_sid") || ("s_" + Date.now().toString(36));
+          const vid = localStorage.getItem("livon_vid") || ("v_" + Date.now().toString(36));
+          sessionStorage.setItem("livon_sid", sid);
+          localStorage.setItem("livon_vid", vid);
+          const p = new URLSearchParams(window.location.search);
+          fetch(siteUrl + "/api/track", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              sessionId: sid,
+              visitorId: vid,
+              path: window.location.pathname + window.location.search,
+              landingSlug: "care-plus",
+              referrer: document.referrer || "",
+              utmSource: p.get("utm_source") || undefined,
+              utmMedium: p.get("utm_medium") || undefined,
+              utmCampaign: p.get("utm_campaign") || undefined,
+              userAgent: navigator.userAgent || "",
+              screenSize: (window.screen?.width || 0) + "x" + (window.screen?.height || 0),
+              language: navigator.language || ""
+            })
+          }).catch(() => {});
+        } catch {}
+      })();
+    </script>
+  </body>
+</html>
