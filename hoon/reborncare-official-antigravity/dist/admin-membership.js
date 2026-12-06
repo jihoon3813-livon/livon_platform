@@ -1361,14 +1361,22 @@
       const ctRelSel = document.getElementById("careTargetRelationSel");
       const ctNameInp = document.getElementById("careTargetNameInput");
       const ctPhoneInp = document.getElementById("careTargetPhoneInput");
+      const memNameInp = document.querySelector('#memberEditForm input[name="name"]');
+      const memPhoneInp = document.querySelector('#memberEditForm input[name="phone"]');
+
+      const syncSelfCareTarget = (force = false) => {
+        if (!ctTypeSel || ctTypeSel.value !== "본인") return;
+        const memName = memNameInp?.value || "";
+        const memPhone = memPhoneInp?.value || "";
+        if (ctNameInp && (force || !ctNameInp.value)) ctNameInp.value = memName;
+        if (ctPhoneInp && (force || !ctPhoneInp.value)) ctPhoneInp.value = memPhone;
+      };
+
       ctTypeSel?.addEventListener("change", () => {
         if (ctTypeSel.value === "본인") {
           ctRelSel.innerHTML = `<option value="본인" selected>본인</option>`;
           ctRelSel.disabled = true;
-          const memName = document.querySelector('#memberEditForm input[name="name"]')?.value || "";
-          const memPhone = document.querySelector('#memberEditForm input[name="phone"]')?.value || "";
-          if (memName) ctNameInp.value = memName;
-          if (memPhone) ctPhoneInp.value = memPhone;
+          syncSelfCareTarget(true);
         } else {
           ctRelSel.disabled = false;
           ctRelSel.innerHTML = ["배우자", "부", "모", "자녀", "배우자의 부", "배우자의 모", "조부", "조모", "기타 직계가족"]
@@ -1376,6 +1384,10 @@
             .join("");
         }
       });
+
+      memNameInp?.addEventListener("input", () => syncSelfCareTarget(true));
+      memPhoneInp?.addEventListener("input", () => syncSelfCareTarget(true));
+      syncSelfCareTarget(false);
 
       document.getElementById("cancelMemModal")?.addEventListener("click", ctx.closeModal);
       document.getElementById("memberEditForm")?.addEventListener("submit", async (e) => {
