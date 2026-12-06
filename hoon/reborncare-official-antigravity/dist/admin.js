@@ -3485,7 +3485,7 @@
   // ═══════════════════════════════════════════════════════
   function renderSecurityManager(container) {
     container.innerHTML = `
-      <div class="card" style="max-width:540px">
+      <div class="card">
         <div class="card-head">
           <div>
             <h3>관리자 비밀번호 변경</h3>

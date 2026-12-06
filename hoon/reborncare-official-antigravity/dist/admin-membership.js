@@ -2217,7 +2217,7 @@
     });
 
     container.innerHTML = `
-      <div class="card" style="max-width:660px">
+      <div class="card">
         <div class="card-head">
           <div>
             <h3>${serviceLabel(serviceType)} · 서비스 설정</h3>
@@ -2279,7 +2279,7 @@
   async function renderPartnerSelfSettings(container, ctx) {
     const p = ctx.partner;
     container.innerHTML = `
-      <div class="card" style="max-width:660px">
+      <div class="card">
         <div class="card-head">
           <div>
             <h3>제휴사 계정 · 정보 설정</h3>
