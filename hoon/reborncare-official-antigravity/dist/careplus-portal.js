@@ -381,7 +381,7 @@
       try {
         const fd = new FormData(form);
         await cm("memberships:submitServiceApplication", {
-          serviceType: SERVICE_TYPE,
+          serviceType: myPageData?.member?.serviceType || SERVICE_TYPE,
           memberToken: memberToken || undefined,
           applicantName: String(fd.get("applicantName") || ""),
           phone: String(fd.get("phone") || ""),
@@ -500,6 +500,22 @@
     renderMyPage();
     myPageOverlay.hidden = false;
     document.body.style.overflow = "hidden";
+  }
+
+  async function openMyPageWithToken(token, serviceType) {
+    if (!token) return;
+    memberToken = token;
+    if (serviceType) {
+      localStorage.setItem(`livon_member_token_${serviceType}`, token);
+    }
+    localStorage.setItem(TOKEN_KEY, token);
+    const data = await refreshMyPageData();
+    if (data?.authenticated) {
+      activeMyPageTab = "overview";
+      renderMyPage();
+      myPageOverlay.hidden = false;
+      document.body.style.overflow = "hidden";
+    }
   }
 
   function statusBadgeHtml(status) {
@@ -716,7 +732,7 @@
       <header class="lp-mp-topbar">
         <div class="lp-mp-brand">
           <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1792052606/LivOn_1_rptk5n.png" alt="LivOn" />
-          <span>케어PLUS 마이페이지</span>
+          <span>${member.serviceType === "lifecare" ? "라이프케어 마이페이지" : "케어PLUS 마이페이지"}</span>
         </div>
         <nav class="lp-mp-nav-inline" aria-label="마이페이지 메뉴">
           <button type="button" class="lp-mp-nav-tab ${activeMyPageTab === "overview" ? "is-active" : ""}" data-mp-tab="overview">멤버십 · 회원정보</button>
@@ -881,6 +897,7 @@
     openServiceUse,
     openAuth,
     openMyPage,
+    openMyPageWithToken,
     logout,
     syncNavUI,
   };

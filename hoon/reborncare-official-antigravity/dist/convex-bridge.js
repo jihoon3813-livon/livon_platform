@@ -423,9 +423,37 @@
           html = `<strong>간병 신청이 정상 접수되었습니다.</strong><br>접수번호: <b>${escapeHtml(res.requestCode)}</b> (${escapeHtml(STATUS_LABEL[res.status] || res.status)})<br>담당자가 확인 후 입력하신 연락처로 상담 안내를 드립니다.`;
           formEl.reset();
         } else if (panelKey === "membership") {
+          const name = val("name");
+          const phone = val("phone");
+          let loggedIn = null;
+          try {
+            const loginRes = await convexMutation("memberships:loginMember", {
+              name,
+              phone,
+            });
+            if (loginRes && loginRes.token) {
+              loggedIn = loginRes;
+            }
+          } catch (_) {
+            loggedIn = null;
+          }
+
+          if (loggedIn && window.LivonPortal?.openMyPageWithToken) {
+            if (typeof window.closePanel === "function") {
+              window.closePanel();
+            } else if (drawer && drawer.open) {
+              drawer.close();
+            }
+            await window.LivonPortal.openMyPageWithToken(
+              loggedIn.token,
+              loggedIn.member?.serviceType
+            );
+            return;
+          }
+
           const contracts = await convexQuery("care:lookupMembership", {
-            name: val("name"),
-            phone: val("phone"),
+            name,
+            phone,
           });
           html = renderContractsHtml(contracts || []);
         } else if (panelKey === "membershiphelp") {
