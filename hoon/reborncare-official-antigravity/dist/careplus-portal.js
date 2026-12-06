@@ -19,6 +19,42 @@
       .replace(/'/g, "&#39;");
   }
 
+  function loadDaumPostcode() {
+    if (window.daum && window.daum.Postcode) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector("script[data-daum-postcode]");
+      if (existing) {
+        existing.addEventListener("load", resolve, { once: true });
+        existing.addEventListener("error", reject, { once: true });
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = "https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
+      s.dataset.daumPostcode = "1";
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("주소 검색 스크립트를 불러오지 못했습니다."));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function openAddressSearch(onSelect) {
+    await loadDaumPostcode();
+    new window.daum.Postcode({
+      oncomplete(data) {
+        const roadAddr = data.roadAddress || data.autoRoadAddress || "";
+        const extraParts = [];
+        if (data.bname && /[동|로|가]$/.test(data.bname)) {
+          extraParts.push(data.bname);
+        }
+        if (data.buildingName) {
+          extraParts.push(data.buildingName);
+        }
+        const extraStr = extraParts.length ? ` (${extraParts.join(", ")})` : "";
+        onSelect(`${roadAddr}${extraStr}`.trim());
+      },
+    }).open();
+  }
+
   function formatPhoneInput(raw) {
     const digits = String(raw || "").replace(/\D/g, "").slice(0, 11);
     if (!digits) return "";
@@ -715,7 +751,14 @@
             </div>
             <div class="lp-field">
               <label>주소</label>
-              <input name="address" value="${esc(member.address || "")}" placeholder="주소를 입력해 주세요" />
+              <div style="display:flex;gap:8px;align-items:center">
+                <input name="address" id="lpProfileAddressInput" value="${esc(member.address || "")}" placeholder="주소 검색을 눌러 도로명 주소를 선택하세요" style="flex:1" />
+                <button type="button" class="lp-btn-secondary" id="lpProfileAddrSearchBtn" style="white-space:nowrap;flex-shrink:0">주소 검색</button>
+              </div>
+            </div>
+            <div class="lp-field">
+              <label>상세주소</label>
+              <input name="addressDetail" id="lpProfileAddressDetailInput" value="" placeholder="동, 호수, 층 등 상세주소를 입력하세요" />
             </div>
             <div class="lp-field">
               <label>새 비밀번호 (변경 시에만 입력)</label>
@@ -821,6 +864,20 @@
 
     const profForm = document.getElementById("lpProfileForm");
     if (profForm) {
+      document.getElementById("lpProfileAddrSearchBtn")?.addEventListener("click", async () => {
+        const msgEl = document.getElementById("lpProfileMsg");
+        try {
+          await openAddressSearch((addr) => {
+            const addrEl = document.getElementById("lpProfileAddressInput");
+            const detailEl = document.getElementById("lpProfileAddressDetailInput");
+            if (addrEl) addrEl.value = addr;
+            detailEl?.focus();
+          });
+        } catch (err) {
+          if (msgEl) msgEl.innerHTML = `<div class="lp-alert lp-alert-error">${esc(err.message)}</div>`;
+        }
+      });
+
       profForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const btn = profForm.querySelector("button[type=submit]");
@@ -829,11 +886,17 @@
         msgEl.innerHTML = "";
         try {
           const fd = new FormData(profForm);
+          const fullAddress = [
+            String(fd.get("address") || "").trim(),
+            String(fd.get("addressDetail") || "").trim(),
+          ]
+            .filter(Boolean)
+            .join(" ");
           await cm("memberships:updateMyProfile", {
             memberToken,
             phone: String(fd.get("phone") || ""),
             email: String(fd.get("email") || ""),
-            address: String(fd.get("address") || ""),
+            address: fullAddress,
             newPassword: String(fd.get("newPassword") || ""),
           });
           await refreshMyPageData();

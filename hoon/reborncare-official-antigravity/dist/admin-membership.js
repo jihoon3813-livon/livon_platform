@@ -9,6 +9,42 @@
       .replace(/'/g, "&#39;");
   }
 
+  function loadDaumPostcode() {
+    if (window.daum && window.daum.Postcode) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector("script[data-daum-postcode]");
+      if (existing) {
+        existing.addEventListener("load", resolve, { once: true });
+        existing.addEventListener("error", reject, { once: true });
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = "https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
+      s.dataset.daumPostcode = "1";
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("주소 검색 스크립트를 불러오지 못했습니다."));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function openAddressSearch(onSelect) {
+    await loadDaumPostcode();
+    new window.daum.Postcode({
+      oncomplete(data) {
+        const roadAddr = data.roadAddress || data.autoRoadAddress || "";
+        const extraParts = [];
+        if (data.bname && /[동|로|가]$/.test(data.bname)) {
+          extraParts.push(data.bname);
+        }
+        if (data.buildingName) {
+          extraParts.push(data.buildingName);
+        }
+        const extraStr = extraParts.length ? ` (${extraParts.join(", ")})` : "";
+        onSelect(`${roadAddr}${extraStr}`.trim());
+      },
+    }).open();
+  }
+
   function formatPhoneInput(raw) {
     const digits = String(raw || "").replace(/\D/g, "").slice(0, 11);
     if (!digits) return "";
@@ -497,21 +533,26 @@
           </div>
           <label class="field">
             <span>주소</span>
-            <input name="address" value="${esc(partner?.address || "")}" placeholder="회사 주소" />
+            <div style="display:flex;gap:8px;align-items:center">
+              <input name="address" id="partnerAddressInput" value="${esc(partner?.address || "")}" placeholder="주소 검색을 눌러 도로명 주소를 선택하세요" style="flex:1" />
+              <button type="button" class="btn btn-secondary" id="partnerAddrSearchBtn" style="white-space:nowrap;flex-shrink:0">주소 검색</button>
+            </div>
           </label>
-          <div class="form-grid-2">
-            <label class="field">
-              <span>계정 상태</span>
-              <select name="status">
-                <option value="active" ${(!partner || partner.status === "active") ? "selected" : ""}>활성</option>
-                <option value="suspended" ${partner?.status === "suspended" ? "selected" : ""}>중지</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>메모</span>
-              <input name="memo" value="${esc(partner?.memo || "")}" />
-            </label>
-          </div>
+          <label class="field">
+            <span>상세주소</span>
+            <input name="addressDetail" id="partnerAddressDetailInput" value="" placeholder="동, 호수, 층 등 상세주소를 입력하세요" />
+          </label>
+          <label class="field">
+            <span>계정 상태</span>
+            <select name="status">
+              <option value="active" ${(!partner || partner.status === "active") ? "selected" : ""}>활성</option>
+              <option value="suspended" ${partner?.status === "suspended" ? "selected" : ""}>중지</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>메모</span>
+            <textarea name="memo" rows="4" placeholder="제휴사 관련 메모를 입력하세요" style="width:100%;min-height:110px;resize:vertical">${esc(partner?.memo || "")}</textarea>
+          </label>
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
             <button type="button" class="btn btn-secondary" id="cancelPartnerModal">취소</button>
             <button type="submit" class="btn btn-primary">저장하기</button>
@@ -519,6 +560,19 @@
         </form>
         `
       );
+
+      document.getElementById("partnerAddrSearchBtn")?.addEventListener("click", async () => {
+        try {
+          await openAddressSearch((addr) => {
+            const addrEl = document.getElementById("partnerAddressInput");
+            const detailEl = document.getElementById("partnerAddressDetailInput");
+            if (addrEl) addrEl.value = addr;
+            detailEl?.focus();
+          });
+        } catch (err) {
+          ctx.showToast(err.message, "error");
+        }
+      });
 
       document.getElementById("cancelPartnerModal")?.addEventListener("click", ctx.closeModal);
       document.getElementById("partnerForm")?.addEventListener("submit", async (e) => {
@@ -531,6 +585,12 @@
           ctx.showToast("최소 1개 이상의 멤버십 서비스를 선택해 주세요.", "error");
           return;
         }
+        const fullAddress = [
+          String(fd.get("address") || "").trim(),
+          String(fd.get("addressDetail") || "").trim(),
+        ]
+          .filter(Boolean)
+          .join(" ");
         try {
           await ctx.cm("memberships:savePartner", {
             token: ctx.token,
@@ -543,7 +603,7 @@
             contactName: String(fd.get("contactName") || ""),
             phone: String(fd.get("phone") || ""),
             email: String(fd.get("email") || ""),
-            address: String(fd.get("address") || ""),
+            address: fullAddress,
             allowedServices,
             status: String(fd.get("status") || "active"),
             memo: String(fd.get("memo") || ""),
@@ -1222,7 +1282,7 @@
             </div>
             <label class="field" style="margin-bottom:0">
               <span>메모</span>
-              <input name="memo" value="${esc(member?.memo || "")}" placeholder="관리자 참고 메모" />
+              <textarea name="memo" rows="4" placeholder="관리자 참고 메모" style="width:100%;min-height:105px;resize:vertical">${esc(member?.memo || "")}</textarea>
             </label>
           </div>
 
@@ -2403,16 +2463,42 @@
           </div>
           <label class="field">
             <span>주소</span>
-            <input name="address" value="${esc(p.address || "")}" placeholder="제휴사 주소를 입력해 주세요" />
+            <div style="display:flex;gap:8px;align-items:center">
+              <input name="address" id="partnerSelfAddressInput" value="${esc(p.address || "")}" placeholder="주소 검색을 눌러 도로명 주소를 선택하세요" style="flex:1" />
+              <button type="button" class="btn btn-secondary" id="partnerSelfAddrSearchBtn" style="white-space:nowrap;flex-shrink:0">주소 검색</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>상세주소</span>
+            <input name="addressDetail" id="partnerSelfAddressDetailInput" value="" placeholder="동, 호수, 층 등 상세주소를 입력하세요" />
           </label>
           <button type="submit" class="btn btn-primary" style="margin-top:8px">제휴사 정보 저장</button>
         </form>
       </div>
     `;
 
+    container.querySelector("#partnerSelfAddrSearchBtn")?.addEventListener("click", async () => {
+      try {
+        await openAddressSearch((addr) => {
+          const addrEl = container.querySelector("#partnerSelfAddressInput");
+          const detailEl = container.querySelector("#partnerSelfAddressDetailInput");
+          if (addrEl) addrEl.value = addr;
+          detailEl?.focus();
+        });
+      } catch (err) {
+        ctx.showToast(err.message, "error");
+      }
+    });
+
     container.querySelector("#partnerSelfSettingsForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
+      const fullAddress = [
+        String(fd.get("address") || "").trim(),
+        String(fd.get("addressDetail") || "").trim(),
+      ]
+        .filter(Boolean)
+        .join(" ");
       try {
         const res = await ctx.cm("memberships:updatePartnerSelfSettings", {
           partnerToken: ctx.partnerToken,
@@ -2421,7 +2507,7 @@
           contactName: String(fd.get("contactName") || ""),
           phone: String(fd.get("phone") || ""),
           email: String(fd.get("email") || ""),
-          address: String(fd.get("address") || ""),
+          address: fullAddress,
           businessNumber: String(fd.get("businessNumber") || ""),
         });
         if (ctx.onPartnerUpdated && res.partner) ctx.onPartnerUpdated(res.partner);
