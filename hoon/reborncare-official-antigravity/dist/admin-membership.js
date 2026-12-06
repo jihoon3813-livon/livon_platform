@@ -1124,18 +1124,42 @@
                 <input name="serviceScope" id="memberServiceScopeInput" required value="${esc(member?.serviceScope || defaultScope)}" />
               </label>
             </div>
+            <div class="form-grid-2" style="margin-bottom:10px">
+              <label class="field" style="margin-bottom:0">
+                <span>적용시점 (가입일 기준 자동계산)</span>
+                <select id="memberApplyOffsetSel">
+                  ${member ? `<option value="" selected>직접 입력 (기존 값 유지)</option>` : ""}
+                  <option value="immediate">즉시</option>
+                  <option value="next_month">익월 (다음달 1일)</option>
+                  <option value="3m">3개월</option>
+                  <option value="6m" ${!member ? "selected" : ""}>6개월 (기본)</option>
+                  <option value="1y">1년</option>
+                </select>
+              </label>
+              <label class="field" style="margin-bottom:0">
+                <span>적용기간 (적용일 기준 자동계산)</span>
+                <select id="memberApplyDurationSel">
+                  ${member ? `<option value="" selected>직접 입력 (기존 값 유지)</option>` : ""}
+                  <option value="1">1년</option>
+                  <option value="2" ${!member ? "selected" : ""}>2년 (기본)</option>
+                  <option value="3">3년</option>
+                  <option value="4">4년</option>
+                  <option value="5">5년</option>
+                </select>
+              </label>
+            </div>
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
               <label class="field" style="margin-bottom:0">
                 <span>가입일 *</span>
-                <input name="enrolledAt" type="date" required value="${esc(member?.enrolledAt || todayStr())}" />
+                <input name="enrolledAt" id="memberEnrolledAtInput" type="date" required value="${esc(member?.enrolledAt || todayStr())}" />
               </label>
               <label class="field" style="margin-bottom:0">
                 <span>서비스 적용일 *</span>
-                <input name="serviceStartDate" type="date" required value="${esc(member?.serviceStartDate || todayStr())}" />
+                <input name="serviceStartDate" id="memberServiceStartInput" type="date" required value="${esc(member?.serviceStartDate || todayStr())}" />
               </label>
               <label class="field" style="margin-bottom:0">
                 <span>서비스 종료일 *</span>
-                <input name="serviceEndDate" type="date" required value="${esc(member?.serviceEndDate || nextYearStr())}" />
+                <input name="serviceEndDate" id="memberServiceEndInput" type="date" required value="${esc(member?.serviceEndDate || nextYearStr())}" />
               </label>
             </div>
           </div>
@@ -1219,6 +1243,56 @@
           else if (prodSel.value.includes("9")) scopeInp.value = "간병인 지원 최장 9일 + 건강관리 3종";
         }
       });
+
+      const addMonthsSafe = (dateStr, months) => {
+        const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return dateStr;
+        const target = new Date(Number(m[1]), Number(m[2]) - 1 + months, 1);
+        const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+        const dd = String(Math.min(Number(m[3]), lastDay)).padStart(2, "0");
+        const mm = String(target.getMonth() + 1).padStart(2, "0");
+        return `${target.getFullYear()}-${mm}-${dd}`;
+      };
+      const nextMonthFirstDay = (dateStr) => {
+        const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return dateStr;
+        const target = new Date(Number(m[1]), Number(m[2]), 1);
+        const mm = String(target.getMonth() + 1).padStart(2, "0");
+        return `${target.getFullYear()}-${mm}-01`;
+      };
+
+      const offsetSel = document.getElementById("memberApplyOffsetSel");
+      const durationSel = document.getElementById("memberApplyDurationSel");
+      const enrolledInp = document.getElementById("memberEnrolledAtInput");
+      const startInp = document.getElementById("memberServiceStartInput");
+      const endInp = document.getElementById("memberServiceEndInput");
+
+      const recalcDates = (updateStart = true) => {
+        const enrolled = enrolledInp?.value;
+        const offsetVal = offsetSel?.value;
+        const durYears = Number(durationSel?.value || 0);
+
+        if (updateStart && enrolled && offsetVal && startInp) {
+          if (offsetVal === "immediate") startInp.value = enrolled;
+          else if (offsetVal === "next_month") startInp.value = nextMonthFirstDay(enrolled);
+          else if (offsetVal === "3m") startInp.value = addMonthsSafe(enrolled, 3);
+          else if (offsetVal === "6m") startInp.value = addMonthsSafe(enrolled, 6);
+          else if (offsetVal === "1y") startInp.value = addMonthsSafe(enrolled, 12);
+        }
+
+        const start = startInp?.value;
+        if (start && durYears > 0 && endInp) {
+          endInp.value = addMonthsSafe(start, durYears * 12);
+        }
+      };
+
+      if (!member) {
+        recalcDates(true);
+      }
+      enrolledInp?.addEventListener("change", () => recalcDates(true));
+      offsetSel?.addEventListener("change", () => recalcDates(true));
+      durationSel?.addEventListener("change", () => recalcDates(false));
+      startInp?.addEventListener("change", () => recalcDates(false));
 
       const ctTypeSel = document.getElementById("careTargetTypeSel");
       const ctRelSel = document.getElementById("careTargetRelationSel");
