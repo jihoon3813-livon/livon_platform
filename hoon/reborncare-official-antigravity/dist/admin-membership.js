@@ -10,17 +10,19 @@
   }
 
   function loadDaumPostcode() {
-    if (window.daum && window.daum.Postcode) return Promise.resolve();
+    if ((window.kakao && window.kakao.Postcode) || (window.daum && window.daum.Postcode)) {
+      return Promise.resolve();
+    }
     return new Promise((resolve, reject) => {
-      const existing = document.querySelector("script[data-daum-postcode]");
+      const existing = document.querySelector("script[data-kakao-postcode]");
       if (existing) {
         existing.addEventListener("load", resolve, { once: true });
         existing.addEventListener("error", reject, { once: true });
         return;
       }
       const s = document.createElement("script");
-      s.src = "https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
-      s.dataset.daumPostcode = "1";
+      s.src = "https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
+      s.dataset.kakaoPostcode = "1";
       s.onload = resolve;
       s.onerror = () => reject(new Error("주소 검색 스크립트를 불러오지 못했습니다."));
       document.head.appendChild(s);
@@ -29,7 +31,8 @@
 
   async function openAddressSearch(onSelect) {
     await loadDaumPostcode();
-    new window.daum.Postcode({
+    const PostcodeCtor = (window.kakao && window.kakao.Postcode) || (window.daum && window.daum.Postcode);
+    new PostcodeCtor({
       oncomplete(data) {
         const roadAddr = data.roadAddress || data.autoRoadAddress || "";
         const extraParts = [];
