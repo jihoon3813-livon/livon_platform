@@ -1071,16 +1071,23 @@
             return {
               ...p,
               categoryLabel: "CARE PLUS MEMBERSHIP",
-              title: "리본케어 멤버십 간병PLUS 3/6/9",
+              title: "리본케어 멤버십 케어PLUS 3/6/9",
               description:
                 "최장 7·15·30일 전문 간병인 지원과 평상시·가족·주요질병 건강관리 3종 혜택을 결합한 멤버십입니다.",
-              imageAlt: "리본케어 멤버십 간병PLUS 3/6/9",
+              imageAlt: "리본케어 멤버십 케어PLUS 3/6/9",
               badgeText: "이용 가능",
               isLive: true,
               href: "/members/care-plus",
               tags: ["간병인 지원", "건강관리 3종", "LITE·SPECIAL·PREMIUM"],
               footLabel: "상품 자세히 보기",
               footIcon: "↗",
+            };
+          }
+          if (p.code === "02" && typeof p.title === "string" && p.title.includes("간병PLUS")) {
+            return {
+              ...p,
+              title: p.title.replace(/간병PLUS/g, "케어PLUS"),
+              imageAlt: (p.imageAlt || "").replace(/간병PLUS/g, "케어PLUS"),
             };
           }
           return p;

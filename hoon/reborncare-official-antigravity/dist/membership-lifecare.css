@@ -1622,7 +1622,77 @@ dialog.dialog-deduct .dialog-done:hover {
   height: 38px;
   max-width: 200px;
 }
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  flex-shrink: 0;
+}
+.brand-lockup .brand-livon {
+  height: 19px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+.brand-lockup .brand-divider {
+  width: 1px;
+  height: 27px;
+  background: #d5dcd4;
+  flex-shrink: 0;
+}
+.brand-lockup .brand-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+.brand-lockup .brand-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.brand-lockup .brand-sub {
+  display: block;
+  margin-top: 0;
+  font-size: 7.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.12em;
+  color: #7c877f;
+  white-space: nowrap;
+}
+.brand-lockup-footer .brand-livon {
+  height: 18px;
+}
+.brand-lockup-footer .brand-divider {
+  height: 24px;
+}
+.brand-lockup-footer .brand-title {
+  font-size: 13px;
+}
+.brand-lockup-footer .brand-sub {
+  font-size: 6.5px;
+}
 @media (max-width: 760px) {
+  .brand-lockup {
+    gap: 8px;
+  }
+  .brand-lockup .brand-livon {
+    height: 15px;
+  }
+  .brand-lockup .brand-divider {
+    height: 21px;
+  }
+  .brand-lockup .brand-title {
+    font-size: 12px;
+  }
+  .brand-lockup .brand-sub {
+    font-size: 6px;
+    letter-spacing: 0.08em;
+  }
   .brand-logo {
     height: 34px;
     max-width: 170px;
