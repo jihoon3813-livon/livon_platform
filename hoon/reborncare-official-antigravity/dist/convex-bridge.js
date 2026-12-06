@@ -1059,12 +1059,19 @@
           if (
             p.code === "01" &&
             (p.href === "https://livon-members.vercel.app/" ||
-              p.href === "https://livon-members.vercel.app")
+              p.href === "https://livon-members.vercel.app" ||
+              p.href === "/members/lifecare")
           ) {
             return {
               ...p,
               title: "리본케어 멤버십 라이프케어 160/320",
-              href: "/members/lifecare",
+              href: "/lifecare",
+            };
+          }
+          if (p.code === "02" && p.href === "/members/care-plus") {
+            return {
+              ...p,
+              href: "/care-plus",
             };
           }
           if (p.code === "02" && !p.isLive && p.title === "커밍 순") {
@@ -1077,7 +1084,7 @@
               imageAlt: "리본케어 멤버십 케어PLUS 3/6/9",
               badgeText: "이용 가능",
               isLive: true,
-              href: "/members/care-plus",
+              href: "/care-plus",
               tags: ["간병인 지원", "건강관리 3종", "LITE·SPECIAL·PREMIUM"],
               footLabel: "상품 자세히 보기",
               footIcon: "↗",
@@ -1118,10 +1125,12 @@
                     </div>`;
                   const targetHref =
                     p.href === "https://livon-members.vercel.app/" ||
-                    p.href === "https://livon-members.vercel.app"
-                      ? "/members/lifecare"
-                      : p.href === "https://livon-members.vercel.app/2"
-                        ? "/members/care-plus"
+                    p.href === "https://livon-members.vercel.app" ||
+                    p.href === "/members/lifecare"
+                      ? "/lifecare"
+                      : p.href === "https://livon-members.vercel.app/2" ||
+                          p.href === "/members/care-plus"
+                        ? "/care-plus"
                         : p.href;
                   return p.isLive && targetHref
                     ? `<a class="product-card is-active" href="${escapeHtml(targetHref)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
@@ -1159,10 +1168,12 @@
                       </div>`;
                     const targetHref =
                       p.href === "https://livon-members.vercel.app/" ||
-                      p.href === "https://livon-members.vercel.app"
-                        ? "/members/lifecare"
-                        : p.href === "https://livon-members.vercel.app/2"
-                          ? "/members/care-plus"
+                      p.href === "https://livon-members.vercel.app" ||
+                      p.href === "/members/lifecare"
+                        ? "/lifecare"
+                        : p.href === "https://livon-members.vercel.app/2" ||
+                            p.href === "/members/care-plus"
+                          ? "/care-plus"
                           : p.href;
                     return p.isLive && targetHref
                       ? `<a class="modal-product-card is-active" href="${escapeHtml(targetHref)}" target="_blank" rel="noopener noreferrer">${inner}</a>`

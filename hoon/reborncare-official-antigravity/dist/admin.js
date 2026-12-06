@@ -88,6 +88,20 @@
       "보안 · 비밀번호 설정",
       "관리자 콘솔 접속 비밀번호를 안전하게 변경합니다.",
     ],
+    partners: [
+      "통합 허브 · 제휴사 관리",
+      "제휴사 계정을 관리하고 제휴사별 접근 가능한 멤버십 서비스(케어플러스/라이프케어)를 설정합니다.",
+    ],
+    "careplus:members": ["케어플러스 · 회원관리", "케어플러스 제휴 회원의 개별/엑셀 일괄 등록 및 수정·삭제를 관리합니다."],
+    "careplus:services": ["케어플러스 · 서비스관리", "케어플러스 제공 서비스 항목 및 회원별 서비스 이용 현황을 관리합니다."],
+    "careplus:applications": ["케어플러스 · 신청관리", "케어플러스 서비스 신청, 제휴사 신청, 1:1 문의를 처리합니다."],
+    "careplus:stats": ["케어플러스 · 통계관리", "케어플러스 회원·제휴사·서비스 이용 및 신청 통계를 확인합니다."],
+    "careplus:settings": ["케어플러스 · 설정", "케어플러스 멤버십 서비스의 기본 운영 설정을 관리합니다."],
+    "lifecare:members": ["라이프케어 · 회원관리", "라이프케어 제휴 회원의 개별/엑셀 일괄 등록 및 수정·삭제를 관리합니다."],
+    "lifecare:services": ["라이프케어 · 서비스관리", "라이프케어 제공 서비스 항목 및 회원별 서비스 이용 현황을 관리합니다."],
+    "lifecare:applications": ["라이프케어 · 신청관리", "라이프케어 서비스 신청, 제휴사 신청, 1:1 문의를 처리합니다."],
+    "lifecare:stats": ["라이프케어 · 통계관리", "라이프케어 회원·제휴사·서비스 이용 및 신청 통계를 확인합니다."],
+    "lifecare:settings": ["라이프케어 · 설정", "라이프케어 멤버십 서비스의 기본 운영 설정을 관리합니다."],
   };
 
   // ── Utilities ──
@@ -338,11 +352,52 @@
       else if (view === "landings") await renderLandingsManager(main);
       else if (view === "footer") await renderFooterManager(main);
       else if (view === "security") renderSecurityManager(main);
+      else if (view === "partners" || view.startsWith("careplus:") || view.startsWith("lifecare:")) {
+        const ctx = {
+          role: "admin",
+          token: adminToken,
+          authArgs: () => ({ token: adminToken }),
+          cq,
+          cm,
+          openModal,
+          closeModal,
+          showToast,
+          refreshBadges: refreshMembershipNavBadges,
+        };
+        if (view === "partners") {
+          await window.AdminMembership.renderPartnersHub(main, ctx);
+        } else {
+          const [svc, sec] = view.split(":");
+          await window.AdminMembership.renderServiceView(main, ctx, svc, sec);
+        }
+      }
+      refreshMembershipNavBadges();
     } catch (err) {
       main.innerHTML = `<div class="card"><h3 style="margin-top:0;color:var(--danger)">데이터 로드 오류</h3><p>${escapeHtml(
         err.message
       )}</p></div>`;
     }
+  }
+
+  async function refreshMembershipNavBadges() {
+    if (!adminToken) return;
+    try {
+      const b = await cq("memberships:getNavBadges", { token: adminToken });
+      const setBadge = (id, count) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (count > 0) {
+          el.textContent = String(count);
+          el.hidden = false;
+        } else {
+          el.hidden = true;
+        }
+      };
+      setBadge("badge-careplus:members", b?.careplus?.newMembers || 0);
+      setBadge("badge-careplus:applications", b?.careplus?.pendingTotal || 0);
+      setBadge("badge-lifecare:members", b?.lifecare?.newMembers || 0);
+      setBadge("badge-lifecare:applications", b?.lifecare?.pendingTotal || 0);
+    } catch {}
   }
 
   function updatePendingNavBadge(count) {

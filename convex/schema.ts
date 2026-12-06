@@ -329,4 +329,155 @@ export default defineSchema({
     .index("by_landingSlug", ["landingSlug"])
     .index("by_sessionId", ["sessionId"])
     .index("by_ip", ["ip"]),
+
+  // ── Membership Portal, Partners & Service Management Tables ──
+  partners: defineTable({
+    name: v.string(),
+    code: v.string(),
+    loginId: v.string(),
+    password: v.string(),
+    businessNumber: v.optional(v.string()),
+    contactName: v.optional(v.string()),
+    phone: v.optional(v.string()),
+    email: v.optional(v.string()),
+    address: v.optional(v.string()),
+    allowedServices: v.array(v.string()), // ["careplus", "lifecare"]
+    status: v.string(), // "active" | "suspended"
+    memo: v.optional(v.string()),
+    sessions: v.optional(
+      v.array(
+        v.object({
+          token: v.string(),
+          expiresAt: v.number(),
+        })
+      )
+    ),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_loginId", ["loginId"])
+    .index("by_code", ["code"])
+    .index("by_createdAt", ["createdAt"]),
+
+  membershipMembers: defineTable({
+    serviceType: v.string(), // "careplus" | "lifecare"
+    partnerId: v.optional(v.id("partners")),
+    partnerName: v.string(),
+    loginId: v.string(),
+    password: v.string(),
+    name: v.string(),
+    phone: v.string(),
+    email: v.optional(v.string()),
+    address: v.optional(v.string()),
+    productName: v.string(),
+    enrolledAt: v.string(),
+    serviceScope: v.string(),
+    serviceStartDate: v.string(),
+    serviceEndDate: v.string(),
+    status: v.string(), // "유효" | "중지" | "종료"
+    careTargetType: v.optional(v.string()), // "본인" | "직계가족"
+    careTargetRelation: v.optional(v.string()),
+    careTargetName: v.optional(v.string()),
+    careTargetPhone: v.optional(v.string()),
+    familyRelation: v.optional(v.string()),
+    familyName: v.optional(v.string()),
+    familyPhone: v.optional(v.string()),
+    memo: v.optional(v.string()),
+    sessions: v.optional(
+      v.array(
+        v.object({
+          token: v.string(),
+          expiresAt: v.number(),
+        })
+      )
+    ),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_serviceType", ["serviceType"])
+    .index("by_loginId", ["loginId"])
+    .index("by_partnerId", ["partnerId"])
+    .index("by_phone", ["phone"]),
+
+  membershipMemberHistory: defineTable({
+    serviceType: v.string(), // "careplus" | "lifecare"
+    action: v.string(), // "등록" | "일괄등록" | "수정" | "삭제" | "선택삭제"
+    memberId: v.optional(v.id("membershipMembers")),
+    loginId: v.string(),
+    memberName: v.string(),
+    partnerId: v.optional(v.id("partners")),
+    partnerName: v.string(),
+    actorRole: v.string(), // "admin" | "partner"
+    actorName: v.string(),
+    summary: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_serviceType", ["serviceType"])
+    .index("by_partnerId", ["partnerId"]),
+
+  membershipServiceCatalog: defineTable({
+    serviceType: v.string(), // "careplus" | "lifecare"
+    name: v.string(),
+    category: v.string(),
+    description: v.optional(v.string()),
+    defaultLimit: v.optional(v.string()),
+    isActive: v.boolean(),
+    order: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_serviceType", ["serviceType"]),
+
+  membershipServiceUsages: defineTable({
+    serviceType: v.string(), // "careplus" | "lifecare"
+    memberId: v.id("membershipMembers"),
+    memberName: v.string(),
+    memberPhone: v.optional(v.string()),
+    partnerId: v.optional(v.id("partners")),
+    partnerName: v.string(),
+    serviceName: v.string(),
+    usageDate: v.string(),
+    usageCount: v.number(),
+    note: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_memberId", ["memberId"])
+    .index("by_serviceType", ["serviceType"])
+    .index("by_partnerId", ["partnerId"]),
+
+  membershipApplications: defineTable({
+    serviceType: v.string(), // "careplus" | "lifecare"
+    kind: v.string(), // "service" | "partner" | "inquiry"
+    memberId: v.optional(v.id("membershipMembers")),
+    partnerId: v.optional(v.id("partners")),
+    partnerName: v.optional(v.string()),
+    applicantName: v.string(),
+    phone: v.string(),
+    email: v.optional(v.string()),
+    company: v.optional(v.string()),
+    serviceName: v.optional(v.string()),
+    preferredDate: v.optional(v.string()),
+    title: v.optional(v.string()),
+    message: v.string(),
+    status: v.string(), // "접수" | "확인중" | "완료" | "보류" | "취소"
+    memberSnapshot: v.optional(v.any()),
+    adminReply: v.optional(v.string()),
+    repliedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_serviceType_kind", ["serviceType", "kind"])
+    .index("by_memberId", ["memberId"])
+    .index("by_partnerId", ["partnerId"]),
+
+  membershipServiceSettings: defineTable({
+    serviceType: v.string(), // "careplus" | "lifecare"
+    displayName: v.string(),
+    noticeText: v.optional(v.string()),
+    contactPhone: v.optional(v.string()),
+    contactEmail: v.optional(v.string()),
+    defaultValidDays: v.optional(v.number()),
+    allowSelfSignup: v.boolean(),
+    updatedAt: v.number(),
+  }).index("by_serviceType", ["serviceType"]),
 });

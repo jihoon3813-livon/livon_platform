@@ -10,6 +10,7 @@
   <link rel="icon" href="https://res.cloudinary.com/lyjyvy54/image/upload/v1795067777/drilldown_1_uqumrz.png" type="image/png">
   <link rel="apple-touch-icon" href="https://res.cloudinary.com/lyjyvy54/image/upload/v1795067777/drilldown_1_uqumrz.png">
   <link rel="stylesheet" href="/membership-lifecare.css">
+  <link rel="stylesheet" href="/unified-footer.css">
 </head>
 <body>
 <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg">
@@ -1706,7 +1707,7 @@
           </label>
           <label>
             연락처 <span>*</span>
-            <input name="phone" id="input-phone" type="tel" placeholder="010-0000-0000" required autocomplete="tel" maxlength="13">
+            <input name="phone" id="input-phone" type="tel" inputmode="numeric" placeholder="010-0000-0000" required autocomplete="tel" maxlength="13">
             <span class="field-error" id="phone-error"></span>
           </label>
         </div>
@@ -1749,30 +1750,84 @@
   </section>
 </main>
 
-<footer>
-  <div class="container">
-    <div class="footer-top">
-      <a class="brand brand-lockup brand-lockup-footer" href="#" aria-label="라이프케어 멤버십">
-        <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1792052606/LivOn_1_rptk5n.png" alt="LivOn" class="brand-livon">
-        <span class="brand-divider" aria-hidden="true"></span>
-        <span class="brand-text">
-          <strong class="brand-title">라이프케어 멤버십</strong>
-          <small class="brand-sub">LIVON LIFECARE MEMBERSHIP</small>
-        </span>
-      </a>
-      <p>당신의 일상에, 돌봄이 함께.</p>
-      <div class="footer-links-group" style="display:flex;align-items:center;gap:18px;margin-left:auto;">
-        <a href="admin.html" target="_blank" rel="noopener noreferrer" class="footer-admin-link" style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--pink);background:#fbf3f5;border:1px solid #ebd3da;padding:6px 12px;border-radius:20px;transition:all .2s;" title="관리자 콘솔 새 창 열기">
-          <svg style="width:13px;height:13px;stroke:currentColor;fill:none;"><use href="#i-shield"/></svg>
-          <span>관리자 바로가기 ↗</span>
+<footer class="rc-unified-footer">
+  <div class="rc-footer-wrap">
+    <div class="footer-upper">
+      <div class="footer-brand-col">
+        <a href="/" class="footer-brand">
+          <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1792052606/LivOn_1_rptk5n.png" alt="LivOn" class="footer-brand-img">
+          <i>돌봄을 잇다, 안심을 더하다.</i>
         </a>
-        <a href="#" style="font-size:11px;color:#97a28b;">맨 위로 ↑</a>
+        <p class="footer-brand-desc">사람의 따뜻한 돌봄에 스마트한 디지털 연결을 더해 환자와 보호자 모두 안심할 수 있는 리본케어 라이프케어 멤버십을 만들어갑니다.</p>
+      </div>
+
+      <div class="footer-cs-card">
+        <span class="footer-cs-eyebrow">CUSTOMER CARE CENTER · 리본케어 고객케어센터</span>
+        <a href="tel:1600-7835" class="footer-cs-phone">1600-7835</a>
+        <p class="footer-cs-hours">평일 09:00 – 18:00 (점심시간 12:00 – 13:00)</p>
+        <p class="footer-cs-note">주말·공휴일 휴무 · 온라인 상담 신청은 24시간 상시 접수</p>
+        <a href="#consult" class="footer-cs-cta">온라인 상담 신청 <span>↗</span></a>
+      </div>
+
+      <div class="footer-nav-columns">
+        <div class="footer-nav-col">
+          <h4>라이프케어 안내</h4>
+          <ul>
+            <li><a href="#services">제공 서비스 구성</a></li>
+            <li><a href="#plans">160 / 320 플랜 비교</a></li>
+            <li><a href="#faq">자주 묻는 질문</a></li>
+            <li><a href="#consult">맞춤 상담 신청</a></li>
+          </ul>
+        </div>
+        <div class="footer-nav-col">
+          <h4>리본케어 서비스</h4>
+          <ul>
+            <li><a href="/">리본케어 공식 홈페이지</a></li>
+            <li><a href="/care-plus">케어PLUS 멤버십</a></li>
+            <li><a href="/lifecare">라이프케어 멤버십</a></li>
+          </ul>
+        </div>
+        <div class="footer-nav-col">
+          <h4>파트너 · 콘솔</h4>
+          <ul>
+            <li><a href="/partner.html" target="_blank" rel="noopener noreferrer">제휴사 콘솔 ↗</a></li>
+            <li><a href="/admin.html" target="_blank" rel="noopener noreferrer">관리자 콘솔 ↗</a></li>
+          </ul>
+        </div>
       </div>
     </div>
-    <div class="footer-bottom">
-      <p>리본케어 라이프케어 멤버십 · PC / MOBILE RESPONSIVE SITE<br>
-      상품 기획을 바탕으로 한 서비스 안내 페이지이며, 가격·혜택·이용조건은 출시 전 최종 확정됩니다.</p>
-      <span>© LIVON CARE. All rights reserved.</span>
+
+    <div class="footer-divider"></div>
+
+    <div class="footer-lower">
+      <div class="footer-legal-meta">
+        <div class="footer-meta-row">
+          <span><b>상호명</b> 주식회사 리본케어</span>
+          <i class="meta-sep"></i>
+          <span><b>대표자</b> 이승엽</span>
+          <i class="meta-sep"></i>
+          <span><b>사업자등록번호</b> 105-86-21696</span>
+        </div>
+        <div class="footer-meta-row">
+          <span><b>주소</b> 서울시 금천구 가산디지털2로 34, 지밸리더리브스마트타워 325호</span>
+        </div>
+        <div class="footer-meta-row">
+          <span><b>대표번호</b> 1600-7835</span>
+          <i class="meta-sep"></i>
+          <span><b>FAX</b> 02-6203-6502</span>
+          <i class="meta-sep"></i>
+          <span><b>E-mail</b> livon@livon.care</span>
+        </div>
+        <small class="footer-copyright">© REBORNCARE Co., Ltd. All rights reserved.</small>
+      </div>
+
+      <div class="footer-utility">
+        <div class="footer-policy-links">
+          <a href="/partner.html" target="_blank" rel="noopener noreferrer" class="footer-admin-shortcut">제휴사 콘솔 ↗</a>
+          <a href="/admin.html" target="_blank" rel="noopener noreferrer" class="footer-admin-shortcut">관리자 콘솔 ↗</a>
+        </div>
+        <a href="#" class="back-top" aria-label="맨 위로 이동">↑</a>
+      </div>
     </div>
   </div>
 </footer>
@@ -1801,7 +1856,7 @@
       </label>
       <label>
         연락처 <span>*</span>
-        <input name="phone" id="modal-input-phone" type="tel" placeholder="010-0000-0000" required autocomplete="tel" maxlength="13">
+        <input name="phone" id="modal-input-phone" type="tel" inputmode="numeric" placeholder="010-0000-0000" required autocomplete="tel" maxlength="13">
         <span class="field-error" id="modal-phone-error"></span>
       </label>
     </div>

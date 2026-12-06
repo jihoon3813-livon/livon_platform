@@ -7,7 +7,9 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="https://res.cloudinary.com/lyjyvy54/image/upload/v1795067777/drilldown_1_uqumrz.png" type="image/png">
   <link rel="stylesheet" href="/admin.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" defer></script>
   <script src="/convex-config.js" defer></script>
+  <script src="/admin-membership.js" defer></script>
   <script src="/admin.js" defer></script>
 </head>
 <body>
@@ -49,10 +51,14 @@
       <div class="sidebar-env" id="sidebarEnvBadge">ENV:Checking...</div>
 
       <nav class="sidebar-nav" aria-label="관리자 메뉴">
-        <span class="nav-group-label">운영 · 분석</span>
+        <span class="nav-group-label">통합 허브 · 운영</span>
         <button type="button" class="nav-item is-active" data-nav="overview">
           <span class="nav-icon">◈</span>
           <span>대시보드 요약</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="partners">
+          <span class="nav-icon">🤝</span>
+          <span>제휴사 관리</span>
         </button>
         <button type="button" class="nav-item" data-nav="consultations">
           <span class="nav-icon">✉</span>
@@ -62,6 +68,54 @@
         <button type="button" class="nav-item" data-nav="analytics">
           <span class="nav-icon">📊</span>
           <span>통계 분석 (유입·IP)</span>
+        </button>
+
+        <span class="nav-group-label">케어플러스 (CarePLUS)</span>
+        <button type="button" class="nav-item" data-nav="careplus:members">
+          <span class="nav-icon">👤</span>
+          <span>회원관리</span>
+          <b class="nav-badge" id="badge-careplus:members" hidden>0</b>
+        </button>
+        <button type="button" class="nav-item" data-nav="careplus:services">
+          <span class="nav-icon">🩺</span>
+          <span>서비스관리</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="careplus:applications">
+          <span class="nav-icon">📋</span>
+          <span>신청관리</span>
+          <b class="nav-badge" id="badge-careplus:applications" hidden>0</b>
+        </button>
+        <button type="button" class="nav-item" data-nav="careplus:stats">
+          <span class="nav-icon">📈</span>
+          <span>통계관리</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="careplus:settings">
+          <span class="nav-icon">⚙</span>
+          <span>설정</span>
+        </button>
+
+        <span class="nav-group-label">라이프케어 (LifeCare)</span>
+        <button type="button" class="nav-item" data-nav="lifecare:members">
+          <span class="nav-icon">👤</span>
+          <span>회원관리</span>
+          <b class="nav-badge" id="badge-lifecare:members" hidden>0</b>
+        </button>
+        <button type="button" class="nav-item" data-nav="lifecare:services">
+          <span class="nav-icon">🌿</span>
+          <span>서비스관리</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="lifecare:applications">
+          <span class="nav-icon">📋</span>
+          <span>신청관리</span>
+          <b class="nav-badge" id="badge-lifecare:applications" hidden>0</b>
+        </button>
+        <button type="button" class="nav-item" data-nav="lifecare:stats">
+          <span class="nav-icon">📈</span>
+          <span>통계관리</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="lifecare:settings">
+          <span class="nav-icon">⚙</span>
+          <span>설정</span>
         </button>
 
         <span class="nav-group-label">사이트 · 마케팅 관리</span>

@@ -12,6 +12,7 @@ import type * as admin from "../admin.js";
 import type * as care from "../care.js";
 import type * as defaults from "../defaults.js";
 import type * as http from "../http.js";
+import type * as memberships from "../memberships.js";
 import type * as site from "../site.js";
 import type * as submissions from "../submissions.js";
 
@@ -26,6 +27,7 @@ declare const fullApi: ApiFromModules<{
   care: typeof care;
   defaults: typeof defaults;
   http: typeof http;
+  memberships: typeof memberships;
   site: typeof site;
   submissions: typeof submissions;
 }>;

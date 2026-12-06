@@ -40,9 +40,11 @@ const server = http.createServer(async (req, res) => {
   // Clean route rewrites for Admin Console, Membership Products & Cloned Landing Pages
   if (pathname === '/admin' || pathname === '/admin/') {
     pathname = '/admin.html';
-  } else if (/^\/(?:members|lp)\/lifecare\/?$/i.test(pathname)) {
+  } else if (pathname === '/partner' || pathname === '/partner/') {
+    pathname = '/partner.html';
+  } else if (/^\/(?:lp\/)?lifecare\/?$/i.test(pathname)) {
     pathname = '/membership-lifecare.html';
-  } else if (/^\/(?:members|lp)\/care-plus\/?$/i.test(pathname)) {
+  } else if (/^\/(?:lp\/)?care-plus\/?$/i.test(pathname)) {
     pathname = '/membership-careplus.html';
   } else if (/^\/(?:l|lp)\/[^/]+\/?$/i.test(pathname)) {
     pathname = '/index.html';
