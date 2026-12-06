@@ -258,7 +258,7 @@ export const seedSiteContent = mutation({
           title: "리본스마트케어",
           description:
             "부모님 댁 생활 알림부터 말벗 통화·119 연결까지, 시니어 안심 돌봄 서비스입니다.",
-          image: "assets/care-connection.webp",
+          image: "https://res.cloudinary.com/lyjyvy54/image/upload/v1796551908/LivOn_%EC%8A%A4%EB%A7%88%ED%8A%B8_%ED%99%88_%EC%BC%80%EC%96%B4_tsotlhe_jbcbi3.png",
           imageAlt: "리본스마트케어",
           badgeText: "이용 가능",
           isLive: true,
@@ -531,7 +531,7 @@ export const syncIntegratedMembershipProducts = internalMutation({
       title: "리본스마트케어",
       description:
         "부모님 댁 생활 알림부터 말벗 통화·119 연결까지, 시니어 안심 돌봄 서비스입니다.",
-      image: "assets/care-connection.webp",
+      image: "https://res.cloudinary.com/lyjyvy54/image/upload/v1796551908/LivOn_%EC%8A%A4%EB%A7%88%ED%8A%B8_%ED%99%88_%EC%BC%80%EC%96%B4_tsotlhe_jbcbi3.png",
       imageAlt: "리본스마트케어",
       badgeText: "이용 가능",
       isLive: true,
