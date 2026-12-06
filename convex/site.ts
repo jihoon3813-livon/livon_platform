@@ -254,17 +254,18 @@ export const seedSiteContent = mutation({
         {
           order: 3,
           code: "03",
-          categoryLabel: "NEXT MEMBERSHIP",
-          title: "커밍 순",
+          categoryLabel: "SMART CARE MEMBERSHIP",
+          title: "리본스마트케어",
           description:
-            "다양한 라이프스타일과 케어 목적에 맞춘 차기 멤버십이 순차적으로 추가됩니다.",
+            "부모님 댁 생활 알림부터 말벗 통화·119 연결까지, 시니어 안심 돌봄 서비스입니다.",
           image: "assets/care-connection.webp",
-          imageAlt: "차기 멤버십 준비 중",
-          badgeText: "COMING SOON",
-          isLive: false,
-          tags: [],
-          footLabel: "오픈 예정",
-          footIcon: "✧",
+          imageAlt: "리본스마트케어",
+          badgeText: "이용 가능",
+          isLive: true,
+          href: "https://livonsmartcare.vercel.app/",
+          tags: ["생활 알림", "말벗 통화", "119 연결", "시니어 안심케어"],
+          footLabel: "상품 자세히 보기",
+          footIcon: "↗",
           isActive: true,
         },
       ];
@@ -523,6 +524,24 @@ export const syncIntegratedMembershipProducts = internalMutation({
       isActive: true,
     };
 
+    const target03 = {
+      order: 3,
+      code: "03",
+      categoryLabel: "SMART CARE MEMBERSHIP",
+      title: "리본스마트케어",
+      description:
+        "부모님 댁 생활 알림부터 말벗 통화·119 연결까지, 시니어 안심 돌봄 서비스입니다.",
+      image: "assets/care-connection.webp",
+      imageAlt: "리본스마트케어",
+      badgeText: "이용 가능",
+      isLive: true,
+      href: "https://livonsmartcare.vercel.app/",
+      tags: ["생활 알림", "말벗 통화", "119 연결", "시니어 안심케어"],
+      footLabel: "상품 자세히 보기",
+      footIcon: "↗",
+      isActive: true,
+    };
+
     const row01 = existing.find((p) => p.code === "01");
     if (row01) await ctx.db.patch(row01._id, target01);
     else await ctx.db.insert("membershipProducts", target01);
@@ -530,6 +549,10 @@ export const syncIntegratedMembershipProducts = internalMutation({
     const row02 = existing.find((p) => p.code === "02");
     if (row02) await ctx.db.patch(row02._id, target02);
     else await ctx.db.insert("membershipProducts", target02);
+
+    const row03 = existing.find((p) => p.code === "03");
+    if (row03) await ctx.db.patch(row03._id, target03);
+    else await ctx.db.insert("membershipProducts", target03);
 
     return { updated: true };
   },

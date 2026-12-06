@@ -1090,6 +1090,22 @@
               footIcon: "↗",
             };
           }
+          if (p.code === "03" && !p.isLive && p.title === "커밍 순") {
+            return {
+              ...p,
+              categoryLabel: "SMART CARE MEMBERSHIP",
+              title: "리본스마트케어",
+              description:
+                "부모님 댁 생활 알림부터 말벗 통화·119 연결까지, 시니어 안심 돌봄 서비스입니다.",
+              imageAlt: "리본스마트케어",
+              badgeText: "이용 가능",
+              isLive: true,
+              href: "https://livonsmartcare.vercel.app/",
+              tags: ["생활 알림", "말벗 통화", "119 연결", "시니어 안심케어"],
+              footLabel: "상품 자세히 보기",
+              footIcon: "↗",
+            };
+          }
           if (p.code === "02" && typeof p.title === "string" && p.title.includes("간병PLUS")) {
             return {
               ...p,
