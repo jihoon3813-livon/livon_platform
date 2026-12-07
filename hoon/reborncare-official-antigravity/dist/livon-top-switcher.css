@@ -84,7 +84,8 @@
   z-index: 30;
 }
 .livon-tab-dropdown:hover .livon-tab-caret,
-.livon-tab-dropdown:focus-within .livon-tab-caret {
+.livon-tab-dropdown:focus-within .livon-tab-caret,
+.livon-tab-dropdown.is-open .livon-tab-caret {
   transform: rotate(180deg);
 }
 
@@ -109,7 +110,8 @@
   z-index: 80;
 }
 .livon-tab-dropdown:hover .livon-dropdown-menu,
-.livon-tab-dropdown:focus-within .livon-dropdown-menu {
+.livon-tab-dropdown:focus-within .livon-dropdown-menu,
+.livon-tab-dropdown.is-open .livon-dropdown-menu {
   opacity: 1;
   visibility: visible;
   transform: translateY(0);

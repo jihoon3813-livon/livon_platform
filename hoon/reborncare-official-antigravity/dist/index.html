@@ -30,80 +30,19 @@
       outline-offset: 2px;
     }
 
-    /* Top Nav (v1.4) */
-    .gw-header {
-      background: var(--livon-canvas);
-      border-bottom: 1px solid var(--livon-hairline);
-      height: 76px;
-      padding: 0 clamp(20px, 4vw, 56px);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
-      position: sticky;
-      top: 0;
-      z-index: 30;
-    }
-    .gw-logo {
-      display: inline-flex;
-      align-items: center;
-      gap: 14px;
-    }
-    .gw-logo img { height: 25px; width: auto; display: block; }
-    .gw-logo-sep {
-      width: 1px;
-      height: 16px;
-      background: var(--livon-hairline);
-    }
-    .gw-logo span {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--livon-muted);
-      letter-spacing: 0.02em;
-    }
-    .gw-header-right {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-    }
-    .gw-nav {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--livon-ink);
-    }
-    .gw-nav a:hover { color: var(--livon-primary-active); }
-    .gw-cs {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 16px;
-      border-radius: var(--livon-radius-sm);
-      border: 1px solid var(--livon-ink);
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--livon-ink);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      transition: background 0.18s;
-    }
-    .gw-cs:hover { background: var(--livon-surface-soft); }
-
     /* Full-Bleed 50:50 Split Gateway with Thin White Divider & Compact Logo Bridge */
     .split-gateway {
       position: relative;
       display: flex;
       width: 100%;
-      min-height: calc(100dvh - 76px);
+      min-height: 100dvh;
       background: #181a1d;
       overflow: hidden;
     }
     .split-pane {
       position: relative;
       flex: 1 1 50%;
-      min-height: calc(100dvh - 76px);
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
@@ -329,53 +268,38 @@
     .gw-footer-links a:hover { color: #FFFFFF; text-decoration: underline; }
 
     @media (max-width: 960px) {
-      .gw-nav, .gw-logo-sep, .gw-logo span { display: none; }
-      .split-gateway { flex-direction: column; min-height: 0; }
+      .split-gateway { flex-direction: column; min-height: 100dvh; }
       .split-pane {
-        min-height: 48dvh;
+        min-height: 50dvh;
         flex: none;
-        padding: 88px 24px 32px;
+        padding: 64px 24px 28px;
       }
       .split-pane + .split-pane {
         border-left: 0;
         border-top: 2px solid rgba(255, 255, 255, 0.85);
       }
       .split-center-bridge {
-        padding: 7px 12px;
+        padding: 6px 12px;
       }
       .split-center-bridge img { height: 14px; }
       .split-center-bridge span { font-size: 8px; }
-      .split-top-index { top: 20px; left: 24px; right: 24px; }
+      .split-top-index { top: 16px; left: 24px; right: 24px; }
     }
     @media (max-width: 600px) {
-      .gw-header { height: 66px; }
-      .gw-logo img { height: 22px; }
-      .gw-cs { padding: 7px 12px; font-size: 13px; }
-      .split-pane { min-height: 48dvh; padding: 80px 20px 28px; }
-      .split-top-index { top: 18px; left: 20px; right: 20px; font-size: 12px; }
-      .split-content h2 { font-size: 28px; }
-      .split-content p { font-size: 15px; }
-      .split-cta { width: 100%; justify-content: space-between; height: 50px; font-size: 16px; }
-      .split-sub { margin-left: 0; font-size: 14px; }
+      .split-pane { min-height: 50dvh; padding: 54px 18px 22px; }
+      .split-top-index { top: 14px; left: 18px; right: 18px; font-size: 11px; }
+      .split-top-pill { padding: 4px 10px; font-size: 11px; }
+      .split-kicker { font-size: 10px; margin-bottom: 6px; letter-spacing: 0.08em; }
+      .split-content h2 { font-size: 26px; margin-bottom: 8px; }
+      .split-content p { font-size: 12.5px; line-height: 1.5; }
+      .split-keywords { font-size: 11px; margin-top: 8px; }
+      .split-actions { margin-top: 14px; gap: 8px; }
+      .split-cta { width: 100%; justify-content: space-between; height: 42px; padding: 0 16px; font-size: 13.5px; }
+      .split-sub { margin-left: 0; font-size: 12px; gap: 12px; }
     }
   </style>
 </head>
 <body>
-  <header class="gw-header">
-    <a href="/" class="gw-logo" aria-label="LivOn Care 홈">
-      <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1792052606/LivOn_1_rptk5n.png" alt="LivOn Care">
-      <i class="gw-logo-sep" aria-hidden="true"></i>
-      <span>미리 돌봅니다 · Care In Advance</span>
-    </a>
-    <div class="gw-header-right">
-      <nav class="gw-nav" aria-label="주요 플랫폼">
-        <a href="/membership">리본케어 멤버십</a>
-        <a href="/smartcare">리본 AI 홈케어</a>
-      </nav>
-      <a href="tel:1600-7835" class="gw-cs">고객케어센터 1600-7835</a>
-    </div>
-  </header>
-
   <main class="split-gateway" aria-label="리본케어 서비스 선택">
     <div class="split-center-bridge" aria-hidden="true">
       <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1792052606/LivOn_1_rptk5n.png" alt="LivOn Care">
