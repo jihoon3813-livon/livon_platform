@@ -1,4 +1,4 @@
-/* Convex integration bridge for RebornCare (LivOn) static frontend */
+/* Convex integration bridge for LivOn Care static frontend */
 (() => {
   const CONVEX_URL = (window.LIVON_CONVEX_URL || "").replace(/\/+$/, "");
   const CONVEX_SITE_URL = (
@@ -1015,7 +1015,7 @@
             : ""
         }
         <small class="footer-copyright">${escapeHtml(
-          footer.copyright || "© REBORNCARE Co., Ltd. All rights reserved."
+          footer.copyright || "© LivOn Care. All rights reserved."
         )}</small>
       `;
     }
@@ -1032,7 +1032,7 @@
         heading(
           "PRIVACY POLICY",
           "개인정보처리방침",
-          "주식회사 리본케어는 이용자의 개인정보를 소중히 보호합니다."
+          "LivOn Care는 이용자의 개인정보를 소중히 보호합니다."
         ) + `<div class="article-body">${footer.privacyHtml}</div>`;
     }
     if (footer.termsHtml && typeof panels === "object") {
@@ -1040,7 +1040,7 @@
         heading(
           "TERMS OF SERVICE",
           "서비스 이용약관",
-          "리본케어 공식 웹사이트 및 케어 서비스 이용 안내입니다."
+          "LivOn Care 공식 웹사이트 및 케어 서비스 이용 안내입니다."
         ) + `<div class="article-body">${footer.termsHtml}</div>`;
     }
   }
@@ -1092,7 +1092,7 @@
           ) {
             return {
               ...p,
-              title: "리본케어 멤버십 라이프케어 160/320",
+              title: "LivOn Care 멤버십 라이프케어 160/320",
               href: "/lifecare",
             };
           }
@@ -1106,10 +1106,10 @@
             return {
               ...p,
               categoryLabel: "CARE PLUS MEMBERSHIP",
-              title: "리본케어 멤버십 케어PLUS 3/6/9",
+              title: "LivOn Care 멤버십 케어PLUS 3/6/9",
               description:
                 "최장 7·15·30일 전문 간병인 지원과 평상시·가족·주요질병 건강관리 3종 혜택을 결합한 멤버십입니다.",
-              imageAlt: "리본케어 멤버십 케어PLUS 3/6/9",
+              imageAlt: "LivOn Care 멤버십 케어PLUS 3/6/9",
               badgeText: "제휴전용",
               isLive: true,
               href: "/care-plus",
@@ -1122,12 +1122,12 @@
             return {
               ...p,
               categoryLabel: "SMART CARE MEMBERSHIP",
-              title: "리본스마트케어",
+              title: "LivOn Care 스마트케어",
               description:
                 "부모님 댁 생활 알림부터 말벗 통화·119 연결까지, 시니어 안심 돌봄 서비스입니다.",
               image:
                 "https://res.cloudinary.com/lyjyvy54/image/upload/v1796551908/LivOn_%EC%8A%A4%EB%A7%88%ED%8A%B8_%ED%99%88_%EC%BC%80%EC%96%B4_tsotlhe_jbcbi3.png",
-              imageAlt: "리본스마트케어",
+              imageAlt: "LivOn Care 스마트케어",
               badgeText: "이용 가능",
               isLive: true,
               href: "https://livonsmartcare.vercel.app/",
@@ -1190,7 +1190,7 @@
         panels.membershipproducts = () =>
           heading(
             "MEMBERSHIP PRODUCTS",
-            "일상에 맞춰 선택하는<br><em>리본케어 멤버십.</em>",
+            "일상에 맞춰 선택하는<br><em>LivOn Care 멤버십.</em>",
             "필요한 돌봄과 라이프케어 혜택을 담은 멤버십 상품 라인업입니다."
           ) +
           `<div class="modal-product-list">${
@@ -1262,7 +1262,7 @@
           heading(
             "CARE JOURNAL",
             "돌봄을 이해하는<br>작은 시작.",
-            "리본케어가 전하는 서비스 안내와 돌봄 이야기입니다."
+            "LivOn Care가 전하는 서비스 안내와 돌봄 이야기입니다."
           ) +
           (list.length
             ? list
@@ -1278,7 +1278,7 @@
             heading(
               escapeHtml(a.category),
               escapeHtml(a.title),
-              "리본케어가 전하는 일상의 돌봄 이야기"
+              "LivOn Care가 전하는 일상의 돌봄 이야기"
             ) + `<div class="article-body">${a.bodyHtml}</div>`;
           if (typeof coverConfig === "object" && coverConfig) {
             coverConfig["article-" + i] = {
@@ -1310,7 +1310,7 @@
       if (Array.isArray(content.newsItems)) {
         const news = content.newsItems;
         panels.press = () =>
-          heading("NEWSROOM", "리본케어의 새로운 소식.", "언론보도와 공식 소식을 전하는 공간입니다.") +
+          heading("NEWSROOM", "LivOn Care의 새로운 소식.", "언론보도와 공식 소식을 전하는 공간입니다.") +
           (news.length
             ? news
                 .map(
@@ -1324,7 +1324,7 @@
       if (Array.isArray(content.videoItems)) {
         const videos = content.videoItems;
         panels.video = () =>
-          heading("CARE VIDEO", "영상으로 만나는 돌봄.", "리본케어 소개와 간병인 교육 콘텐츠를 담을 공간입니다.") +
+          heading("CARE VIDEO", "영상으로 만나는 돌봄.", "LivOn Care 소개와 간병인 교육 콘텐츠를 담을 공간입니다.") +
           (videos.length
             ? videos
                 .map(

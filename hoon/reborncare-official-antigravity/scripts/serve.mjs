@@ -81,7 +81,7 @@ server.on('error', (error) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  console.log(`리본케어 공식홈: http://127.0.0.1:${port}/`);
-  console.log(`리본케어 어드민: http://127.0.0.1:${port}/admin.html`);
+  console.log(`LivOn Care 공식홈: http://127.0.0.1:${port}/`);
+  console.log(`LivOn Care 어드민: http://127.0.0.1:${port}/admin.html`);
   console.log(`PC·모바일 미리보기: http://127.0.0.1:${port}/preview.html`);
 });

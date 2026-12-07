@@ -504,9 +504,9 @@ export const cloneLandingPage = mutation({
       memo: args.memo?.trim() || "메인 페이지 기반 복제 생성",
       isActive: true,
       sourceSlug: "main",
-      metaTitle: `리본케어 — ${args.name.trim() || "맞춤 돌봄 캠페인"}`,
+      metaTitle: `LivOn Care — ${args.name.trim() || "맞춤 돌봄 캠페인"}`,
       metaDescription:
-        "간병 연결부터 AI 간병일지, 제휴 멤버십까지. 돌봄이 필요한 순간 리본케어가 함께합니다.",
+        "간병 연결부터 AI 간병일지, 제휴 멤버십까지. 돌봄이 필요한 순간 LivOn Care가 함께합니다.",
       heroOverride: {
         enabled: true,
         bgType: mainHero.bgType,

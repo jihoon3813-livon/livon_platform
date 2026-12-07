@@ -102,8 +102,8 @@ export const seedSampleData = mutation({
       await ctx.db.insert("membershipContracts", {
         subscriberName: "김리본",
         phone: "01012345678",
-        partnerName: "리본케어 직영",
-        productName: "리본케어 멤버십 PREMIUM",
+        partnerName: "LivOn Care 직영",
+        productName: "LivOn Care 멤버십 PREMIUM",
         beneficiaryName: "고○○",
         status: "active",
         validFrom: "2026-01-01",

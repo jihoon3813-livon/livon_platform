@@ -221,7 +221,7 @@
       <div class="lp-modal-head">
         <span class="lp-modal-eyebrow">PARTNERSHIP PROPOSAL</span>
         <h3>제휴 제안하기</h3>
-        <p>리본케어 케어PLUS 제휴 도입을 희망하는 기업·보험사·기관 담당자 정보를 남겨주세요.</p>
+        <p>LivOn Care 케어PLUS 제휴 도입을 희망하는 기업·보험사·기관 담당자 정보를 남겨주세요.</p>
         <button type="button" class="lp-close" aria-label="닫기">×</button>
       </div>
       <div class="lp-modal-body">
@@ -620,11 +620,11 @@
             </section>
 
             <article class="lp-mp-photo-feature">
-              <img src="/assets/care.webp" alt="리본케어 전담 케어 서비스" />
+              <img src="/assets/care.webp" alt="LivOn Care 전담 케어 서비스" />
               <div class="lp-mp-photo-body">
-                <small>REBORNCARE CONCIERGE</small>
+                <small>LIVON CARE CONCIERGE</small>
                 <h4>전담 매니저가 함께합니다</h4>
-                <p>간병인 배정부터 건강상담, 치료지원 예약까지 필요한 순간마다 리본케어가 직접 연결해 드립니다.</p>
+                <p>간병인 배정부터 건강상담, 치료지원 예약까지 필요한 순간마다 LivOn Care가 직접 연결해 드립니다.</p>
                 <div style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap">
                   <button type="button" class="lp-btn-secondary" data-mp-goto="inquiry" style="padding:8px 14px;font-size:12px">1:1 문의하기 →</button>
                 </div>
@@ -712,7 +712,7 @@
                           <small style="color:#819288;font-size:11px">접수: ${formatDateTime(q.createdAt)}</small>
                           ${
                             q.adminReply
-                              ? `<div class="lp-inquiry-reply"><strong>리본케어 답변</strong><br>${esc(q.adminReply)}</div>`
+                              ? `<div class="lp-inquiry-reply"><strong>LivOn Care 답변</strong><br>${esc(q.adminReply)}</div>`
                               : ""
                           }
                         </div>`
@@ -777,7 +777,7 @@
     myPageOverlay.innerHTML = `
       <header class="lp-mp-topbar">
         <div class="lp-mp-brand">
-          <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1792052606/LivOn_1_rptk5n.png" alt="LivOn" />
+          <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1792052606/LivOn_1_rptk5n.png" alt="LivOn Care" />
           <span>${member.serviceType === "lifecare" ? "라이프케어 마이페이지" : "케어PLUS 마이페이지"}</span>
         </div>
         <nav class="lp-mp-nav-inline" aria-label="마이페이지 메뉴">
@@ -793,7 +793,7 @@
       </header>
 
       <section class="lp-mp-hero-band">
-        <img src="/2/images/care-hero.webp" alt="리본케어 멤버십 케어" class="lp-mp-hero-bg" />
+        <img src="/2/images/care-hero.webp" alt="LivOn Care 멤버십 케어" class="lp-mp-hero-bg" />
         <div class="lp-mp-hero-gradient"></div>
         <div class="lp-mp-hero-inner">
           <div class="lp-mp-hero-left">

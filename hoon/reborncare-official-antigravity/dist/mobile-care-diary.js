@@ -1,6 +1,6 @@
 /**
  * LivOn Mobile Care Diary (모바일 간병일지)
- * Reborn Care Diary Client Engine - 2P PDF 구성 및 내용 100% 일원화
+ * LivOn Care Diary Client Engine - 2P PDF 구성 및 내용 100% 일원화
  */
 
 const icons = {
@@ -1014,7 +1014,7 @@ function applyIdentity() {
   if ($('source')) {
     $('source').hidden = presentation;
   }
-  document.title = presentation ? '간병일지 · LivOn' : (pName ? `${pName} 님의 간병일지 · LivOn` : '리본케어 안심 케어 리포트 · LivOn');
+  document.title = presentation ? '간병일지 · LivOn Care' : (pName ? `${pName} 님의 간병일지 · LivOn` : 'LivOn Care 안심 케어 리포트 · LivOn Care');
   document.body.classList.toggle('presenting', presentation);
 }
 
@@ -1070,7 +1070,7 @@ function showSideMoreSheet() {
 
       <div class="pdf-export-box" style="margin-top: 14px; background: #fdf4ff; border: 1px solid #f0abfc; border-radius: 14px; padding: 12px;">
         <div style="font-size: 13px; font-weight: 700; color: #86198f; margin-bottom: 4px;">
-          📄 LivOn AI 간병일지 (전체 일지)
+          📄 LivOn Care AI 간병일지 (전체 일지)
         </div>
         <p style="font-size: 11px; color: var(--muted); margin: 0 0 8px;">
           간병일지(new) 공식 서식으로 전체 일지를 하나의 PDF로 내려받습니다.
@@ -1081,7 +1081,7 @@ function showSideMoreSheet() {
       </div>
 
       <div class="side-foot" style="margin-top: 24px; text-align: center;">
-        리본케어 · 케어포트<br>
+        LivOn Care · 케어포트<br>
         <span>회원 및 보호자 안심 모바일 케어 리포트</span>
       </div>
     </div>
@@ -1102,7 +1102,7 @@ async function sendRealSmsPrompt() {
   }
 
   const url = window.location.href;
-  const message = `[리본케어] ${pName} 님의 모바일 간병일지가 도착했습니다.\n매일의 간병 기록과 상태 변화를 확인해 보세요.\n\n▶ 모바일 리포트 바로보기:\n${url}`;
+  const message = `[LivOn Care] ${pName} 님의 모바일 간병일지가 도착했습니다.\n매일의 간병 기록과 상태 변화를 확인해 보세요.\n\n▶ 모바일 리포트 바로보기:\n${url}`;
 
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   if (isMobile) {
@@ -1143,7 +1143,7 @@ async function sendRealSmsPrompt() {
 function copyCurrentReportLink() {
   const url = window.location.href;
   const pName = gPatientInfo.name || '고객';
-  const smsText = `[리본케어] ${pName} 님의 모바일 간병일지가 도착했습니다.\n매일의 간병 기록과 상태 변화를 확인해 보세요.\n\n▶ 모바일 리포트 바로보기:\n${url}`;
+  const smsText = `[LivOn Care] ${pName} 님의 모바일 간병일지가 도착했습니다.\n매일의 간병 기록과 상태 변화를 확인해 보세요.\n\n▶ 모바일 리포트 바로보기:\n${url}`;
 
   navigator.clipboard.writeText(smsText).then(() => {
     alert('✅ [문자 발송 텍스트와 링크]가 클립보드에 복사되었습니다!\n보호자 문자 또는 카카오톡에 바로 붙여넣기 하실 수 있습니다.');
@@ -1166,7 +1166,7 @@ async function downloadCurrentCareReportPdf() {
   // 2. 공개 미리보기 모드 안내
   showSheet('AI 간병일지 PDF 안내', `
     <div class="sheet-body">
-      <p><b>실제 서비스 기능 안내</b><br>리본케어 실제 운영 환경에서는 보호자 및 기관 제출용 <b>LivOn AI 간병일지 전체 PDF</b>를 바로 내려받으실 수 있습니다.</p>
+      <p><b>실제 서비스 기능 안내</b><br>LivOn Care 실제 운영 환경에서는 보호자 및 기관 제출용 <b>LivOn Care AI 간병일지 전체 PDF</b>를 바로 내려받으실 수 있습니다.</p>
       <p>현재 화면은 고객 개인정보를 비식별 처리한 모바일 간병일지 체험 화면입니다.</p>
     </div>
   `);

@@ -1,4 +1,4 @@
-/* LivOn (RebornCare) Integrated Admin Console */
+/* LivOn Care Integrated Admin Console */
 (() => {
   const CONVEX_URL = (window.LIVON_CONVEX_URL || "").replace(/\/+$/, "");
   const TOKEN_KEY = "livon_admin_token";
@@ -58,7 +58,7 @@
   const VIEW_META = {
     overview: [
       "대시보드 요약",
-      "리본케어 실시간 상담 현황, 오늘 방문자 통계 및 사이트 운영 상태를 확인합니다.",
+      "LivOn Care 실시간 상담 현황, 오늘 방문자 통계 및 사이트 운영 상태를 확인합니다.",
     ],
     consultations: [
       "상담 관리",
@@ -833,7 +833,7 @@
         i.ip || "",
       ]);
       downloadCsv(
-        `리본케어_상담내역_${getKstDateStr(0)}.csv`,
+        `LivOn Care_상담내역_${getKstDateStr(0)}.csv`,
         [
           "접수번호",
           "접수일시",
@@ -1557,7 +1557,7 @@
 
     container.querySelector("#exportDailyCsvBtn")?.addEventListener("click", () => {
       downloadCsv(
-        `리본케어_일자별통계_${analyticsState.startDate}_${analyticsState.endDate}.csv`,
+        `LivOn Care_일자별통계_${analyticsState.startDate}_${analyticsState.endDate}.csv`,
         ["일자", "PV", "UV", "고유IP", "상담전환", "네이버", "구글", "카카오", "SNS_유튜브", "직접유입", "기타"],
         dailySeries.map((d) => [
           d.date,
@@ -1577,7 +1577,7 @@
 
     container.querySelector("#exportIpLogsCsvBtn")?.addEventListener("click", () => {
       downloadCsv(
-        `리본케어_방문상세로그_${analyticsState.startDate}_${analyticsState.endDate}.csv`,
+        `LivOn Care_방문상세로그_${analyticsState.startDate}_${analyticsState.endDate}.csv`,
         [
           "접속일시",
           "IP주소",
@@ -2900,8 +2900,8 @@
       ["services", "서비스 소개 (01~03)"],
       ["aiDiary", "AI 간병일지 섹션"],
       ["membership", "제휴 멤버십 혜택 안내"],
-      ["membershipProducts", "리본케어 멤버십 상품 카드"],
-      ["quality", "리본케어 4가지 품질 약속"],
+      ["membershipProducts", "LivOn Care 멤버십 상품 카드"],
+      ["quality", "LivOn Care 4가지 품질 약속"],
       ["partners", "기업·기관 제휴 배너"],
       ["stories", "돌봄 저널 (콘텐츠 카드)"],
       ["faq", "자주 묻는 질문 (FAQ)"],

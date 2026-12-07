@@ -165,7 +165,7 @@ const DEFAULT_CATALOG: Record<
     {
       name: "전문 간병인 지원",
       category: "간병 지원",
-      description: "리본케어 직영 전문 간병인 배정 및 돌봄 지원 (최장 3·6·9일)",
+      description: "LivOn Care 직영 전문 간병인 배정 및 돌봄 지원 (최장 3·6·9일)",
       defaultLimit: "상품별 최장 3~9일",
       order: 1,
     },
@@ -320,8 +320,8 @@ export const registerMember = mutation({
 
     const defaultProduct =
       args.serviceType === "careplus"
-        ? "리본케어 멤버십 케어PLUS (제휴)"
-        : "리본케어 멤버십 라이프케어 (제휴)";
+        ? "LivOn Care 멤버십 케어PLUS (제휴)"
+        : "LivOn Care 멤버십 라이프케어 (제휴)";
     const defaultScope =
       args.serviceType === "careplus"
         ? "전문 간병인 지원 + 건강관리 3종 (평상시·가족·주요질병)"
@@ -419,8 +419,8 @@ export const devQuickLoginMember = mutation({
         address: "서울시 강남구 테헤란로 123",
         productName:
           args.serviceType === "careplus"
-            ? "리본케어 멤버십 케어PLUS 6 (SPECIAL)"
-            : "리본케어 멤버십 라이프케어 160",
+            ? "LivOn Care 멤버십 케어PLUS 6 (SPECIAL)"
+            : "LivOn Care 멤버십 라이프케어 160",
         enrolledAt: today,
         serviceScope:
           args.serviceType === "careplus"
@@ -2075,7 +2075,7 @@ export const seedCareplusSampleApplications = internalMutation({
 
     if (existing.filter((a) => a.kind === "inquiry").length === 0) {
       const inquirySamples = [
-        { idx: 0, title: "간병인 배정 신청 가능 지역 문의", message: "경기도 성남시 분당구 소재 병원도 리본케어 직영 간병인 배정이 가능한가요?", status: "완료", reply: "네, 서울·경기·인천 전 지역 및 주요 광역시 모두 리본케어 직영 간병인 배정이 가능합니다." },
+        { idx: 0, title: "간병인 배정 신청 가능 지역 문의", message: "경기도 성남시 분당구 소재 병원도 LivOn Care 직영 간병인 배정이 가능한가요?", status: "완료", reply: "네, 서울·경기·인천 전 지역 및 주요 광역시 모두 LivOn Care 직영 간병인 배정이 가능합니다." },
         { idx: 1, title: "가족 건강관리 혜택 대상 범위 확인", message: "가입자 본인 외에 부모님도 건강검진 우대 예약을 이용할 수 있는지 궁금합니다.", status: "완료", reply: "케어PLUS 9 (PREMIUM) 상품은 본인 및 직계존비속(부모·배우자·자녀)까지 가족 건강관리 혜택을 이용하실 수 있습니다." },
         { idx: 2, title: "간병인 연장 이용 시 비용 안내", message: "기본 제공 일수(7일) 이후 추가로 간병을 연장하고 싶을 때 비용 기준을 알고 싶습니다.", status: "확인중", reply: "" },
         { idx: 3, title: "주요질병 치료지원 서류 제출 방법", message: "진단서 등 증빙 서류는 마이페이지에서 업로드하나요, 아니면 담당자 이메일로 보내야 하나요?", status: "접수", reply: "" },
@@ -2120,7 +2120,7 @@ export const fixCareplusCatalogText = internalMutation({
     for (const c of catalog) {
       if (c.name === "전문 간병인 지원") {
         await ctx.db.patch(c._id, {
-          description: "리본케어 직영 전문 간병인 배정 및 돌봄 지원 (최장 3·6·9일)",
+          description: "LivOn Care 직영 전문 간병인 배정 및 돌봄 지원 (최장 3·6·9일)",
           defaultLimit: "상품별 최장 3~9일",
           updatedAt: Date.now(),
         });

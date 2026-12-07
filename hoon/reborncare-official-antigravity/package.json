@@ -2,7 +2,7 @@
   "name": "reborncare-official-antigravity",
   "version": "2.0.0",
   "private": true,
-  "description": "리본케어 공식 홈페이지와 이미지형 모달 디자인 전달본",
+  "description": "LivOn Care 공식 홈페이지와 이미지형 모달 디자인 전달본",
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",
