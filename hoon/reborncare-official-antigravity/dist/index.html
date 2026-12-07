@@ -120,9 +120,9 @@
     .split-pane.is-smart .split-scrim {
       background: linear-gradient(
         180deg,
-        rgba(20, 22, 25, 0.10) 0%,
-        rgba(20, 22, 25, 0.38) 48%,
-        rgba(16, 18, 20, 0.86) 100%
+        rgba(18, 20, 23, 0.24) 0%,
+        rgba(18, 20, 23, 0.56) 46%,
+        rgba(14, 16, 18, 0.94) 100%
       );
     }
 
@@ -232,37 +232,37 @@
     }
     .split-sub a:hover { color: #FFFFFF; }
 
-    /* Dark Footer */
+    /* Dark Footer (Compact) */
     .gw-footer {
       background: #14251e;
       color: #d6ddd8;
-      padding: 32px clamp(20px, 4vw, 56px);
+      padding: 16px clamp(20px, 4vw, 56px);
       border-top: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 14px;
+      font-size: 12px;
     }
     .gw-footer-inner {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 18px;
+      gap: 12px;
     }
     .gw-footer-brand {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 12px;
     }
     .gw-footer-brand img {
-      height: 22px;
+      height: 17px;
       width: auto;
       filter: brightness(0) invert(1);
-      opacity: 0.92;
+      opacity: 0.9;
     }
-    .gw-footer-meta { color: #98a89e; line-height: 1.6; }
+    .gw-footer-meta { color: #98a89e; line-height: 1.4; }
     .gw-footer-links {
       display: flex;
       flex-wrap: wrap;
-      gap: 20px;
+      gap: 16px;
       color: #d6ddd8;
     }
     .gw-footer-links a:hover { color: #FFFFFF; text-decoration: underline; }
@@ -296,6 +296,9 @@
       .split-actions { margin-top: 14px; gap: 8px; }
       .split-cta { width: 100%; justify-content: space-between; height: 42px; padding: 0 16px; font-size: 13.5px; }
       .split-sub { margin-left: 0; font-size: 12px; gap: 12px; }
+      .gw-footer { padding: 14px 18px; font-size: 11px; }
+      .gw-footer-brand img { height: 15px; }
+      .gw-footer-links { gap: 12px; }
     }
   </style>
 </head>
