@@ -19,7 +19,7 @@ export const DEFAULT_HERO_SETTINGS = {
 };
 
 export const DEFAULT_TOP_BANNER = {
-  isActive: true,
+  isActive: false,
   badgeText: "NEW BENEFIT",
   message: "LivOn Care 프리미엄 멤버십 & AI 간병일지 실시간 케어 리포트 서비스를 만나보세요.",
   linkText: "자세히 보기",
@@ -201,3 +201,20 @@ export function parseUserAgent(uaRaw?: string): {
 
   return { deviceType, os, browser };
 }
+
+
+export const DEFAULT_SMARTCARE_SETTINGS = {
+  topBarEnabled: false,
+  topBarBadge: "한시 프로모션",
+  topBarText: "돌봄 장비 8종 11대 + 기본 LTE 통신료 포함 월 55,000원 특별 혜택 진행 중",
+  topBarCtaText: "혜택 확인하기 →",
+  topBarCtaAction: "#plans",
+  heroEyebrow: "부모님 댁에서 온 생활 알림",
+  heroTitle: "오늘도, <em>안부</em>가<br>도착했어요.",
+  heroCtaText: "우리 집 설치 상담",
+  stripText: "설치비·장비 8종 11대·기본 LTE 통신료 포함",
+  stripPrice: "월 55,000원",
+  stripNote: "부가세 포함 · 약정 없음",
+  consultPhone: "1600-7835",
+  footerEmail: "care@livonsmartcare.co.kr",
+};

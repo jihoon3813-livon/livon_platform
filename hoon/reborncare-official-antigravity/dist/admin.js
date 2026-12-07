@@ -84,6 +84,10 @@
       "푸터 관리",
       "홈페이지 하단 고객케어센터, 사업자 법적 정보, 푸터 메뉴, 약관 및 어드민 바로가기를 관리합니다.",
     ],
+    smartcare: [
+      "리본스마트케어 사이트 관리",
+      "리본스마트케어(/smartcare) 프로모션 배너, 히어로 문구, 구독 요금 띠 배너 및 상담 연락처를 통합 관리합니다.",
+    ],
     security: [
       "보안 · 비밀번호 설정",
       "관리자 콘솔 접속 비밀번호를 안전하게 변경합니다.",
@@ -351,6 +355,7 @@
       else if (view === "popups") await renderPopupsAndBanner(main);
       else if (view === "landings") await renderLandingsManager(main);
       else if (view === "footer") await renderFooterManager(main);
+      else if (view === "smartcare") await renderSmartCareManager(main);
       else if (view === "security") renderSecurityManager(main);
       else if (view === "partners" || view.startsWith("careplus:") || view.startsWith("lifecare:")) {
         const ctx = {
@@ -3528,6 +3533,121 @@
         });
         e.target.reset();
         showToast("관리자 비밀번호가 안전하게 변경되었습니다.", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+  }
+
+  async function renderSmartCareManager(container) {
+    const s = (await cq("site:getSmartCareSettings", {})) || {};
+    container.innerHTML = `
+      <div class="card" style="margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div>
+          <h3 style="margin:0 0 4px">리본스마트케어 통합 관리</h3>
+          <p style="margin:0;color:var(--muted);font-size:13px">설치 상담 접수는 <b>상담 관리</b>에, 방문 통계는 <b>통계 분석</b>에 자동으로 통합 집계됩니다.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a href="/smartcare" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">스마트케어 페이지 열기 ↗</a>
+        </div>
+      </div>
+
+      <form id="smartcareForm" class="card">
+        <h3 style="margin-top:0">상단 프로모션 배너</h3>
+        <label class="check-row" style="margin-bottom:14px;display:flex;align-items:center;gap:8px">
+          <input type="checkbox" name="topBarEnabled" ${s.topBarEnabled !== false ? "checked" : ""}>
+          <span>상단 프로모션 배너 노출</span>
+        </label>
+        <div class="form-grid" style="display:grid;grid-template-columns:1fr 2fr;gap:14px">
+          <label class="field">
+            <span>배지 문구</span>
+            <input type="text" name="topBarBadge" value="${escapeHtml(s.topBarBadge || "")}">
+          </label>
+          <label class="field">
+            <span>배너 안내 문구</span>
+            <input type="text" name="topBarText" value="${escapeHtml(s.topBarText || "")}">
+          </label>
+          <label class="field">
+            <span>버튼 문구</span>
+            <input type="text" name="topBarCtaText" value="${escapeHtml(s.topBarCtaText || "")}">
+          </label>
+          <label class="field">
+            <span>이동 대상 (#plans, modal:consult 등)</span>
+            <input type="text" name="topBarCtaAction" value="${escapeHtml(s.topBarCtaAction || "#plans")}">
+          </label>
+        </div>
+
+        <hr style="margin:22px 0;border:0;border-top:1px solid var(--line)">
+        <h3>히어로 섹션</h3>
+        <div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <label class="field">
+            <span>상단 작은 문구 (Eyebrow)</span>
+            <input type="text" name="heroEyebrow" value="${escapeHtml(s.heroEyebrow || "")}">
+          </label>
+          <label class="field">
+            <span>주 버튼 문구</span>
+            <input type="text" name="heroCtaText" value="${escapeHtml(s.heroCtaText || "")}">
+          </label>
+        </div>
+        <label class="field" style="margin-top:12px">
+          <span>히어로 메인 타이틀 (HTML 허용: &lt;em&gt;, &lt;br&gt;)</span>
+          <input type="text" name="heroTitle" value="${escapeHtml(s.heroTitle || "")}">
+        </label>
+
+        <hr style="margin:22px 0;border:0;border-top:1px solid var(--line)">
+        <h3>구독 요금 띠 배너 &amp; 상담 연락처</h3>
+        <div class="form-grid" style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px">
+          <label class="field">
+            <span>요금 띠 안내 문구</span>
+            <input type="text" name="stripText" value="${escapeHtml(s.stripText || "")}">
+          </label>
+          <label class="field">
+            <span>강조 요금</span>
+            <input type="text" name="stripPrice" value="${escapeHtml(s.stripPrice || "")}">
+          </label>
+          <label class="field">
+            <span>부가 안내</span>
+            <input type="text" name="stripNote" value="${escapeHtml(s.stripNote || "")}">
+          </label>
+        </div>
+        <div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px">
+          <label class="field">
+            <span>상담 대표전화</span>
+            <input type="text" name="consultPhone" value="${escapeHtml(s.consultPhone || "1600-7835")}">
+          </label>
+          <label class="field">
+            <span>문의 이메일</span>
+            <input type="email" name="footerEmail" value="${escapeHtml(s.footerEmail || "care@livonsmartcare.co.kr")}">
+          </label>
+        </div>
+
+        <div style="margin-top:20px;display:flex;justify-content:flex-end">
+          <button type="submit" class="btn btn-primary">스마트케어 설정 저장</button>
+        </div>
+      </form>
+    `;
+
+    container.querySelector("#smartcareForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const smartcare = {
+        topBarEnabled: e.target.querySelector('input[name="topBarEnabled"]').checked,
+        topBarBadge: String(fd.get("topBarBadge") || "").trim(),
+        topBarText: String(fd.get("topBarText") || "").trim(),
+        topBarCtaText: String(fd.get("topBarCtaText") || "").trim(),
+        topBarCtaAction: String(fd.get("topBarCtaAction") || "#plans").trim(),
+        heroEyebrow: String(fd.get("heroEyebrow") || "").trim(),
+        heroTitle: String(fd.get("heroTitle") || "").trim(),
+        heroCtaText: String(fd.get("heroCtaText") || "").trim(),
+        stripText: String(fd.get("stripText") || "").trim(),
+        stripPrice: String(fd.get("stripPrice") || "").trim(),
+        stripNote: String(fd.get("stripNote") || "").trim(),
+        consultPhone: String(fd.get("consultPhone") || "").trim(),
+        footerEmail: String(fd.get("footerEmail") || "").trim(),
+      };
+      try {
+        await cm("admin:saveSmartCareSettings", { token: adminToken, smartcare });
+        showToast("리본스마트케어 설정이 저장되었습니다.", "success");
       } catch (err) {
         showToast(err.message, "error");
       }

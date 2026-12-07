@@ -37,8 +37,12 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // Clean route rewrites for Admin Console, Membership Products & Cloned Landing Pages
-  if (pathname === '/admin' || pathname === '/admin/') {
+  // Clean route rewrites for Gateway, Admin Console, Membership Products & Cloned Landing Pages
+  if (pathname === '/membership' || pathname === '/membership/') {
+    pathname = '/membership.html';
+  } else if (pathname === '/smartcare' || pathname === '/smartcare/') {
+    pathname = '/smartcare.html';
+  } else if (pathname === '/admin' || pathname === '/admin/') {
     pathname = '/admin.html';
   } else if (pathname === '/partner' || pathname === '/partner/') {
     pathname = '/partner.html';
@@ -47,7 +51,7 @@ const server = http.createServer(async (req, res) => {
   } else if (/^\/(?:lp\/)?care-plus\/?$/i.test(pathname)) {
     pathname = '/membership-careplus.html';
   } else if (/^\/(?:l|lp)\/[^/]+\/?$/i.test(pathname)) {
-    pathname = '/index.html';
+    pathname = '/membership.html';
   }
 
   let target = path.resolve(root, '.' + pathname);

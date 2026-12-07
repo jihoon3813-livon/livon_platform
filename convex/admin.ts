@@ -6,6 +6,7 @@ import {
   DEFAULT_FOOTER_SETTINGS,
   DEFAULT_HERO_SETTINGS,
   DEFAULT_SECTION_VISIBILITY,
+  DEFAULT_SMARTCARE_SETTINGS,
   DEFAULT_TOP_BANNER,
   getKstDateParts,
   parseUserAgent,
@@ -248,6 +249,22 @@ export const saveFooterSettings = mutation({
       ...args.footer,
     };
     await upsertSetting(ctx, "footer", merged);
+    return { ok: true };
+  },
+});
+
+export const saveSmartCareSettings = mutation({
+  args: {
+    token: v.string(),
+    smartcare: v.any(),
+  },
+  handler: async (ctx, args) => {
+    await assertAdminToken(ctx, args.token);
+    const merged = {
+      ...DEFAULT_SMARTCARE_SETTINGS,
+      ...args.smartcare,
+    };
+    await upsertSetting(ctx, "smartcare", merged);
     return { ok: true };
   },
 });

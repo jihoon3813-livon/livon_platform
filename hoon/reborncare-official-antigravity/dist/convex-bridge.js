@@ -1083,7 +1083,9 @@
 
       // 1. Membership Products
       if (Array.isArray(content.membershipProducts)) {
-        const products = content.membershipProducts.map((p) => {
+        const products = content.membershipProducts
+          .filter((p) => p && p.code !== "03")
+          .map((p) => {
           if (
             p.code === "01" &&
             (p.href === "https://livon-members.vercel.app/" ||

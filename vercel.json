@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "hoon/reborncare-official-antigravity/dist",
   "rewrites": [
+    { "source": "/membership", "destination": "/membership.html" },
+    { "source": "/membership/", "destination": "/membership.html" },
+    { "source": "/smartcare", "destination": "/smartcare.html" },
+    { "source": "/smartcare/", "destination": "/smartcare.html" },
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/admin/", "destination": "/admin.html" },
     { "source": "/partner", "destination": "/partner.html" },
@@ -14,7 +18,7 @@
     { "source": "/care-plus/", "destination": "/membership-careplus.html" },
     { "source": "/lp/care-plus", "destination": "/membership-careplus.html" },
     { "source": "/lp/care-plus/", "destination": "/membership-careplus.html" },
-    { "source": "/l/:slug", "destination": "/index.html" },
-    { "source": "/lp/:slug", "destination": "/index.html" }
+    { "source": "/l/:slug", "destination": "/membership.html" },
+    { "source": "/lp/:slug", "destination": "/membership.html" }
   ]
 }

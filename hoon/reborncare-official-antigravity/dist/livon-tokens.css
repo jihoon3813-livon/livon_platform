@@ -1,0 +1,75 @@
+/* LivOn Care Design System v1.4 (Brand Canon v1.15) */
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+
+:root {
+  /* Brand */
+  --livon-primary: #E65B9A;
+  --livon-primary-active: #D0357B;
+  --livon-primary-disabled: #F8D3E3;
+  --livon-on-primary: #FFFFFF;
+
+  /* Brand dark surface (마케팅·발표) */
+  --livon-brand-surface: #004650;
+  --livon-on-brand: #FFFFFF;
+  --livon-on-brand-muted: #C2DDE3;
+  --livon-on-brand-accent: #90C9D4;
+
+  /* Ink & text (블루 틸 색상각 210.8° 계열) */
+  --livon-ink: #072429;
+  --livon-body: #3E5B60;
+  --livon-muted: #5C7074;
+  --livon-muted-soft: #91A2A5;
+
+  /* Surface */
+  --livon-canvas: #FFFFFF;
+  --livon-surface-soft: #F3F8F9;
+  --livon-surface-strong: #E7EEF0;
+  --livon-surface-card: #FFFFFF;
+  --livon-photo-placeholder: #E7EEF0;
+
+  /* Lines */
+  --livon-hairline: #D8E2E4;
+  --livon-hairline-soft: #EDF3F4;
+  --livon-border-strong: #808F92;
+
+  /* Data */
+  --livon-data-accent: #D0357B;
+  --livon-data-base: #B8D8DE;
+  --livon-data-base-stroke: #808F92;
+  --livon-data-secondary: #3E5B60;
+
+  /* Semantic */
+  --livon-alert: #BA2842;
+  --livon-alert-active: #AC1537;
+  --livon-alert-surface: #FFEDED;
+  --livon-info: #072429;
+  --livon-link: #072429;
+
+  /* Status (돌봄 기록 상태 4단계) */
+  --livon-status-good: #007B66;
+  --livon-status-good-surface: #E0FBF2;
+  --livon-status-watch: #AD5D00;
+  --livon-status-watch-surface: #FFF7F1;
+  --livon-status-urgent: #BA2842;
+  --livon-status-urgent-surface: #FFEDED;
+  --livon-status-unknown: #5C7074;
+  --livon-status-unknown-surface: #EEF5F6;
+
+  /* Utility */
+  --livon-focus-ring: #072429;
+  --livon-scrim: rgba(7, 20, 23, 0.5);
+
+  /* Typography */
+  --livon-font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+
+  /* Radius */
+  --livon-radius-xs: 4px;
+  --livon-radius-sm: 8px;
+  --livon-radius-md: 12px;
+  --livon-radius-lg: 16px;
+  --livon-radius-xl: 24px;
+  --livon-radius-full: 9999px;
+
+  /* Elevation */
+  --livon-float: rgba(7, 36, 41, 0.04) 0 0 0 1px, rgba(7, 36, 41, 0.06) 0 2px 6px 0, rgba(7, 36, 41, 0.10) 0 4px 12px 0;
+}

@@ -1,14 +1,14 @@
 :root {
-  --pink: #f47db8;
-  --rose: #b52d74;
-  --plum: #32233e;
-  --ink: #342f41;
-  --muted: #777080;
-  --line: #eee9ef;
-  --light: #faf8fb;
-  --teal: #267c73;
-  --amber: #a56a21;
-  --blue: #667bac;
+  --pink: #E65B9A;
+  --rose: #D0357B;
+  --plum: #004650;
+  --ink: #072429;
+  --muted: #5C7074;
+  --line: #D8E2E4;
+  --light: #F3F8F9;
+  --teal: #007B66;
+  --amber: #AD5D00;
+  --blue: #3E5B60;
   font-synthesis: none;
 }
 
@@ -24,9 +24,10 @@ html {
 body {
   margin: 0;
   color: var(--ink);
-  background: #f1edf3;
-  font: 16px/1.65 -apple-system, BlinkMacSystemFont, 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  background: #F3F8F9;
+  font: 16px/1.65 var(--livon-font, 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Noto Sans KR', 'Malgun Gothic', sans-serif);
   -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
 }
 
 button, a {
@@ -45,8 +46,8 @@ button:disabled {
 }
 
 button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
-  outline: 3px solid #ad3877;
-  outline-offset: 3px;
+  outline: 2px solid #072429;
+  outline-offset: 2px;
 }
 
 svg {

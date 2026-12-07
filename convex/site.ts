@@ -5,6 +5,7 @@ import {
   DEFAULT_FOOTER_SETTINGS,
   DEFAULT_HERO_SETTINGS,
   DEFAULT_SECTION_VISIBILITY,
+  DEFAULT_SMARTCARE_SETTINGS,
   DEFAULT_TOP_BANNER,
   getKstDateParts,
 } from "./defaults";
@@ -555,5 +556,62 @@ export const syncIntegratedMembershipProducts = internalMutation({
     else await ctx.db.insert("membershipProducts", target03);
 
     return { updated: true };
+  },
+});
+
+
+export const getSmartCareSettings = query({
+  args: {},
+  handler: async (ctx) => {
+    const doc = await ctx.db
+      .query("siteSettings")
+      .withIndex("by_key", (q) => q.eq("key", "smartcare"))
+      .first();
+    return {
+      ...DEFAULT_SMARTCARE_SETTINGS,
+      ...(doc?.data || {}),
+    };
+  },
+});
+
+
+export const disableTopBannerInDb = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const doc = await ctx.db
+      .query("siteSettings")
+      .withIndex("by_key", (q) => q.eq("key", "topBanner"))
+      .first();
+    if (doc) {
+      await ctx.db.patch(doc._id, {
+        data: { ...(doc.data || {}), isActive: false },
+        updatedAt: Date.now(),
+      });
+    }
+    const scDoc = await ctx.db
+      .query("siteSettings")
+      .withIndex("by_key", (q) => q.eq("key", "smartcare"))
+      .first();
+    if (scDoc) {
+      await ctx.db.patch(scDoc._id, {
+        data: { ...(scDoc.data || {}), topBarEnabled: false },
+        updatedAt: Date.now(),
+      });
+    }
+    return { ok: true, patchedTopBanner: !!doc, patchedSmartcare: !!scDoc };
+  },
+});
+
+
+export const removeSmartCareMembershipProduct = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const existing = await ctx.db.query("membershipProducts").collect();
+    const row03 = existing.find((p) => p.code === "03");
+    if (row03) {
+      await ctx.db.delete(row03._id);
+      return { deleted: true };
+    }
+    return { deleted: false };
   },
 });

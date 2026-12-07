@@ -1,0 +1,177 @@
+/* LivOn Care Diagonal Slanted Top Switcher with Hover Dropdown */
+.livon-top-switcher {
+  position: relative;
+  z-index: 60;
+  width: 100%;
+  height: 40px;
+  background: #072429;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: var(--livon-font, 'Pretendard Variable', Pretendard, sans-serif);
+  display: flex;
+  align-items: stretch;
+  overflow: visible;
+}
+
+.livon-switcher-inner {
+  width: min(1280px, 100%);
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 100%;
+}
+
+.livon-slant-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 33px;
+  padding: 0 22px;
+  margin-right: -6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: #C2DDE3;
+  background: rgba(255, 255, 255, 0.09);
+  text-decoration: none;
+  white-space: nowrap;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.livon-slant-tab:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+}
+.livon-slant-tab.is-home {
+  background: #004650;
+  color: #FFFFFF;
+}
+.livon-slant-tab.is-home:hover {
+  background: #005b68;
+}
+.livon-slant-tab.is-active {
+  background: #E65B9A;
+  color: #FFFFFF;
+  font-weight: 700;
+  z-index: 2;
+}
+.livon-slant-tab.is-active:hover {
+  background: #D0357B;
+}
+.livon-slant-tab.is-parent-active {
+  background: #004650;
+  color: #FFFFFF;
+  font-weight: 700;
+  z-index: 2;
+}
+.livon-tab-caret {
+  font-size: 10px;
+  opacity: 0.85;
+  margin-left: 2px;
+  transition: transform 0.18s ease;
+}
+
+/* Hover Dropdown under 리본케어 멤버십 */
+.livon-tab-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  height: 100%;
+  z-index: 30;
+}
+.livon-tab-dropdown:hover .livon-tab-caret,
+.livon-tab-dropdown:focus-within .livon-tab-caret {
+  transform: rotate(180deg);
+}
+
+.livon-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 210px;
+  padding: 6px;
+  background: #FFFFFF;
+  border: 1px solid #D8E2E4;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(7, 36, 41, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
+  z-index: 80;
+}
+.livon-tab-dropdown:hover .livon-dropdown-menu,
+.livon-tab-dropdown:focus-within .livon-dropdown-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.livon-dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #072429;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.livon-dropdown-item:hover {
+  background: #F3F8F9;
+  color: #D0357B;
+}
+.livon-dropdown-item.is-active {
+  background: #FDF2F7;
+  color: #D0357B;
+}
+.livon-dropdown-item small {
+  font-size: 11px;
+  font-weight: 500;
+  color: #5C7074;
+}
+
+.livon-switcher-meta {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  font-size: 11.5px;
+  color: #90C9D4;
+  white-space: nowrap;
+  padding-left: 16px;
+}
+
+/* Offset absolute header on /membership so it sits cleanly below the switcher */
+body.has-livon-switcher .header:not(.scrolled):not(.menu-open) {
+  top: calc(40px + var(--top-banner-h, 0px));
+}
+
+@media (max-width: 960px) {
+  .livon-switcher-meta { display: none; }
+}
+@media (max-width: 600px) {
+  .livon-switcher-inner { padding: 0 10px; }
+  .livon-slant-tab {
+    padding: 0 15px;
+    font-size: 11.5px;
+    height: 30px;
+  }
+  .livon-dropdown-menu {
+    min-width: 185px;
+  }
+}

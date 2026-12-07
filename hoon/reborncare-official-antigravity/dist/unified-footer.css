@@ -1,9 +1,10 @@
-/* Unified LivOn Care Integrated Footer for Membership Sites */
+/* Unified LivOn Care Integrated Footer for Membership Sites (Dark Theme) */
 footer.rc-unified-footer {
   background: #14251e !important;
   color: #e6eee8 !important;
   padding: 64px 0 38px !important;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: var(--livon-font, 'Pretendard Variable', Pretendard, sans-serif);
 }
 .rc-unified-footer .rc-footer-wrap {
   width: min(1200px, calc(100% - 48px));
@@ -93,7 +94,7 @@ footer.rc-unified-footer {
   gap: 10px;
   padding: 10px 18px;
   border-radius: 8px;
-  background: #cf5486;
+  background: var(--livon-primary, #E65B9A);
   color: #fff;
   font-size: 12px;
   font-weight: 600;
@@ -103,7 +104,7 @@ footer.rc-unified-footer {
   transition: background 0.2s, transform 0.2s;
 }
 .rc-unified-footer .footer-cs-cta:hover {
-  background: #b94474;
+  background: var(--livon-primary-active, #D0357B);
   transform: translateY(-1px);
 }
 

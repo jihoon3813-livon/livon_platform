@@ -40,3 +40,111 @@
 .modal-product-card.is-active:hover .modal-product-foot b{transform:translate(3px,-3px)}
 .modal-product-card.is-soon .modal-product-foot{border-top-color:#e9e4dd;color:#9c968f}
 @media(max-width:640px){.modal-product-list{gap:12px;margin:4px 0 8px}.modal-product-card{grid-template-columns:1fr;gap:12px;padding:14px}.modal-product-media{min-height:135px;height:135px}.modal-product-tags{margin-top:8px}.modal-product-foot{margin-top:10px;padding-top:10px}}
+
+
+/* ── LivOn Care Design System v1.4 Overrides (Modals & Drawers) ── */
+.drawer,
+.drawer[data-theme=sage],
+.drawer[data-theme=forest],
+.drawer[data-theme=sand] {
+  --panel-bg: var(--livon-canvas, #FFFFFF);
+  --panel-accent: var(--livon-primary, #E65B9A);
+  --panel-muted: var(--livon-muted, #5C7074);
+  --panel-title: var(--livon-ink, #072429);
+  background: var(--livon-canvas, #FFFFFF);
+  scrollbar-color: var(--livon-hairline, #D8E2E4) var(--livon-canvas, #FFFFFF);
+}
+.drawer::backdrop {
+  background: var(--livon-scrim, rgba(7, 20, 23, 0.5));
+  backdrop-filter: blur(4px);
+}
+.drawer-close {
+  background: var(--livon-surface-strong, #E7EEF0);
+  color: var(--livon-ink, #072429);
+  border-color: var(--livon-hairline, #D8E2E4);
+}
+.panel-topbar {
+  background: var(--livon-canvas, #FFFFFF);
+  border-bottom: 1px solid var(--livon-hairline, #D8E2E4);
+}
+.panel-cover,
+.drawer[data-theme=sage] .cover-mascot,
+.cover-minimal,
+.drawer[data-theme=sand] .cover-minimal,
+.cover-sculpture {
+  background: var(--livon-surface-soft, #F3F8F9);
+}
+.cover-hands,
+.cover-people {
+  background: var(--livon-brand-surface, #004650);
+}
+.cover-hands:after,
+.cover-people:after {
+  background: linear-gradient(90deg, rgba(0, 70, 80, 0.92), rgba(0, 70, 80, 0.62) 48%, rgba(0, 70, 80, 0.12) 100%);
+}
+.drawer .cover-hands .eyebrow,
+.drawer .cover-people .eyebrow { color: var(--livon-on-brand-accent, #90C9D4); }
+.drawer .cover-hands .panel-desc,
+.drawer .cover-people .panel-desc { color: var(--livon-on-brand-muted, #C2DDE3); }
+.drawer .panel-cover .eyebrow { color: var(--livon-muted, #5C7074); }
+.drawer .panel-cover .panel-desc { color: var(--livon-body, #3E5B60); }
+.drawer .panel-form {
+  background: var(--livon-surface-soft, #F3F8F9);
+  border: 1px solid var(--livon-hairline, #D8E2E4);
+  border-radius: var(--livon-radius-lg, 16px);
+  box-shadow: none;
+}
+.drawer .panel-form label { color: var(--livon-ink, #072429); }
+.drawer .panel-form input:not([type=checkbox]),
+.drawer .panel-form select,
+.drawer .panel-form textarea {
+  background: var(--livon-canvas, #FFFFFF);
+  border: 1px solid var(--livon-border-strong, #808F92);
+  border-radius: var(--livon-radius-sm, 8px);
+  color: var(--livon-ink, #072429);
+}
+.drawer .panel-form input:focus,
+.drawer .panel-form select:focus,
+.drawer .panel-form textarea:focus {
+  border: 2px solid var(--livon-focus-ring, #072429);
+  box-shadow: none;
+}
+.drawer .panel-form .button,
+.panel-cta.primary {
+  background: var(--livon-primary, #E65B9A);
+  color: var(--livon-on-primary, #FFFFFF);
+  border-radius: var(--livon-radius-sm, 8px);
+  box-shadow: none;
+}
+.drawer .panel-form .button:hover,
+.panel-cta.primary:hover {
+  background: var(--livon-primary-active, #D0357B);
+}
+.panel-cta.secondary {
+  background: var(--livon-canvas, #FFFFFF);
+  color: var(--livon-ink, #072429);
+  border: 1px solid var(--livon-ink, #072429);
+  border-radius: var(--livon-radius-sm, 8px);
+}
+.panel-actionbar {
+  background: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid var(--livon-hairline, #D8E2E4);
+}
+.modal-product-card {
+  border-radius: var(--livon-radius-lg, 16px);
+  border: 1px solid var(--livon-hairline, #D8E2E4);
+  background: var(--livon-canvas, #FFFFFF);
+  box-shadow: none;
+}
+.modal-product-card.is-active {
+  background: var(--livon-canvas, #FFFFFF);
+  border-color: var(--livon-hairline, #D8E2E4);
+  box-shadow: none;
+}
+.modal-product-card.is-active:hover {
+  border-color: var(--livon-ink, #072429);
+  box-shadow: var(--livon-float);
+}
+.modal-product-badge.is-live { background: var(--livon-ink, #072429); color: var(--livon-on-brand, #FFFFFF); }
+.modal-product-tags span { background: var(--livon-surface-soft, #F3F8F9); border-color: var(--livon-hairline, #D8E2E4); color: var(--livon-ink, #072429); }
+.modal-product-card.is-active .modal-product-foot { border-top-color: var(--livon-hairline, #D8E2E4); color: var(--livon-ink, #072429); }

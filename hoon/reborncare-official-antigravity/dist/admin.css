@@ -1,28 +1,26 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
-
 :root {
-  --bg: #f4f5f2;
-  --surface: #ffffff;
-  --sidebar: #1a2420;
-  --sidebar-hover: #24322c;
-  --ink: #1e2623;
-  --muted: #68736d;
-  --line: #e2e6e0;
-  --rose: #9f5364;
-  --rose-hover: #8a4454;
-  --rose-soft: #fbf2f4;
-  --green: #2c5e48;
-  --green-soft: #eaf4ef;
-  --amber: #b06d19;
-  --amber-soft: #fdf5e8;
-  --blue: #275885;
-  --blue-soft: #ebf3fa;
-  --purple: #63448a;
-  --purple-soft: #f3eef9;
-  --danger: #c03a47;
-  --danger-soft: #fdeeee;
-  --radius: 12px;
-  --font: 'DM Sans', 'Noto Sans KR', -apple-system, sans-serif;
+  --bg: #F3F8F9;
+  --surface: #FFFFFF;
+  --sidebar: #004650;
+  --sidebar-hover: #072429;
+  --ink: #072429;
+  --muted: #5C7074;
+  --line: #D8E2E4;
+  --rose: #E65B9A;
+  --rose-hover: #D0357B;
+  --rose-soft: #FDF2F7;
+  --green: #007B66;
+  --green-soft: #E0FBF2;
+  --amber: #AD5D00;
+  --amber-soft: #FFF7F1;
+  --blue: #004650;
+  --blue-soft: #F3F8F9;
+  --purple: #3E5B60;
+  --purple-soft: #E7EEF0;
+  --danger: #BA2842;
+  --danger-soft: #FFEDED;
+  --radius: 16px;
+  --font: var(--livon-font, 'Pretendard Variable', Pretendard, -apple-system, sans-serif);
 }
 
 * { box-sizing: border-box; }

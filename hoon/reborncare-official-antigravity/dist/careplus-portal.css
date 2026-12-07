@@ -767,3 +767,26 @@
   .lp-panel { padding: 20px 18px; }
   .lp-dl-row { grid-template-columns: 105px 1fr; font-size: 13px; }
 }
+
+
+/* ── LivOn Care Design System v1.4 Overrides (CarePlus Portal) ── */
+.header-cta-group .button-outline-green {
+  border: 1px solid var(--livon-ink, #072429);
+  background: var(--livon-canvas, #FFFFFF);
+  color: var(--livon-ink, #072429);
+  border-radius: var(--livon-radius-sm, 8px);
+}
+.header-cta-group .button-outline-green:hover {
+  background: var(--livon-surface-soft, #F3F8F9);
+}
+.header-cta-group .button-solid-green {
+  border: 1px solid var(--livon-primary, #E65B9A);
+  background: var(--livon-primary, #E65B9A);
+  color: var(--livon-on-primary, #FFFFFF);
+  border-radius: var(--livon-radius-sm, 8px);
+}
+.header-cta-group .button-solid-green:hover {
+  background: var(--livon-primary-active, #D0357B);
+  border-color: var(--livon-primary-active, #D0357B);
+}
+.nav-member-divider { background: var(--livon-hairline, #D8E2E4); }
