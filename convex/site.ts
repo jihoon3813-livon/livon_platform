@@ -258,7 +258,7 @@ export const seedSiteContent = mutation({
           title: "LivOn Care 스마트케어",
           description:
             "부모님 댁 생활 알림부터 말벗 통화·119 연결까지, 시니어 안심 돌봄 서비스입니다.",
-          image: "https://res.cloudinary.com/lyjyvy54/image/upload/v1796551908/LivOn_%EC%8A%A4%EB%A7%88%ED%8A%B8_%ED%99%88_%EC%BC%80%EC%96%B4_tsotlhe_jbcbi3.png",
+          image: "https://res.cloudinary.com/lyjyvy54/image/upload/v1796616732/%EB%A6%AC%EB%B3%B8_%EC%8A%A4%EB%A7%88%ED%8A%B8_%EC%BC%80%EC%96%B4_%EA%B8%B0%EA%B8%B0%EC%99%80_%EC%84%BC%EC%84%9C_qiu9kp.png",
           imageAlt: "LivOn Care 스마트케어",
           badgeText: "이용 가능",
           isLive: true,
@@ -531,7 +531,7 @@ export const syncIntegratedMembershipProducts = internalMutation({
       title: "LivOn Care 스마트케어",
       description:
         "부모님 댁 생활 알림부터 말벗 통화·119 연결까지, 시니어 안심 돌봄 서비스입니다.",
-      image: "https://res.cloudinary.com/lyjyvy54/image/upload/v1796551908/LivOn_%EC%8A%A4%EB%A7%88%ED%8A%B8_%ED%99%88_%EC%BC%80%EC%96%B4_tsotlhe_jbcbi3.png",
+      image: "https://res.cloudinary.com/lyjyvy54/image/upload/v1796616732/%EB%A6%AC%EB%B3%B8_%EC%8A%A4%EB%A7%88%ED%8A%B8_%EC%BC%80%EC%96%B4_%EA%B8%B0%EA%B8%B0%EC%99%80_%EC%84%BC%EC%84%9C_qiu9kp.png",
       imageAlt: "LivOn Care 스마트케어",
       badgeText: "이용 가능",
       isLive: true,
