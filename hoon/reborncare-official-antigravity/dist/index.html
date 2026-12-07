@@ -288,16 +288,18 @@
       .split-top-index { top: 16px; left: 24px; right: 24px; }
     }
     @media (max-width: 600px) {
-      .split-pane { min-height: 50dvh; padding: 54px 18px 22px; }
-      .split-top-index { top: 14px; left: 18px; right: 18px; font-size: 11px; }
+      .split-pane { min-height: 50dvh; padding: 54px 20px 26px; }
+      .split-top-index { top: 14px; left: 20px; right: 20px; font-size: 11px; }
       .split-top-pill { padding: 4px 10px; font-size: 11px; }
-      .split-kicker { font-size: 10px; margin-bottom: 6px; letter-spacing: 0.08em; }
-      .split-content h2 { font-size: 26px; margin-bottom: 8px; }
-      .split-content p { font-size: 12.5px; line-height: 1.5; }
-      .split-keywords { font-size: 11px; margin-top: 8px; }
-      .split-actions { margin-top: 14px; gap: 8px; }
-      .split-cta { width: 100%; justify-content: space-between; height: 42px; padding: 0 16px; font-size: 13.5px; }
-      .split-sub { margin-left: 0; font-size: 12px; gap: 12px; }
+      .split-content { position: relative; padding-right: 58px; width: 100%; }
+      .split-kicker { font-size: 10px; margin-bottom: 5px; letter-spacing: 0.08em; }
+      .split-content h2 { font-size: 26px; margin-bottom: 6px; }
+      .split-content p { display: none; }
+      .split-keywords { font-size: 12px; margin-top: 4px; color: rgba(255, 255, 255, 0.72); font-weight: 500; text-shadow: none; }
+      .split-actions { position: absolute; right: 0; bottom: 0; margin-top: 0; }
+      .split-cta { width: 44px; height: 44px; padding: 0; border-radius: 9999px; justify-content: center; font-size: 20px; }
+      .split-cta span:first-child { display: none; }
+      .split-sub { display: none; }
       .gw-footer { padding: 14px 18px; font-size: 11px; }
       .gw-footer-brand img { height: 15px; }
       .gw-footer-links { gap: 12px; }
