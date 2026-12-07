@@ -569,3 +569,19 @@ em { color: var(--livon-primary-active, #D0357B); }
   .gateway-body p { font-size: 15px; }
   .gateway-btn { height: 50px; font-size: 16px; }
 }
+
+
+/* ── Bold Titles & Product Names (/membership) ── */
+h1, h2, h3,
+.products-header h2,
+.product-card-body h4,
+.service-row h3,
+.quality-grid h3,
+.story-content h3,
+.partnership h2,
+.membership-copy h2,
+.ai-copy h2,
+.diary-title h3,
+.faq-section h2 {
+  font-weight: 700;
+}

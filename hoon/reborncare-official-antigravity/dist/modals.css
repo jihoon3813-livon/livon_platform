@@ -148,3 +148,12 @@
 .modal-product-badge.is-live { background: var(--livon-ink, #072429); color: var(--livon-on-brand, #FFFFFF); }
 .modal-product-tags span { background: var(--livon-surface-soft, #F3F8F9); border-color: var(--livon-hairline, #D8E2E4); color: var(--livon-ink, #072429); }
 .modal-product-card.is-active .modal-product-foot { border-top-color: var(--livon-hairline, #D8E2E4); color: var(--livon-ink, #072429); }
+
+
+/* ── Bold Modal Titles & Product Names ── */
+.drawer .panel-cover h2,
+.modal-product-info h3,
+.editorial-heading h3,
+.drawer .panel-box h3 {
+  font-weight: 700;
+}
