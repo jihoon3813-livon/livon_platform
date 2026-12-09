@@ -635,7 +635,7 @@
       </div>
       <div class="card">
         <div class="toolbar">
-          <input type="search" id="crSearchInput" class="input" placeholder="등록번호, 접수자, 간병대상자, 연락처, 병원명 검색..." value="${esc(careRegFilter.search)}" style="max-width:340px">
+          <input type="search" id="crSearchInput" class="input" placeholder="등록번호, 접수자, 간병대상자, 연락처, 병원명 검색..." value="${escapeHtml(careRegFilter.search)}" style="max-width:340px">
           <button type="button" class="btn btn-secondary btn-sm" id="crRefreshBtn">↻ 새로고침</button>
         </div>
         <div class="table-wrap">
@@ -661,28 +661,28 @@
                         return `
                       <tr>
                         <td>
-                          <strong>${esc(r.registrationCode)}</strong>
-                          <div style="font-size:11px;color:var(--muted)">${fmtDateTime(r.createdAt)}</div>
+                          <strong>${escapeHtml(r.registrationCode)}</strong>
+                          <div style="font-size:11px;color:var(--muted)">${formatDateTime(r.createdAt)}</div>
                         </td>
                         <td>
-                          <strong>${esc(r.receiverName)}</strong> (${esc(r.receiverGender)})
-                          <div style="font-size:12px;color:var(--muted)">${esc(r.receiverPhone)}</div>
+                          <strong>${escapeHtml(r.receiverName)}</strong> (${escapeHtml(r.receiverGender)})
+                          <div style="font-size:12px;color:var(--muted)">${escapeHtml(r.receiverPhone)}</div>
                         </td>
                         <td>
-                          <strong>${esc(r.patientName)}</strong>
-                          <div style="font-size:12px;color:var(--muted)">${esc(r.patientPhone)} · ${esc(r.relation)}</div>
+                          <strong>${escapeHtml(r.patientName)}</strong>
+                          <div style="font-size:12px;color:var(--muted)">${escapeHtml(r.patientPhone)} · ${escapeHtml(r.relation)}</div>
                         </td>
                         <td>
-                          <span>${esc(r.accidentType)} · ${esc(r.applyType)}</span>
-                          <div style="font-size:12px;color:var(--muted)">시작 ${esc(r.startDate)} · ${esc(r.expectedDays)}일 · 거동 ${esc(r.mobility)}</div>
+                          <span>${escapeHtml(r.accidentType)} · ${escapeHtml(r.applyType)}</span>
+                          <div style="font-size:12px;color:var(--muted)">시작 ${escapeHtml(r.startDate)} · ${escapeHtml(r.expectedDays)}일 · 거동 ${escapeHtml(r.mobility)}</div>
                         </td>
                         <td>
-                          <div>${esc(loc || "-")}</div>
-                          <div style="font-size:12px;color:var(--muted)">${esc(r.detailAddress)}</div>
+                          <div>${escapeHtml(loc || "-")}</div>
+                          <div style="font-size:12px;color:var(--muted)">${escapeHtml(r.detailAddress)}</div>
                         </td>
                         <td><span class="badge ${st.cls}">${st.label}</span></td>
                         <td>
-                          <button type="button" class="btn btn-secondary btn-sm" data-cr-detail="${esc(r._id)}">상세</button>
+                          <button type="button" class="btn btn-secondary btn-sm" data-cr-detail="${escapeHtml(r._id)}">상세</button>
                         </td>
                       </tr>`;
                       })
@@ -721,12 +721,12 @@
     const bodyHtml = `
       <div style="display:grid;gap:14px">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;background:#f7f9f8;border-radius:10px;font-size:13px">
-          <div><small style="color:var(--muted);display:block">접수자</small><b>${esc(item.receiverName)} (${esc(item.receiverGender)})</b> · ${esc(item.receiverPhone)}</div>
-          <div><small style="color:var(--muted);display:block">간병대상자 (관계: ${esc(item.relation)})</small><b>${esc(item.patientName)}</b> · ${esc(item.patientPhone)}</div>
-          <div><small style="color:var(--muted);display:block">유형 · 거동</small>${esc(item.accidentType)} / ${esc(item.applyType)} / 거동 가능: ${esc(item.mobility)}</div>
-          <div><small style="color:var(--muted);display:block">희망일 · 기간 · 사고일</small>${esc(item.startDate)} (${esc(item.expectedDays)}일)${item.accidentDate ? ` · 사고일 ${esc(item.accidentDate)}` : ""}</div>
-          <div style="grid-column:1/-1"><small style="color:var(--muted);display:block">장소 · 주소</small>${esc([item.hospitalName, item.hospitalRoom, item.baseAddress, item.detailAddress].filter(Boolean).join(" "))}</div>
-          <div style="grid-column:1/-1"><small style="color:var(--muted);display:block">사고(발병) 경위</small>${esc(item.accidentDetail)}</div>
+          <div><small style="color:var(--muted);display:block">접수자</small><b>${escapeHtml(item.receiverName)} (${escapeHtml(item.receiverGender)})</b> · ${escapeHtml(item.receiverPhone)}</div>
+          <div><small style="color:var(--muted);display:block">간병대상자 (관계: ${escapeHtml(item.relation)})</small><b>${escapeHtml(item.patientName)}</b> · ${escapeHtml(item.patientPhone)}</div>
+          <div><small style="color:var(--muted);display:block">유형 · 거동</small>${escapeHtml(item.accidentType)} / ${escapeHtml(item.applyType)} / 거동 가능: ${escapeHtml(item.mobility)}</div>
+          <div><small style="color:var(--muted);display:block">희망일 · 기간 · 사고일</small>${escapeHtml(item.startDate)} (${escapeHtml(item.expectedDays)}일)${item.accidentDate ? ` · 사고일 ${escapeHtml(item.accidentDate)}` : ""}</div>
+          <div style="grid-column:1/-1"><small style="color:var(--muted);display:block">장소 · 주소</small>${escapeHtml([item.hospitalName, item.hospitalRoom, item.baseAddress, item.detailAddress].filter(Boolean).join(" "))}</div>
+          <div style="grid-column:1/-1"><small style="color:var(--muted);display:block">사고(발병) 경위</small>${escapeHtml(item.accidentDetail)}</div>
         </div>
         <label style="display:grid;gap:6px;font-size:13px;font-weight:600">진행 상태
           <select id="crModalStatus" class="input">
@@ -736,7 +736,7 @@
           </select>
         </label>
         <label style="display:grid;gap:6px;font-size:13px;font-weight:600">관리자 메모
-          <textarea id="crModalMemo" class="input" rows="3" placeholder="배정 간병인, 진행 메모 등을 입력하세요">${esc(item.adminMemo || "")}</textarea>
+          <textarea id="crModalMemo" class="input" rows="3" placeholder="배정 간병인, 진행 메모 등을 입력하세요">${escapeHtml(item.adminMemo || "")}</textarea>
         </label>
         <div style="display:flex;justify-content:space-between;gap:10px;margin-top:6px">
           <button type="button" class="btn btn-secondary" id="crModalDeleteBtn" style="color:#c92a2a">삭제</button>
@@ -747,7 +747,7 @@
         </div>
       </div>
     `;
-    openModal(`간병 등록 상세 (${esc(item.registrationCode)})`, bodyHtml);
+    openModal(`간병 등록 상세 (${escapeHtml(item.registrationCode)})`, bodyHtml);
     document.getElementById("crModalCancelBtn")?.addEventListener("click", closeModal);
     document.getElementById("crModalSaveBtn")?.addEventListener("click", async () => {
       const status = document.getElementById("crModalStatus")?.value;
