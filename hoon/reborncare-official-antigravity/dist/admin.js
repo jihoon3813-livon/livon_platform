@@ -64,6 +64,10 @@
       "상담 관리",
       "간병 신청·멤버십 문의·간병인 지원·제휴 문의를 상태값별로 구분하여 체계적으로 관리합니다.",
     ],
+    careRegistrations: [
+      "간병등록관리",
+      "하단 <간병 등록>으로 접수된 간병 등록 신청서를 별도로 조회하고 배정·상태를 관리합니다.",
+    ],
     analytics: [
       "통계 분석 (유입경로 · IP)",
       "일자별 트래픽 추이, 검색·SNS 유입경로, UTM 성과 및 방문자 IP 상세 기록을 분석합니다.",
@@ -350,6 +354,7 @@
     try {
       if (view === "overview") await renderOverview(main);
       else if (view === "consultations") await renderConsultations(main);
+      else if (view === "careRegistrations") await renderCareRegistrations(main);
       else if (view === "analytics") await renderAnalytics(main);
       else if (view === "hero") await renderHeroManager(main);
       else if (view === "popups") await renderPopupsAndBanner(main);
@@ -571,6 +576,194 @@
     consultationsCache = data;
     updatePendingNavBadge(data.statusCounts?.pending || 0);
     paintConsultationView(container);
+  }
+
+  let careRegCache = { items: [], statusCounts: {} };
+  let careRegFilter = { status: "all", search: "" };
+  const CARE_REG_STATUS = {
+    pending: { label: "신규 등록", cls: "badge-pending" },
+    consulting: { label: "확인 중", cls: "badge-consulting" },
+    assigned: { label: "배정 완료", cls: "badge-matched" },
+    completed: { label: "처리 완료", cls: "badge-completed" },
+    cancelled: { label: "취소", cls: "badge-cancelled" },
+  };
+
+  async function renderCareRegistrations(container) {
+    const data = await cq("admin:listCareRegistrations", { token: adminToken });
+    careRegCache = data || { items: [], statusCounts: {} };
+    const badge = document.getElementById("navCareRegBadge");
+    if (badge) {
+      const n = careRegCache.statusCounts?.pending || 0;
+      badge.textContent = String(n);
+      badge.hidden = n <= 0;
+    }
+    paintCareRegView(container);
+  }
+
+  function paintCareRegView(container) {
+    const items = careRegCache.items || [];
+    const sc = careRegCache.statusCounts || {};
+    const filtered = items.filter((r) => {
+      if (careRegFilter.status !== "all" && r.status !== careRegFilter.status) return false;
+      if (careRegFilter.search) {
+        const q = careRegFilter.search.toLowerCase();
+        const hay = `${r.registrationCode} ${r.receiverName} ${r.receiverPhone} ${r.patientName} ${r.patientPhone} ${r.hospitalName || ""} ${r.detailAddress} ${r.accidentDetail}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const tabs = [
+      ["all", "전체", items.length],
+      ["pending", "신규 등록", sc.pending || 0],
+      ["consulting", "확인 중", sc.consulting || 0],
+      ["assigned", "배정 완료", sc.assigned || 0],
+      ["completed", "처리 완료", sc.completed || 0],
+      ["cancelled", "취소", sc.cancelled || 0],
+    ];
+
+    container.innerHTML = `
+      <div class="status-pills">
+        ${tabs
+          .map(
+            ([k, lbl, cnt]) => `
+          <button type="button" class="status-pill ${careRegFilter.status === k ? "is-active" : ""}" data-cr-status="${k}">
+            <span>${lbl}</span><b>${cnt}</b>
+          </button>`
+          )
+          .join("")}
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <input type="search" id="crSearchInput" class="input" placeholder="등록번호, 접수자, 간병대상자, 연락처, 병원명 검색..." value="${esc(careRegFilter.search)}" style="max-width:340px">
+          <button type="button" class="btn btn-secondary btn-sm" id="crRefreshBtn">↻ 새로고침</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>등록번호 / 일시</th>
+                <th>접수자</th>
+                <th>간병대상자 (관계)</th>
+                <th>신청 내역</th>
+                <th>장소 · 주소</th>
+                <th>상태</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                filtered.length
+                  ? filtered
+                      .map((r) => {
+                        const st = CARE_REG_STATUS[r.status] || CARE_REG_STATUS.pending;
+                        const loc = [r.hospitalName, r.hospitalRoom].filter(Boolean).join(" ") || r.baseAddress || "";
+                        return `
+                      <tr>
+                        <td>
+                          <strong>${esc(r.registrationCode)}</strong>
+                          <div style="font-size:11px;color:var(--muted)">${fmtDateTime(r.createdAt)}</div>
+                        </td>
+                        <td>
+                          <strong>${esc(r.receiverName)}</strong> (${esc(r.receiverGender)})
+                          <div style="font-size:12px;color:var(--muted)">${esc(r.receiverPhone)}</div>
+                        </td>
+                        <td>
+                          <strong>${esc(r.patientName)}</strong>
+                          <div style="font-size:12px;color:var(--muted)">${esc(r.patientPhone)} · ${esc(r.relation)}</div>
+                        </td>
+                        <td>
+                          <span>${esc(r.accidentType)} · ${esc(r.applyType)}</span>
+                          <div style="font-size:12px;color:var(--muted)">시작 ${esc(r.startDate)} · ${esc(r.expectedDays)}일 · 거동 ${esc(r.mobility)}</div>
+                        </td>
+                        <td>
+                          <div>${esc(loc || "-")}</div>
+                          <div style="font-size:12px;color:var(--muted)">${esc(r.detailAddress)}</div>
+                        </td>
+                        <td><span class="badge ${st.cls}">${st.label}</span></td>
+                        <td>
+                          <button type="button" class="btn btn-secondary btn-sm" data-cr-detail="${esc(r._id)}">상세</button>
+                        </td>
+                      </tr>`;
+                      })
+                      .join("")
+                  : `<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--muted)">접수된 간병 등록 내역이 없습니다.</td></tr>`
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-cr-status]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        careRegFilter.status = btn.dataset.crStatus;
+        paintCareRegView(container);
+      });
+    });
+    const searchEl = container.querySelector("#crSearchInput");
+    if (searchEl) {
+      searchEl.addEventListener("input", () => {
+        careRegFilter.search = searchEl.value.trim();
+        paintCareRegView(container);
+      });
+    }
+    container.querySelector("#crRefreshBtn")?.addEventListener("click", () => renderCareRegistrations(container));
+    container.querySelectorAll("[data-cr-detail]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = items.find((x) => x._id === btn.dataset.crDetail);
+        if (item) openCareRegDetailModal(item, container);
+      });
+    });
+  }
+
+  function openCareRegDetailModal(item, container) {
+    const bodyHtml = `
+      <div style="display:grid;gap:14px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;background:#f7f9f8;border-radius:10px;font-size:13px">
+          <div><small style="color:var(--muted);display:block">접수자</small><b>${esc(item.receiverName)} (${esc(item.receiverGender)})</b> · ${esc(item.receiverPhone)}</div>
+          <div><small style="color:var(--muted);display:block">간병대상자 (관계: ${esc(item.relation)})</small><b>${esc(item.patientName)}</b> · ${esc(item.patientPhone)}</div>
+          <div><small style="color:var(--muted);display:block">유형 · 거동</small>${esc(item.accidentType)} / ${esc(item.applyType)} / 거동 가능: ${esc(item.mobility)}</div>
+          <div><small style="color:var(--muted);display:block">희망일 · 기간 · 사고일</small>${esc(item.startDate)} (${esc(item.expectedDays)}일)${item.accidentDate ? ` · 사고일 ${esc(item.accidentDate)}` : ""}</div>
+          <div style="grid-column:1/-1"><small style="color:var(--muted);display:block">장소 · 주소</small>${esc([item.hospitalName, item.hospitalRoom, item.baseAddress, item.detailAddress].filter(Boolean).join(" "))}</div>
+          <div style="grid-column:1/-1"><small style="color:var(--muted);display:block">사고(발병) 경위</small>${esc(item.accidentDetail)}</div>
+        </div>
+        <label style="display:grid;gap:6px;font-size:13px;font-weight:600">진행 상태
+          <select id="crModalStatus" class="input">
+            ${Object.entries(CARE_REG_STATUS)
+              .map(([k, v]) => `<option value="${k}" ${item.status === k ? "selected" : ""}>${v.label}</option>`)
+              .join("")}
+          </select>
+        </label>
+        <label style="display:grid;gap:6px;font-size:13px;font-weight:600">관리자 메모
+          <textarea id="crModalMemo" class="input" rows="3" placeholder="배정 간병인, 진행 메모 등을 입력하세요">${esc(item.adminMemo || "")}</textarea>
+        </label>
+        <div style="display:flex;justify-content:space-between;gap:10px;margin-top:6px">
+          <button type="button" class="btn btn-secondary" id="crModalDeleteBtn" style="color:#c92a2a">삭제</button>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn btn-secondary" id="crModalCancelBtn">닫기</button>
+            <button type="button" class="btn btn-primary" id="crModalSaveBtn">저장</button>
+          </div>
+        </div>
+      </div>
+    `;
+    openModal(`간병 등록 상세 (${esc(item.registrationCode)})`, bodyHtml);
+    document.getElementById("crModalCancelBtn")?.addEventListener("click", closeModal);
+    document.getElementById("crModalSaveBtn")?.addEventListener("click", async () => {
+      const status = document.getElementById("crModalStatus")?.value;
+      const adminMemo = document.getElementById("crModalMemo")?.value || "";
+      await cm("admin:updateCareRegistration", { token: adminToken, id: item._id, status, adminMemo });
+      closeModal();
+      showToast("간병 등록 상태가 저장되었습니다.");
+      await renderCareRegistrations(container);
+    });
+    document.getElementById("crModalDeleteBtn")?.addEventListener("click", async () => {
+      if (!confirm("해당 간병 등록 내역을 삭제하시겠습니까?")) return;
+      await cm("admin:deleteCareRegistration", { token: adminToken, id: item._id });
+      closeModal();
+      showToast("간병 등록 내역이 삭제되었습니다.");
+      await renderCareRegistrations(container);
+    });
   }
 
   function getFilteredConsultations() {

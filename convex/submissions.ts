@@ -129,6 +129,56 @@ export const submitCareRequest = mutation({
   },
 });
 
+export const submitCareRegistration = mutation({
+  args: {
+    receiverName: v.string(),
+    receiverGender: v.string(),
+    receiverPhone: v.string(),
+    patientName: v.string(),
+    patientPhone: v.string(),
+    relation: v.string(),
+    accidentType: v.string(),
+    applyType: v.string(),
+    hospitalName: v.optional(v.string()),
+    hospitalRoom: v.optional(v.string()),
+    baseAddress: v.optional(v.string()),
+    detailAddress: v.string(),
+    startDate: v.string(),
+    expectedDays: v.string(),
+    accidentDetail: v.string(),
+    mobility: v.string(),
+    accidentDate: v.optional(v.string()),
+    privacyAgreed: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const registrationCode = makeRequestCode("CR");
+    const id = await ctx.db.insert("careRegistrations", {
+      receiverName: args.receiverName.trim(),
+      receiverGender: args.receiverGender.trim(),
+      receiverPhone: normalizePhone(args.receiverPhone),
+      patientName: args.patientName.trim(),
+      patientPhone: normalizePhone(args.patientPhone),
+      relation: args.relation.trim(),
+      accidentType: args.accidentType.trim(),
+      applyType: args.applyType.trim(),
+      hospitalName: args.hospitalName?.trim() || undefined,
+      hospitalRoom: args.hospitalRoom?.trim() || undefined,
+      baseAddress: args.baseAddress?.trim() || undefined,
+      detailAddress: args.detailAddress.trim(),
+      startDate: args.startDate.trim(),
+      expectedDays: args.expectedDays.trim(),
+      accidentDetail: args.accidentDetail.trim(),
+      mobility: args.mobility.trim(),
+      accidentDate: args.accidentDate?.trim() || undefined,
+      privacyAgreed: args.privacyAgreed,
+      status: "pending",
+      registrationCode,
+      createdAt: Date.now(),
+    });
+    return { id, registrationCode, status: "pending" };
+  },
+});
+
 export const submitMembershipHelp = mutation({
   args: {
     name: v.string(),

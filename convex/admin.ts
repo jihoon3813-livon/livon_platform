@@ -1576,3 +1576,46 @@ export const getAdminOverview = query({
     };
   },
 });
+
+export const listCareRegistrations = query({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    await assertAdminToken(ctx, args.token);
+    const rows = await ctx.db.query("careRegistrations").order("desc").collect();
+    const statusCounts = { pending: 0, consulting: 0, assigned: 0, completed: 0, cancelled: 0 };
+    for (const r of rows) {
+      const s = (r.status || "pending") as keyof typeof statusCounts;
+      if (s in statusCounts) statusCounts[s]++;
+    }
+    return { items: rows, statusCounts };
+  },
+});
+
+export const updateCareRegistration = mutation({
+  args: {
+    token: v.string(),
+    id: v.id("careRegistrations"),
+    status: v.optional(v.string()),
+    adminMemo: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    await assertAdminToken(ctx, args.token);
+    const patch: Record<string, any> = { updatedAt: Date.now() };
+    if (args.status !== undefined) patch.status = args.status;
+    if (args.adminMemo !== undefined) patch.adminMemo = args.adminMemo;
+    await ctx.db.patch(args.id, patch);
+    return { ok: true };
+  },
+});
+
+export const deleteCareRegistration = mutation({
+  args: {
+    token: v.string(),
+    id: v.id("careRegistrations"),
+  },
+  handler: async (ctx, args) => {
+    await assertAdminToken(ctx, args.token);
+    await ctx.db.delete(args.id);
+    return { ok: true };
+  },
+});

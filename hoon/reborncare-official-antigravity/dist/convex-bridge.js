@@ -422,6 +422,35 @@
           });
           html = `<strong>간병 신청이 정상 접수되었습니다.</strong><br>접수번호: <b>${escapeHtml(res.requestCode)}</b> (${escapeHtml(STATUS_LABEL[res.status] || res.status)})<br>담당자가 확인 후 입력하신 연락처로 상담 안내를 드립니다.`;
           formEl.reset();
+        } else if (panelKey === "careregister") {
+          const relation =
+            val("relation") === "기타"
+              ? `기타(${val("relationOther")})`
+              : val("relation");
+          const res = await convexMutation("submissions:submitCareRegistration", {
+            receiverName: val("receiverName"),
+            receiverGender: val("receiverGender") || "남",
+            receiverPhone: val("receiverPhone"),
+            patientName: val("patientName"),
+            patientPhone: val("patientPhone"),
+            relation,
+            accidentType: val("accidentType") || "질병",
+            applyType: val("applyType") || "재택",
+            hospitalName: val("hospitalName") || undefined,
+            hospitalRoom: val("hospitalRoom") || undefined,
+            baseAddress: val("baseAddress") || undefined,
+            detailAddress: val("detailAddress"),
+            startDate: val("startDate"),
+            expectedDays: val("expectedDays"),
+            accidentDetail: val("accidentDetail"),
+            mobility: val("mobility") || "예",
+            accidentDate: val("accidentDate") || undefined,
+            privacyAgreed: Boolean(formEl.querySelector("#crPrivacyAgree")?.checked),
+          });
+          html = `<strong>간병 등록이 정상 접수되었습니다.</strong><br>등록번호: <b>${escapeHtml(res.registrationCode)}</b> (${escapeHtml(STATUS_LABEL[res.status] || res.status)})<br>관리자 콘솔의 ‘간병등록관리’에서 확인·관리하실 수 있습니다.`;
+          formEl.reset();
+          const otherWrap = document.getElementById("crRelationOtherWrap");
+          if (otherWrap) otherWrap.hidden = true;
         } else if (panelKey === "membership") {
           const name = val("name");
           const phone = val("phone");
@@ -720,10 +749,12 @@
       }
     }
     if (secBtn && secBtnLabel) {
-      if (hero.secondaryBtnText) secBtnLabel.textContent = hero.secondaryBtnText;
-      if (hero.secondaryBtnTarget) {
-        const t = hero.secondaryBtnTarget.replace(/^open:/, "");
-        secBtn.setAttribute("data-open", t);
+      if (hero.secondaryBtnText && !String(hero.secondaryBtnText).includes("멤버십")) {
+        secBtnLabel.textContent = hero.secondaryBtnText;
+        if (hero.secondaryBtnTarget) {
+          const t = hero.secondaryBtnTarget.replace(/^open:/, "");
+          secBtn.setAttribute("data-open", t);
+        }
       }
     }
   }
@@ -941,7 +972,9 @@
     if (navColsEl && Array.isArray(footer.columns) && footer.columns.length) {
       navColsEl.innerHTML = footer.columns
         .map((col) => {
-          const itemsHtml = (col.links || [])
+          const colTitle = String(col.title || "").replace(/멤버십\s*·\s*케어/, "돌봄 · 나의 케어").replace(/멤버십/g, "돌봄");
+          const filteredLinks = (col.links || []).filter((lnk) => !String(lnk.label || "").includes("멤버십"));
+          const itemsHtml = filteredLinks
             .map((lnk) => {
               const t = String(lnk.target || "").trim();
               if (t.startsWith("open:")) {
@@ -963,7 +996,7 @@
             })
             .join("");
           return `<div class="footer-nav-col"><h4>${escapeHtml(
-            col.title
+            colTitle
           )}</h4><ul>${itemsHtml}</ul></div>`;
         })
         .join("");
@@ -1235,14 +1268,28 @@
 
       // 2. Care Journal Articles
       if (Array.isArray(content.careArticles)) {
-        const list = content.careArticles;
+        const list = content.careArticles.map((a) => {
+          const hasMembership =
+            String(a.category || "").includes("멤버십") ||
+            String(a.title || "").includes("멤버십") ||
+            String(a.visualCode || "").toUpperCase().includes("MEMBERSHIP");
+          if (!hasMembership) return a;
+          return {
+            ...a,
+            isProcessCard: true,
+            visualTitle: "간병 비용과 절차,<br>미리 확인하세요.",
+            visualCode: "CARE PROCESS — 03",
+            category: "이용 안내",
+            title: "간병 신청 전, 이용 절차와 비용 기준을 확인하세요."
+          };
+        });
         const storyGrid = document.querySelector("#stories .story-grid");
         if (storyGrid) {
           storyGrid.innerHTML = list.length
             ? list
                 .map(
                   (a, i) => `
-              <button class="story" data-story="${i}">
+              <button class="story" ${a.isProcessCard ? 'data-open="process"' : `data-story="${i}"`}>
                 <div class="story-visual ${escapeHtml(a.visualClass)}">
                   <span>${a.visualTitle}</span>
                   <i data-icon="${escapeHtml(a.visualIcon)}"></i>
@@ -1251,7 +1298,7 @@
                 <div class="story-content">
                   <small>${escapeHtml(a.category)}</small>
                   <h3>${escapeHtml(a.title)}</h3>
-                  <span>읽어보기 ↗</span>
+                  <span>${a.isProcessCard ? "살펴보기 ↗" : "읽어보기 ↗"}</span>
                 </div>
               </button>`
                 )
@@ -1297,8 +1344,13 @@
       if (Array.isArray(content.faqItems)) {
         const faqList = document.querySelector("#faq .faq-list");
         if (faqList) {
-          faqList.innerHTML = content.faqItems.length
-            ? content.faqItems
+          const filteredFaqs = content.faqItems.filter(
+            (f) =>
+              !String(f.question || "").includes("멤버십") &&
+              !String(f.answer || "").includes("멤버십")
+          );
+          faqList.innerHTML = filteredFaqs.length
+            ? filteredFaqs
                 .map(
                   (f) =>
                     `<details><summary>${escapeHtml(f.question)}<span>+</span></summary><p>${escapeHtml(f.answer)}</p></details>`

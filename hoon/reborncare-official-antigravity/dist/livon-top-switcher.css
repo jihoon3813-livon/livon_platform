@@ -167,13 +167,16 @@ body.has-livon-switcher .header:not(.scrolled):not(.menu-open) {
   .livon-switcher-meta { display: none; }
 }
 @media (max-width: 600px) {
-  .livon-switcher-inner { padding: 0 10px; }
+  .livon-switcher-inner { padding: 0 8px; }
   .livon-slant-tab {
-    padding: 0 15px;
-    font-size: 11.5px;
+    padding: 0 11px;
+    margin-right: -5px;
+    font-size: 11px;
     height: 30px;
   }
   .livon-dropdown-menu {
+    left: auto;
+    right: 0;
     min-width: 185px;
   }
 }

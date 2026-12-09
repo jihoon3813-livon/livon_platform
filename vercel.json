@@ -2,6 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "hoon/reborncare-official-antigravity/dist",
   "rewrites": [
+    { "source": "/care", "destination": "/membership.html" },
+    { "source": "/care/", "destination": "/membership.html" },
     { "source": "/membership", "destination": "/membership.html" },
     { "source": "/membership/", "destination": "/membership.html" },
     { "source": "/smartcare", "destination": "/smartcare.html" },

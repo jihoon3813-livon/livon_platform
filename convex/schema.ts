@@ -42,6 +42,37 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_createdAt", ["createdAt"]),
 
+  careRegistrations: defineTable({
+    receiverName: v.string(),
+    receiverGender: v.string(),
+    receiverPhone: v.string(),
+    patientName: v.string(),
+    patientPhone: v.string(),
+    relation: v.string(),
+    accidentType: v.string(),
+    applyType: v.string(),
+    hospitalName: v.optional(v.string()),
+    hospitalRoom: v.optional(v.string()),
+    baseAddress: v.optional(v.string()),
+    detailAddress: v.string(),
+    startDate: v.string(),
+    expectedDays: v.string(),
+    accidentDetail: v.string(),
+    mobility: v.string(),
+    accidentDate: v.optional(v.string()),
+    privacyAgreed: v.boolean(),
+    status: v.string(),
+    registrationCode: v.string(),
+    adminMemo: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.optional(v.number()),
+  })
+    .index("by_receiverPhone", ["receiverPhone"])
+    .index("by_patientPhone", ["patientPhone"])
+    .index("by_registrationCode", ["registrationCode"])
+    .index("by_status", ["status"])
+    .index("by_createdAt", ["createdAt"]),
+
   membershipInquiries: defineTable({
     name: v.string(),
     phone: v.string(),

@@ -42,67 +42,51 @@
       outline-offset: 2px;
     }
 
-    /* Full-Bleed 50:50 Split Gateway with Thin White Divider & Compact Logo Bridge */
+    /* Full-Bleed 3-Column Slanted Split Gateway with Thin White Diagonal Dividers */
     .split-gateway {
       position: relative;
       display: flex;
       width: 100%;
       min-height: 100dvh;
-      background: #181a1d;
+      background: rgba(255, 255, 255, 0.9);
       overflow: hidden;
     }
     .split-pane {
       position: relative;
-      flex: 1 1 50%;
+      flex: 1 1 33.333%;
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      padding: clamp(32px, 5vw, 72px);
+      padding: clamp(28px, 3.2vw, 52px);
       overflow: hidden;
       isolation: isolate;
       transition: flex-grow 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .split-pane + .split-pane {
-      border-left: 2px solid rgba(255, 255, 255, 0.85);
+    @media (min-width: 961px) {
+      .split-pane:nth-of-type(1) {
+        clip-path: polygon(0 0, 100% 0, calc(100% - 96px) 100%, 0 100%);
+        padding-right: clamp(88px, 7.5vw, 116px);
+      }
+      .split-pane:nth-of-type(2) {
+        margin-left: -94px;
+        clip-path: polygon(96px 0, 100% 0, calc(100% - 96px) 100%, 0 100%);
+        padding-left: clamp(56px, 4.8vw, 76px);
+        padding-right: clamp(88px, 7.5vw, 116px);
+      }
+      .split-pane:nth-of-type(3) {
+        margin-left: -94px;
+        clip-path: polygon(96px 0, 100% 0, 100% 100%, 0 100%);
+        padding-left: clamp(56px, 4.8vw, 76px);
+      }
+      .split-pane:nth-of-type(2) .split-top-index,
+      .split-pane:nth-of-type(3) .split-top-index {
+        left: clamp(112px, 8.2vw, 132px);
+      }
     }
     @media (hover: hover) and (min-width: 961px) {
-      .split-gateway:hover .split-pane { flex-grow: 0.93; }
-      .split-gateway .split-pane:hover { flex-grow: 1.07; }
-    }
-
-    /* Compact Center Connecting Logo Medallion */
-    .split-center-bridge {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 10;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      padding: 8px 14px;
-      border-radius: 9999px;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      box-shadow: 0 8px 24px rgba(7, 36, 41, 0.22);
-      pointer-events: none;
-      text-align: center;
-    }
-    .split-center-bridge img {
-      height: 16px;
-      width: auto;
-      display: block;
-    }
-    .split-center-bridge span {
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--livon-muted);
-      white-space: nowrap;
+      .split-gateway:hover .split-pane { flex-grow: 0.92; }
+      .split-gateway .split-pane:hover { flex-grow: 1.16; }
     }
 
     .split-bg {
@@ -118,8 +102,9 @@
     .split-pane:hover .split-bg {
       transform: scale(1.06);
     }
-    .split-pane.is-care .split-bg { object-position: 62% 35%; }
+    .split-pane.is-care .split-bg { object-position: 50% 30%; }
     .split-pane.is-smart .split-bg { object-position: 52% 35%; }
+    .split-pane.is-membership .split-bg { object-position: 62% 35%; }
 
     /* Neutral Charcoal / Gray Scrim */
     .split-scrim {
@@ -129,7 +114,8 @@
       transition: opacity 0.4s ease;
     }
     .split-pane.is-care .split-scrim,
-    .split-pane.is-smart .split-scrim {
+    .split-pane.is-smart .split-scrim,
+    .split-pane.is-membership .split-scrim {
       background: linear-gradient(
         180deg,
         rgba(14, 16, 18, 0.24) 0%,
@@ -141,8 +127,8 @@
     .split-top-index {
       position: absolute;
       top: clamp(24px, 3.5vw, 44px);
-      left: clamp(32px, 5vw, 72px);
-      right: clamp(32px, 5vw, 72px);
+      left: clamp(28px, 3.2vw, 52px);
+      right: clamp(28px, 3.2vw, 52px);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -166,36 +152,44 @@
     }
 
     .split-content {
-      max-width: 520px;
+      max-width: 460px;
       color: #FFFFFF;
       text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
     }
     .split-kicker {
-      margin: 0 0 12px;
-      font-size: 14px;
+      margin: 0 0 10px;
+      font-size: 13px;
       font-weight: 700;
       letter-spacing: 1.2px;
       text-transform: uppercase;
       color: rgba(255, 255, 255, 0.92);
     }
     .split-content h2 {
-      margin: 0 0 14px;
-      font-size: clamp(30px, 3vw, 44px);
+      margin: 0 0 12px;
+      font-size: clamp(26px, 2.35vw, 38px);
       font-weight: 700;
       line-height: 1.26;
       letter-spacing: -0.03em;
       color: #FFFFFF;
     }
+    .split-title-sub {
+      font-size: 0.56em;
+      font-weight: 500;
+      color: rgba(215, 222, 224, 0.72);
+      letter-spacing: -0.01em;
+      vertical-align: middle;
+      margin-left: 4px;
+    }
     .split-content p {
       margin: 0;
-      font-size: 17px;
+      font-size: clamp(14.5px, 1.1vw, 16.5px);
       font-weight: 500;
       line-height: 1.65;
       color: rgba(255, 255, 255, 0.96);
     }
     .split-keywords {
       margin-top: 14px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       letter-spacing: 0.02em;
       color: rgba(255, 255, 255, 0.94);
@@ -205,18 +199,18 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
-      margin-top: 28px;
+      gap: 10px 14px;
+      margin-top: 24px;
     }
     .split-cta {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      height: 54px;
-      padding: 0 26px;
+      gap: 12px;
+      height: 50px;
+      padding: 0 22px;
       border-radius: var(--livon-radius-sm);
-      font-size: 17px;
+      font-size: 15.5px;
       font-weight: 600;
       transition: background 0.18s ease, transform 0.18s ease;
     }
@@ -282,9 +276,9 @@
     .gw-footer-links a:hover { color: #FFFFFF; text-decoration: underline; }
 
     @media (max-width: 960px) {
-      .split-gateway { flex-direction: column; min-height: 100dvh; }
+      .split-gateway { flex-direction: column; min-height: 100dvh; background: #181a1d; }
       .split-pane {
-        min-height: 50dvh;
+        min-height: 33.333dvh;
         flex: none;
         padding: 64px 24px 28px;
       }
@@ -292,20 +286,15 @@
         border-left: 0;
         border-top: 2px solid rgba(255, 255, 255, 0.85);
       }
-      .split-center-bridge {
-        padding: 6px 12px;
-      }
-      .split-center-bridge img { height: 14px; }
-      .split-center-bridge span { font-size: 8px; }
       .split-top-index { top: 16px; left: 24px; right: 24px; }
     }
     @media (max-width: 600px) {
-      .split-pane { min-height: 50dvh; padding: 54px 20px 26px; }
+      .split-pane { min-height: 33.333dvh; padding: 50px 20px 24px; }
       .split-top-index { top: 14px; left: 20px; right: 20px; font-size: 11px; }
       .split-top-pill { padding: 4px 10px; font-size: 11px; }
       .split-content { position: relative; padding-right: 58px; width: 100%; }
       .split-kicker { font-size: 10px; margin-bottom: 5px; letter-spacing: 0.08em; }
-      .split-content h2 { font-size: 26px; margin-bottom: 6px; }
+      .split-content h2 { font-size: 22px; margin-bottom: 6px; }
       .split-content p { display: none; }
       .split-keywords { font-size: 12px; margin-top: 4px; color: rgba(255, 255, 255, 0.72); font-weight: 500; text-shadow: none; }
       .split-actions { position: absolute; right: 0; bottom: 0; margin-top: 0; }
@@ -320,57 +309,65 @@
 </head>
 <body>
   <main class="split-gateway" aria-label="리본케어 서비스 선택">
-    <div class="split-center-bridge" aria-hidden="true">
-      <img src="https://res.cloudinary.com/lyjyvy54/image/upload/v1792052606/LivOn_1_rptk5n.png" alt="LivOn Care">
-      <span>CARE IN ADVANCE</span>
-    </div>
-
     <section class="split-pane is-care" aria-labelledby="split-care-title">
-      <img class="split-bg" src="https://res.cloudinary.com/lyjyvy54/image/upload/v1796561512/%EC%A0%84%ED%99%94%EB%A1%9C_%EC%98%88%EC%95%BD%ED%95%98%EB%8A%94_%EC%96%B4%EB%A8%B8%EB%8B%88_%EA%B1%B4%EA%B0%95%EA%B2%80%EC%A7%84-2_lt2rto.png" alt="리본케어 멤버십 배경">
+      <img class="split-bg" src="/assets/gateway-livon-care.jpg" alt="리본케어 돌봄서비스 배경">
       <div class="split-scrim" aria-hidden="true"></div>
       <div class="split-top-index">
         <span>01</span>
-        <span class="split-top-pill">리본케어 멤버십</span>
+        <span class="split-top-pill">리본케어</span>
       </div>
       <div class="split-content">
-        <p class="split-kicker">LIVON CARE MEMBERSHIP</p>
-        <h2 id="split-care-title">리본케어 멤버십</h2>
-        <p>건강한 일상부터 간병이 필요한 순간까지.<br>AI와 전문 케어 서비스로 완성하는<br>나와 가족을 위한 평생 건강 파트너.</p>
-        <div class="split-keywords">건강관리 · 의료지원 · 전문간병 · 제휴회원 전용</div>
+        <p class="split-kicker">LIVON CARE SERVICE</p>
+        <h2 id="split-care-title">리본케어 <span class="split-title-sub">| 돌봄서비스</span></h2>
+        <p>돌봄이 필요한 순간, 가장 먼저 찾는<br>간병서비스에 특화된 메인 케어 서비스.<br>맞춤 간병인 매칭과 AI 간병일지를 제공합니다.</p>
+        <div class="split-keywords">전문 간병 · 병원/자택 간병 · AI 간병일지 · 돌봄서비스</div>
         <div class="split-actions">
-          <a class="split-cta split-cta-primary" href="/membership">
-            <span>리본케어 멤버십 입장</span>
+          <a class="split-cta split-cta-primary" href="/care">
+            <span>리본케어 입장</span>
             <span>→</span>
           </a>
-          <div class="split-sub">
-            <a href="/lifecare">라이프케어 ↗</a>
-            <a href="/care-plus">케어PLUS ↗</a>
-          </div>
         </div>
       </div>
     </section>
 
     <section class="split-pane is-smart" aria-labelledby="split-smart-title">
-      <img class="split-bg" src="https://res.cloudinary.com/lyjyvy54/image/upload/v1794287378/%EB%94%B0%EB%9C%BB%ED%95%9C_%EA%B0%80%EC%A1%B1_%ED%94%84%EB%A6%AC%EB%AF%B8%EC%97%84_%ED%99%88%EC%BC%80%EC%96%B4_%EA%B3%B5%EA%B0%84_ux3ghm.png" alt="리본 AI 홈케어 배경">
+      <img class="split-bg" src="https://res.cloudinary.com/lyjyvy54/image/upload/v1794287378/%EB%94%B0%EB%9C%BB%ED%95%9C_%EA%B0%80%EC%A1%B1_%ED%94%84%EB%A6%AC%EB%AF%B8%EC%97%84_%ED%99%88%EC%BC%80%EC%96%B4_%EA%B3%B5%EA%B0%84_ux3ghm.png" alt="리본 AI홈케어 배경">
       <div class="split-scrim" aria-hidden="true"></div>
       <div class="split-top-index">
         <span>02</span>
-        <span class="split-top-pill">리본 스마트케어</span>
+        <span class="split-top-pill">리본 AI홈케어</span>
       </div>
       <div class="split-content">
-        <p class="split-kicker">LIVON SMART CARE</p>
-        <h2 id="split-smart-title">리본 AI 홈케어</h2>
+        <p class="split-kicker">LIVON AI HOME CARE</p>
+        <h2 id="split-smart-title">리본 AI홈케어</h2>
         <p>멀리 있어도, 언제나 곁에 있는 것처럼.<br>AI가 일상의 변화를 감지하고<br>소중한 가족의 안전을 지켜주는 스마트 돌봄 서비스.</p>
         <div class="split-keywords">AI 돌봄 · 생활 모니터링 · 안전관리 · AI 부모님 비서</div>
         <div class="split-actions">
           <a class="split-cta split-cta-white" href="/smartcare">
-            <span>리본 AI 홈케어 입장</span>
+            <span>리본 AI홈케어 입장</span>
             <span>→</span>
           </a>
-          <div class="split-sub">
-            <a href="/smartcare#alerts">생활 알림 체험</a>
-            <a href="/smartcare#plans">구독 안내</a>
-          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="split-pane is-membership" aria-labelledby="split-membership-title">
+      <img class="split-bg" src="https://res.cloudinary.com/lyjyvy54/image/upload/v1796561512/%EC%A0%84%ED%99%94%EB%A1%9C_%EC%98%88%EC%95%BD%ED%95%98%EB%8A%94_%EC%96%B4%EB%A8%B8%EB%8B%88_%EA%B1%B4%EA%B0%95%EA%B2%80%EC%A7%84-2_lt2rto.png" alt="리본케어 멤버십 배경">
+      <div class="split-scrim" aria-hidden="true"></div>
+      <div class="split-top-index">
+        <span>03</span>
+        <span class="split-top-pill">리본케어 멤버십</span>
+      </div>
+      <div class="split-content">
+        <p class="split-kicker">LIVON CARE MEMBERSHIP</p>
+        <h2 id="split-membership-title">리본케어 멤버십</h2>
+        <p>평소의 건강부터 간병이 필요한 순간까지.<br>간병과 헬스케어를 함께 제공하는<br>제휴 회원 전용 프리미엄 케어 상품입니다.</p>
+        <div class="split-keywords">간병인 지원 · 헬스케어 · 케어PLUS 3/6/9 · 제휴 회원 전용</div>
+        <div class="split-actions">
+          <a class="split-cta split-cta-primary" href="/care-plus">
+            <span>리본케어 멤버십 입장</span>
+            <span>→</span>
+          </a>
         </div>
       </div>
     </section>
@@ -383,8 +380,9 @@
         <span class="gw-footer-meta">주식회사 리본케어 · 고객케어센터 1600-7835 (평일 09:00–18:00)</span>
       </div>
       <div class="gw-footer-links">
-        <a href="/membership">리본케어 멤버십</a>
-        <a href="/smartcare">리본 AI 홈케어</a>
+        <a href="/care">리본케어</a>
+        <a href="/smartcare">리본 AI홈케어</a>
+        <a href="/care-plus">리본케어 멤버십</a>
         <a href="/admin" target="_blank" rel="noopener noreferrer">관리자 콘솔 ↗</a>
       </div>
     </div>

@@ -40,7 +40,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Clean route rewrites for Gateway, Admin Console, Membership Products & Cloned Landing Pages
-  if (pathname === '/membership' || pathname === '/membership/') {
+  if (pathname === '/care' || pathname === '/care/' || pathname === '/membership' || pathname === '/membership/') {
     pathname = '/membership.html';
   } else if (pathname === '/smartcare' || pathname === '/smartcare/') {
     pathname = '/smartcare.html';

@@ -5,11 +5,12 @@
   const isLifeCare = path === "/lifecare" || path === "/membership-lifecare.html" || path.startsWith("/lp/lifecare");
   const isCarePlus = path === "/care-plus" || path === "/membership-careplus.html" || path.startsWith("/lp/care-plus");
   const isSmartCare = path === "/smartcare" || path === "/smartcare.html";
-  const isMembership =
-    (path === "/membership" || path === "/membership.html" || path.startsWith("/l/") || path.startsWith("/lp/")) &&
+  const isCare =
+    (path === "/care" || path === "/membership" || path === "/membership.html" || path.startsWith("/l/") || path.startsWith("/lp/")) &&
     !isLifeCare &&
     !isCarePlus;
-  const isMembershipChild = isLifeCare || isCarePlus;
+  const isMembershipMain = isCarePlus;
+  const isMembershipChild = isLifeCare;
 
   const bar = document.createElement("nav");
   bar.id = "livonTopSwitcher";
@@ -19,27 +20,24 @@
   bar.innerHTML = `
     <div class="livon-switcher-inner">
       <a href="/" class="livon-slant-tab is-home">메인 홈</a>
+      <a href="/care" class="livon-slant-tab ${isCare ? "is-active" : ""}">리본케어</a>
+      <a href="/smartcare" class="livon-slant-tab ${isSmartCare ? "is-active" : ""}">리본 AI홈케어</a>
       <div class="livon-tab-dropdown" id="livonMembershipDropdown">
-        <a href="/membership" class="livon-slant-tab ${isMembership ? "is-active" : isMembershipChild ? "is-parent-active" : ""}" id="livonMembershipTab" aria-haspopup="true" aria-expanded="false">
+        <a href="/care-plus" class="livon-slant-tab ${isMembershipMain ? "is-active" : isMembershipChild ? "is-parent-active" : ""}" id="livonMembershipTab" aria-haspopup="true" aria-expanded="false">
           <span>리본케어 멤버십</span>
           <span class="livon-tab-caret" aria-hidden="true">▾</span>
         </a>
         <div class="livon-dropdown-menu" role="menu" aria-label="리본케어 멤버십 상품">
-          <a href="/membership" class="livon-dropdown-item ${isMembership ? "is-active" : ""}" role="menuitem">
-            <span>리본케어 멤버십 홈</span>
-            <small>→</small>
+          <a href="/care-plus" class="livon-dropdown-item ${isCarePlus ? "is-active" : ""}" role="menuitem">
+            <span>케어PLUS 3/6/9</span>
+            <small>↗</small>
           </a>
           <a href="/lifecare" class="livon-dropdown-item ${isLifeCare ? "is-active" : ""}" role="menuitem">
             <span>라이프케어 160/320</span>
             <small>↗</small>
           </a>
-          <a href="/care-plus" class="livon-dropdown-item ${isCarePlus ? "is-active" : ""}" role="menuitem">
-            <span>케어PLUS 3/6/9</span>
-            <small>↗</small>
-          </a>
         </div>
       </div>
-      <a href="/smartcare" class="livon-slant-tab ${isSmartCare ? "is-active" : ""}">리본 AI 홈케어</a>
       <span class="livon-switcher-meta">CARE IN ADVANCE · 1600-7835</span>
     </div>
   `;

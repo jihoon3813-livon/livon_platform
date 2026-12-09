@@ -6,6 +6,7 @@ const coverConfig={
  membership:{theme:'rose',kind:'mascot',caption:'Your care, your everyday.',tag:'MEMBERSHIP LOUNGE'},
  membershiphelp:{theme:'rose',kind:'mascot',caption:'We are here for you.',tag:'MEMBERSHIP SUPPORT'},
  apply:{theme:'forest',kind:'hands',caption:'Care begins with a touch.',tag:'REQUEST CARE'},
+ careregister:{theme:'forest',kind:'hands',caption:'Care begins with a touch.',tag:'CARE REGISTRATION'},
  service:{theme:'forest',kind:'hands',caption:'Every moment deserves care.',tag:'PERSONAL CARE'},
  process:{theme:'sage',kind:'hands',caption:'One step at a time.',tag:'YOUR CARE JOURNEY'},
  caregiver:{theme:'forest',kind:'people',caption:'People who care.',tag:'JOIN OUR CARE TEAM'},
@@ -73,4 +74,160 @@ panels.membership=()=>originalMembership().replace('나를 위한 케어,<br>내
 const originalApply=panels.apply;
 panels.apply=()=>originalApply().replace('<div class="preview-badge">','<div class="form-intro-line"><span data-icon="chat"></span><div><b>어려운 준비 없이, 간단한 정보부터.</b><p>자세한 돌봄 상황은 상담에서 함께 확인합니다.</p></div></div><div class="preview-badge">');
 articles.forEach((a,i)=>{panels['article-'+i]=()=>heading(a.category,a.title,'LivOn Care가 전하는 일상의 돌봄 이야기')+`<div class="article-body">${a.body}</div>`;coverConfig['article-'+i]={theme:i===2?'rose':'sage',kind:i===2?'mascot':'hands',caption:'A little story for better care.',tag:i===2?'MEMBERSHIP GUIDE':'CARE JOURNAL'}});
-document.addEventListener('click',e=>{if(e.target.closest('[data-panel-back]')){const key=panelHistory.pop();if(key)openPanel(key,true)}});
+
+panels.careregister=()=>{
+ const now=new Date();
+ const todayLabel=`${now.getFullYear()}년 ${String(now.getMonth()+1).padStart(2,'0')}월 ${String(now.getDate()).padStart(2,'0')}일`;
+ return heading('CARE REGISTRATION','간병 등록 신청서','간병 서비스 등록을 위한 접수자·간병대상자 및 신청 내역을 입력해 주세요.')+
+ `<form class="panel-form cr-form">
+  <div class="cr-section">
+   <div class="cr-section-head"><h3>접수자 인적사항</h3></div>
+   <div class="form-row">
+    <label>성명 <em class="cr-req">*</em><input type="text" name="receiverName" maxlength="12" placeholder="이름을 입력하세요(한글만)" required></label>
+    <div class="cr-field">
+     <span class="cr-label">성별 <em class="cr-req">*</em></span>
+     <div class="cr-radio-group">
+      <label class="cr-radio"><input type="radio" name="receiverGender" value="남" checked><span>남</span></label>
+      <label class="cr-radio"><input type="radio" name="receiverGender" value="여"><span>여</span></label>
+     </div>
+    </div>
+   </div>
+   <label>연락처 <em class="cr-req">*</em><input type="tel" name="receiverPhone" inputmode="numeric" maxlength="13" placeholder="핸드폰번호를 입력하세요(숫자만)" required></label>
+  </div>
+
+  <div class="cr-section">
+   <div class="cr-section-head">
+    <h3>간병대상자 인적사항</h3>
+    <label class="cr-same-check"><input type="checkbox" id="crSameAsReceiver"><span>접수자와 동일</span></label>
+   </div>
+   <div class="form-row">
+    <label>성명 <em class="cr-req">*</em><input type="text" name="patientName" maxlength="12" placeholder="이름을 입력하세요(한글만)" required></label>
+    <label>연락처 <em class="cr-req">*</em><input type="tel" name="patientPhone" inputmode="numeric" maxlength="13" placeholder="핸드폰번호를 입력하세요(숫자만)" required></label>
+   </div>
+   <label>접수자와의 관계 <em class="cr-req">*</em>
+    <select name="relation" id="crRelationSelect" required>
+     <option value="">선택하세요</option>
+     <option value="플래너">플래너</option>
+     <option value="가족">가족</option>
+     <option value="기타">기타</option>
+    </select>
+   </label>
+   <label id="crRelationOtherWrap" hidden>기타 관계 직접 입력 <em class="cr-req">*</em>
+    <input type="text" name="relationOther" id="crRelationOther" maxlength="30" placeholder="접수자와의 관계를 직접 입력하세요">
+   </label>
+  </div>
+
+  <div class="cr-section">
+   <div class="cr-section-head"><h3>간병인 서비스 신청 내역</h3></div>
+   <div class="form-row">
+    <div class="cr-field">
+     <span class="cr-label">사고유형 <em class="cr-req">*</em></span>
+     <div class="cr-radio-group">
+      <label class="cr-radio"><input type="radio" name="accidentType" value="질병" checked><span>질병</span></label>
+      <label class="cr-radio"><input type="radio" name="accidentType" value="상해"><span>상해</span></label>
+     </div>
+    </div>
+    <div class="cr-field">
+     <span class="cr-label">신청유형 <em class="cr-req">*</em></span>
+     <div class="cr-radio-group">
+      <label class="cr-radio"><input type="radio" name="applyType" value="재택" checked><span>재택</span></label>
+      <label class="cr-radio"><input type="radio" name="applyType" value="입원"><span>입원</span></label>
+     </div>
+    </div>
+   </div>
+
+   <div class="cr-field">
+    <span class="cr-label">주소 <em class="cr-req">*</em></span>
+    <div class="form-row">
+     <input type="text" name="hospitalName" placeholder="병원명을 입력하세요">
+     <input type="text" name="hospitalRoom" placeholder="호실을 입력하세요">
+    </div>
+    <input type="text" name="baseAddress" placeholder="기본 주소를 입력하세요">
+    <input type="text" name="detailAddress" placeholder="상세주소 또는 병원명과 입원호실을 입력하세요" required>
+   </div>
+
+   <div class="form-row">
+    <label>간병시작 희망일 <em class="cr-req">*</em><input type="date" name="startDate" required></label>
+    <label>예상 사용기간(일) <em class="cr-req">*</em><input type="text" name="expectedDays" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="예: 3 (3일: 숫자만)" required></label>
+   </div>
+
+   <label>사고(발병) 경위 <em class="cr-req">*</em><input type="text" name="accidentDetail" placeholder="사고(발병) 경위를 입력하세요" required></label>
+
+   <div class="form-row">
+    <div class="cr-field">
+     <span class="cr-label">거동 가능 여부 <em class="cr-req">*</em></span>
+     <div class="cr-radio-group">
+      <label class="cr-radio"><input type="radio" name="mobility" value="예" checked><span>예</span></label>
+      <label class="cr-radio"><input type="radio" name="mobility" value="아니오"><span>아니오</span></label>
+     </div>
+    </div>
+    <label>사고일자<input type="date" name="accidentDate"></label>
+   </div>
+
+   <div class="cr-date-display"><span>신청일자</span><strong>${todayLabel}</strong></div>
+  </div>
+
+  <div class="cr-section">
+   <div class="cr-section-head"><h3>고객 확인사항</h3></div>
+   <div class="cr-notice-empty" aria-label="고객 확인사항 안내 영역"></div>
+  </div>
+
+  <div class="cr-section cr-consent-box">
+   <div class="cr-consent-row">
+    <label class="cr-consent-check">
+     <input type="checkbox" name="privacyAgree" id="crPrivacyAgree" required>
+     <span>개인정보 수집 및 이용 동의 <em class="cr-req">(필수)</em></span>
+    </label>
+    <button type="button" class="cr-consent-toggle" id="crPrivacyToggleBtn" aria-expanded="false">전문 보기</button>
+   </div>
+   <div class="cr-consent-detail" id="crPrivacyDetail" hidden>
+    <p><strong>개인정보 수집 및 이용 안내</strong></p>
+    <p>㈜리본케어(이하 “회사”)는 간병인 배정 및 서비스 제공을 위해 아래와 같이 개인정보를 수집·이용합니다.</p>
+    <ul>
+     <li><b>수집 목적:</b> 간병 접수 확인, 간병인 배정 및 일정 관리, 서비스 제공 및 상담 안내</li>
+     <li><b>수집 항목:</b> 접수자 및 간병대상자 성명, 성별, 연락처, 관계, 주소(병원명·병실), 간병 희망일, 예상 사용기간, 사고(발병) 경위 및 거동 가능 여부</li>
+     <li><b>보유 기간:</b> 간병 서비스 제공 종료 후 관계 법령에 따른 보관 기간 또는 동의 철회 시까지</li>
+    </ul>
+    <p class="cr-consent-note">동의를 거부할 권리가 있으나, 필수 항목 동의 거부 시 간병 등록 및 서비스 배정이 제한될 수 있습니다.</p>
+   </div>
+  </div>
+
+  <button type="submit" class="button button-dark">간병 등록 신청하기 <span>↗</span></button>
+  <div class="form-result" hidden></div>
+ </form>`;
+};
+
+document.addEventListener('change',e=>{
+ if(e.target.id==='crSameAsReceiver'){
+  const form=e.target.closest('.cr-form');if(!form)return;
+  const rName=form.querySelector('input[name="receiverName"]')?.value||'';
+  const rPhone=form.querySelector('input[name="receiverPhone"]')?.value||'';
+  const pName=form.querySelector('input[name="patientName"]');
+  const pPhone=form.querySelector('input[name="patientPhone"]');
+  if(e.target.checked){
+   if(pName)pName.value=rName;
+   if(pPhone)pPhone.value=rPhone;
+  }
+ }
+ if(e.target.id==='crRelationSelect'){
+  const wrap=document.getElementById('crRelationOtherWrap');
+  const input=document.getElementById('crRelationOther');
+  const isOther=e.target.value==='기타';
+  if(wrap)wrap.hidden=!isOther;
+  if(input){input.required=isOther;if(!isOther)input.value='';}
+ }
+});
+document.addEventListener('click',e=>{
+ const toggleBtn=e.target.closest('#crPrivacyToggleBtn');
+ if(toggleBtn){
+  const detail=document.getElementById('crPrivacyDetail');
+  if(detail){
+   const open=detail.hidden;
+   detail.hidden=!open;
+   toggleBtn.setAttribute('aria-expanded',String(open));
+   toggleBtn.textContent=open?'닫기':'전문 보기';
+  }
+  return;
+ }
+ if(e.target.closest('[data-panel-back]')){const key=panelHistory.pop();if(key)openPanel(key,true)}
+});
