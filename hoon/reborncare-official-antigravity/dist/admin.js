@@ -727,6 +727,7 @@
           <div><small style="color:var(--muted);display:block">희망일 · 기간 · 사고일</small>${escapeHtml(item.startDate)} (${escapeHtml(item.expectedDays)}일)${item.accidentDate ? ` · 사고일 ${escapeHtml(item.accidentDate)}` : ""}</div>
           <div style="grid-column:1/-1"><small style="color:var(--muted);display:block">장소 · 주소</small>${escapeHtml([item.hospitalName, item.hospitalRoom, item.baseAddress, item.detailAddress].filter(Boolean).join(" "))}</div>
           <div style="grid-column:1/-1"><small style="color:var(--muted);display:block">사고(발병) 경위</small>${escapeHtml(item.accidentDetail)}</div>
+          ${item.customerNotes ? `<div style="grid-column:1/-1"><small style="color:var(--muted);display:block">고객 확인사항</small>${escapeHtml(item.customerNotes)}</div>` : ""}
         </div>
         <label style="display:grid;gap:6px;font-size:13px;font-weight:600">진행 상태
           <select id="crModalStatus" class="input">

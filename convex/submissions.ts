@@ -148,6 +148,7 @@ export const submitCareRegistration = mutation({
     accidentDetail: v.string(),
     mobility: v.string(),
     accidentDate: v.optional(v.string()),
+    customerNotes: v.optional(v.string()),
     privacyAgreed: v.boolean(),
   },
   handler: async (ctx, args) => {
@@ -170,6 +171,7 @@ export const submitCareRegistration = mutation({
       accidentDetail: args.accidentDetail.trim(),
       mobility: args.mobility.trim(),
       accidentDate: args.accidentDate?.trim() || undefined,
+      customerNotes: args.customerNotes?.trim() || undefined,
       privacyAgreed: args.privacyAgreed,
       status: "pending",
       registrationCode,

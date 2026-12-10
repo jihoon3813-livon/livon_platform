@@ -173,7 +173,7 @@ panels.careregister=()=>{
 
   <div class="cr-section">
    <div class="cr-section-head"><h3>고객 확인사항</h3></div>
-   <div class="cr-notice-empty" aria-label="고객 확인사항 안내 영역"></div>
+   <textarea name="customerNotes" rows="3" placeholder="고객 확인사항이나 요청사항을 입력하세요"></textarea>
   </div>
 
   <div class="cr-section cr-consent-box">

@@ -60,6 +60,7 @@ export default defineSchema({
     accidentDetail: v.string(),
     mobility: v.string(),
     accidentDate: v.optional(v.string()),
+    customerNotes: v.optional(v.string()),
     privacyAgreed: v.boolean(),
     status: v.string(),
     registrationCode: v.string(),

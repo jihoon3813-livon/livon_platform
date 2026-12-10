@@ -445,6 +445,7 @@
             accidentDetail: val("accidentDetail"),
             mobility: val("mobility") || "예",
             accidentDate: val("accidentDate") || undefined,
+            customerNotes: val("customerNotes") || undefined,
             privacyAgreed: Boolean(formEl.querySelector("#crPrivacyAgree")?.checked),
           });
           html = `<strong>간병 등록이 정상 접수되었습니다.</strong><br>등록번호: <b>${escapeHtml(res.registrationCode)}</b> (${escapeHtml(STATUS_LABEL[res.status] || res.status)})<br>관리자 콘솔의 ‘간병등록관리’에서 확인·관리하실 수 있습니다.`;
