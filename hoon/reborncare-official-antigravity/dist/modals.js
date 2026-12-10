@@ -143,8 +143,11 @@ panels.careregister=()=>{
      <input type="text" name="hospitalName" placeholder="병원명을 입력하세요">
      <input type="text" name="hospitalRoom" placeholder="호실을 입력하세요">
     </div>
-    <input type="text" name="baseAddress" placeholder="기본 주소를 입력하세요">
-    <input type="text" name="detailAddress" placeholder="상세주소 또는 병원명과 입원호실을 입력하세요" required>
+    <div class="cr-addr-row">
+     <input type="text" name="baseAddress" id="crBaseAddress" placeholder="주소 검색을 눌러 기본 주소를 선택하세요" readonly>
+     <button type="button" class="cr-addr-btn" id="crAddrSearchBtn">주소 검색</button>
+    </div>
+    <input type="text" name="detailAddress" id="crDetailAddress" placeholder="세부 주소를 입력하세요 (동·호수, 병실 등)" required>
    </div>
 
    <div class="form-row">
@@ -231,7 +234,58 @@ document.addEventListener('change',e=>{
   if(input){input.required=isOther;if(!isOther)input.value='';}
  }
 });
+function loadCrPostcode(){
+ if((window.kakao&&window.kakao.Postcode)||(window.daum&&window.daum.Postcode)){
+  return Promise.resolve();
+ }
+ return new Promise((resolve,reject)=>{
+  const existing=document.querySelector('script[data-kakao-postcode]');
+  if(existing){
+   existing.addEventListener('load',resolve,{once:true});
+   existing.addEventListener('error',reject,{once:true});
+   return;
+  }
+  const s=document.createElement('script');
+  s.src='https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+  s.dataset.kakaoPostcode='1';
+  s.onload=resolve;
+  s.onerror=()=>reject(new Error('주소 검색 스크립트를 불러오지 못했습니다.'));
+  document.head.appendChild(s);
+ });
+}
+
+async function openCrAddressSearch(baseInput,detailInput){
+ try{
+  await loadCrPostcode();
+  const PostcodeCtor=(window.kakao&&window.kakao.Postcode)||(window.daum&&window.daum.Postcode);
+  if(!PostcodeCtor)return;
+  new PostcodeCtor({
+   oncomplete(data){
+    const roadAddr=data.roadAddress||data.autoRoadAddress||data.jibunAddress||data.address||'';
+    const extraParts=[];
+    if(data.bname&&/[동|로|가]$/.test(data.bname)){
+     extraParts.push(data.bname);
+    }
+    if(data.buildingName){
+     extraParts.push(data.buildingName);
+    }
+    const extraStr=extraParts.length?` (${extraParts.join(', ')})`:'';
+    if(baseInput)baseInput.value=`${roadAddr}${extraStr}`.trim();
+    if(detailInput)detailInput.focus();
+   }
+  }).open();
+ }catch(err){
+  alert(err?.message||'주소 검색 창을 여는 중 오류가 발생했습니다.');
+ }
+}
+
 document.addEventListener('click',e=>{
+ const addrTrigger=e.target.closest('#crAddrSearchBtn, #crBaseAddress');
+ if(addrTrigger){
+  const form=addrTrigger.closest('.cr-form');
+  openCrAddressSearch(form?.querySelector('#crBaseAddress'),form?.querySelector('#crDetailAddress'));
+  return;
+ }
  const toggleBtn=e.target.closest('#crPrivacyToggleBtn');
  if(toggleBtn){
   const detail=document.getElementById('crPrivacyDetail');

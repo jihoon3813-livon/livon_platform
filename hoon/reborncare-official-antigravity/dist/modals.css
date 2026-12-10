@@ -23,6 +23,10 @@
 .cr-section-head h3{margin:0;font-size:15px;font-weight:700;color:var(--panel-title);letter-spacing:-0.02em}
 .cr-req{color:#d0357b;font-style:normal;font-weight:700}
 .cr-field{display:flex;flex-direction:column;gap:8px}
+.cr-addr-row{display:flex;gap:8px;align-items:stretch}
+.cr-form .cr-addr-row input[type=text]{flex:1;min-width:0;margin-top:0;cursor:pointer}
+.cr-addr-btn{flex-shrink:0;padding:0 16px;border-radius:10px;border:1px solid var(--panel-accent);background:var(--panel-accent);color:#fff;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:filter .2s}
+.cr-addr-btn:hover{filter:brightness(1.06)}
 .cr-label{font-size:12px;color:#75695e;font-weight:500}
 .cr-radio-group{display:flex;align-items:center;gap:16px;min-height:42px;padding:4px 2px}
 .cr-form .cr-radio{display:inline-flex;align-items:center;gap:7px;font-size:13px;line-height:1.2;color:var(--panel-title);cursor:pointer;margin:0;white-space:nowrap}
