@@ -452,6 +452,12 @@
           formEl.reset();
           const otherWrap = document.getElementById("crRelationOtherWrap");
           if (otherWrap) otherWrap.hidden = true;
+          if (result) {
+            result.innerHTML = html;
+            result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+          alert(`간병 등록이 정상 접수되었습니다.\n등록번호: ${res.registrationCode}`);
+          return;
         } else if (panelKey === "membership") {
           const name = val("name");
           const phone = val("phone");
