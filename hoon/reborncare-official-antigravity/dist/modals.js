@@ -283,6 +283,11 @@ async function openCrAddressSearch(baseInput,detailInput,hospitalInput){
 }
 
 document.addEventListener('click',e=>{
+ const dateInput=e.target.closest('.cr-form input[type="date"]');
+ if(dateInput&&typeof dateInput.showPicker==='function'){
+  try{dateInput.showPicker();}catch(_){}
+  return;
+ }
  const addrTrigger=e.target.closest('#crAddrSearchBtn, #crBaseAddress');
  if(addrTrigger){
   const form=addrTrigger.closest('.cr-form');

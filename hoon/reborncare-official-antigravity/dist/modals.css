@@ -17,6 +17,7 @@
 /* Care Registration Drawer Form */
 .cr-form{display:flex;flex-direction:column;gap:20px}
 .cr-form select,.cr-form input[type=text],.cr-form input[type=tel],.cr-form input[type=date]{width:100%;box-sizing:border-box}
+.cr-form input[type=date]{cursor:pointer}
 .cr-section{display:flex;flex-direction:column;gap:14px;padding-bottom:18px;border-bottom:1px solid #d7d4c780}
 .cr-section:last-of-type{border-bottom:0;padding-bottom:6px}
 .cr-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
