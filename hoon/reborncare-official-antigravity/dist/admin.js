@@ -659,7 +659,7 @@
                         const st = CARE_REG_STATUS[r.status] || CARE_REG_STATUS.pending;
                         const loc = [r.hospitalName, r.hospitalRoom].filter(Boolean).join(" ") || r.baseAddress || "";
                         return `
-                      <tr>
+                      <tr class="is-clickable" data-cr-row="${escapeHtml(r._id)}">
                         <td>
                           <strong>${escapeHtml(r.registrationCode)}</strong>
                           <div style="font-size:11px;color:var(--muted)">${formatDateTime(r.createdAt)}</div>
@@ -709,8 +709,15 @@
       });
     }
     container.querySelector("#crRefreshBtn")?.addEventListener("click", () => renderCareRegistrations(container));
+    container.querySelectorAll("tr[data-cr-row]").forEach((row) => {
+      row.addEventListener("click", () => {
+        const item = items.find((x) => x._id === row.dataset.crRow);
+        if (item) openCareRegDetailModal(item, container);
+      });
+    });
     container.querySelectorAll("[data-cr-detail]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         const item = items.find((x) => x._id === btn.dataset.crDetail);
         if (item) openCareRegDetailModal(item, container);
       });
@@ -718,33 +725,91 @@
   }
 
   function openCareRegDetailModal(item, container) {
+    const st = CARE_REG_STATUS[item.status] || CARE_REG_STATUS.pending;
+    const addressText = [item.hospitalName, item.hospitalRoom, item.baseAddress, item.detailAddress]
+      .filter(Boolean)
+      .join(" ");
     const bodyHtml = `
-      <div style="display:grid;gap:14px">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;background:#f7f9f8;border-radius:10px;font-size:13px">
-          <div><small style="color:var(--muted);display:block">접수자</small><b>${escapeHtml(item.receiverName)} (${escapeHtml(item.receiverGender)})</b> · ${escapeHtml(item.receiverPhone)}</div>
-          <div><small style="color:var(--muted);display:block">간병대상자 (관계: ${escapeHtml(item.relation)})</small><b>${escapeHtml(item.patientName)}</b> · ${escapeHtml(item.patientPhone)}</div>
-          <div><small style="color:var(--muted);display:block">유형 · 거동</small>${escapeHtml(item.accidentType)} / ${escapeHtml(item.applyType)} / 거동 가능: ${escapeHtml(item.mobility)}</div>
-          <div><small style="color:var(--muted);display:block">희망일 · 기간 · 사고일</small>${escapeHtml(item.startDate)} (${escapeHtml(item.expectedDays)}일)${item.accidentDate ? ` · 사고일 ${escapeHtml(item.accidentDate)}` : ""}</div>
-          <div style="grid-column:1/-1"><small style="color:var(--muted);display:block">장소 · 주소</small>${escapeHtml([item.hospitalName, item.hospitalRoom, item.baseAddress, item.detailAddress].filter(Boolean).join(" "))}</div>
-          <div style="grid-column:1/-1"><small style="color:var(--muted);display:block">사고(발병) 경위</small>${escapeHtml(item.accidentDetail)}</div>
-          ${item.customerNotes ? `<div style="grid-column:1/-1"><small style="color:var(--muted);display:block">고객 확인사항</small>${escapeHtml(item.customerNotes)}</div>` : ""}
+      <div class="cr-detail-hero">
+        <div>
+          <div class="cr-detail-code">${escapeHtml(item.registrationCode)}</div>
+          <div class="cr-detail-date">접수일시 · ${formatDateTime(item.createdAt)}</div>
         </div>
-        <label style="display:grid;gap:6px;font-size:13px;font-weight:600">진행 상태
+        <span class="badge ${st.cls}">${st.label}</span>
+      </div>
+
+      <div class="modal-section-card">
+        <div class="modal-section-title"><span class="modal-section-num">1</span>접수자 · 간병대상자 정보</div>
+        <div class="cr-info-grid">
+          <div class="cr-info-item">
+            <small>접수자</small>
+            <strong>${escapeHtml(item.receiverName)} <span>(${escapeHtml(item.receiverGender)})</span></strong>
+            <div class="cr-info-sub mono">${escapeHtml(formatPhone(item.receiverPhone))}</div>
+          </div>
+          <div class="cr-info-item">
+            <small>간병대상자 · 관계 <em class="cr-rel-pill">${escapeHtml(item.relation)}</em></small>
+            <strong>${escapeHtml(item.patientName)}</strong>
+            <div class="cr-info-sub mono">${escapeHtml(formatPhone(item.patientPhone))}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-section-card">
+        <div class="modal-section-title"><span class="modal-section-num">2</span>서비스 신청 및 장소 내역</div>
+        <div class="cr-tag-row">
+          <span class="cr-tag">사고유형: <b>${escapeHtml(item.accidentType)}</b></span>
+          <span class="cr-tag">신청유형: <b>${escapeHtml(item.applyType)}</b></span>
+          <span class="cr-tag">거동 가능: <b>${escapeHtml(item.mobility)}</b></span>
+        </div>
+        <div class="cr-info-grid" style="margin-top:12px">
+          <div class="cr-info-item">
+            <small>간병시작 희망일 / 예상 기간</small>
+            <strong>${escapeHtml(item.startDate)} · ${escapeHtml(item.expectedDays)}일</strong>
+          </div>
+          <div class="cr-info-item">
+            <small>사고일자</small>
+            <strong>${item.accidentDate ? escapeHtml(item.accidentDate) : "-"}</strong>
+          </div>
+          <div class="cr-info-item cr-span-2">
+            <small>장소 · 주소</small>
+            <div class="cr-info-text">${escapeHtml(addressText || "-")}</div>
+          </div>
+        </div>
+        <div class="cr-detail-box" style="margin-top:12px">
+          <small>사고(발병) 경위</small>
+          <p>${escapeHtml(item.accidentDetail)}</p>
+        </div>
+        ${
+          item.customerNotes
+            ? `<div class="cr-detail-box is-note" style="margin-top:10px">
+                <small>고객 확인사항</small>
+                <p>${escapeHtml(item.customerNotes)}</p>
+              </div>`
+            : ""
+        }
+      </div>
+
+      <div class="modal-section-card">
+        <div class="modal-section-title"><span class="modal-section-num">3</span>진행 상태 및 관리자 메모</div>
+        <label class="field">
+          <span>진행 상태</span>
           <select id="crModalStatus" class="input">
             ${Object.entries(CARE_REG_STATUS)
               .map(([k, v]) => `<option value="${k}" ${item.status === k ? "selected" : ""}>${v.label}</option>`)
               .join("")}
           </select>
         </label>
-        <label style="display:grid;gap:6px;font-size:13px;font-weight:600">관리자 메모
+        <label class="field" style="margin-bottom:0">
+          <span>관리자 메모</span>
           <textarea id="crModalMemo" class="input" rows="3" placeholder="배정 간병인, 진행 메모 등을 입력하세요">${escapeHtml(item.adminMemo || "")}</textarea>
         </label>
-        <div style="display:flex;justify-content:space-between;gap:10px;margin-top:6px">
-          <button type="button" class="btn btn-secondary" id="crModalDeleteBtn" style="color:#c92a2a">삭제</button>
-          <div style="display:flex;gap:8px">
-            <button type="button" class="btn btn-secondary" id="crModalCancelBtn">닫기</button>
-            <button type="button" class="btn btn-primary" id="crModalSaveBtn">저장</button>
-          </div>
+      </div>
+
+      <div class="cr-modal-footer">
+        <button type="button" class="btn btn-secondary" id="crModalDeleteBtn" style="color:#c92a2a;border-color:#f3d0d0;background:#fff5f5">삭제</button>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn btn-secondary" id="crModalCancelBtn">닫기</button>
+          <button type="button" class="btn btn-primary" id="crModalSaveBtn">저장하기</button>
         </div>
       </div>
     `;
