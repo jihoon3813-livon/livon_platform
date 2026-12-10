@@ -1506,19 +1506,28 @@
           <div class="field-row-3" style="margin-top:16px">
             <div style="background:#f8f9f7;padding:10px 12px;border-radius:8px;font-size:12px">
               <b style="display:block;margin-bottom:5px">디바이스</b>
-              ${Object.entries(deviceStats.devices || {})
+              ${(Array.isArray(deviceStats.devices)
+                ? deviceStats.devices.map((item) => [item.name, item.count])
+                : Object.entries(deviceStats.devices || {})
+              )
                 .map(([k, v]) => `<div>${escapeHtml(k)}: <b>${v}</b></div>`)
                 .join("") || "-"}
             </div>
             <div style="background:#f8f9f7;padding:10px 12px;border-radius:8px;font-size:12px">
               <b style="display:block;margin-bottom:5px">운영체제 (OS)</b>
-              ${Object.entries(deviceStats.os || {})
+              ${(Array.isArray(deviceStats.os)
+                ? deviceStats.os.map((item) => [item.name, item.count])
+                : Object.entries(deviceStats.os || {})
+              )
                 .map(([k, v]) => `<div>${escapeHtml(k)}: <b>${v}</b></div>`)
                 .join("") || "-"}
             </div>
             <div style="background:#f8f9f7;padding:10px 12px;border-radius:8px;font-size:12px">
               <b style="display:block;margin-bottom:5px">브라우저</b>
-              ${Object.entries(deviceStats.browsers || {})
+              ${(Array.isArray(deviceStats.browsers)
+                ? deviceStats.browsers.map((item) => [item.name, item.count])
+                : Object.entries(deviceStats.browsers || {})
+              )
                 .map(([k, v]) => `<div>${escapeHtml(k)}: <b>${v}</b></div>`)
                 .join("") || "-"}
             </div>

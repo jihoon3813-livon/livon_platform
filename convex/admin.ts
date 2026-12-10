@@ -1447,6 +1447,11 @@ export const getAnalyticsDashboard = query({
         conversionCode: l.conversionCode || "",
       }));
 
+    const toSortedCountList = (map: Record<string, number>) =>
+      Object.entries(map)
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count);
+
     return {
       kpi: {
         totalPv,
@@ -1466,9 +1471,9 @@ export const getAnalyticsDashboard = query({
       ipBreakdown,
       landingBreakdown,
       deviceStats: {
-        devices: deviceCount,
-        os: osCount,
-        browsers: browserCount,
+        devices: toSortedCountList(deviceCount),
+        os: toSortedCountList(osCount),
+        browsers: toSortedCountList(browserCount),
         hourly,
       },
       recentLogs,
