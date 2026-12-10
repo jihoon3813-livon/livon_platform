@@ -139,15 +139,15 @@ panels.careregister=()=>{
 
    <div class="cr-field">
     <span class="cr-label">주소 <em class="cr-req">*</em></span>
-    <div class="form-row">
-     <input type="text" name="hospitalName" placeholder="병원명을 입력하세요">
-     <input type="text" name="hospitalRoom" placeholder="호실을 입력하세요">
-    </div>
     <div class="cr-addr-row">
-     <input type="text" name="baseAddress" id="crBaseAddress" placeholder="주소 검색을 눌러 기본 주소를 선택하세요" readonly>
+     <input type="text" name="baseAddress" id="crBaseAddress" placeholder="주소 검색을 눌러 기본 주소를 먼저 검색하세요" readonly>
      <button type="button" class="cr-addr-btn" id="crAddrSearchBtn">주소 검색</button>
     </div>
     <input type="text" name="detailAddress" id="crDetailAddress" placeholder="세부 주소를 입력하세요 (동·호수, 병실 등)" required>
+    <div class="form-row">
+     <input type="text" name="hospitalName" id="crHospitalName" placeholder="병원명을 입력하세요 (주소 검색 시 자동 입력)">
+     <input type="text" name="hospitalRoom" placeholder="호실을 입력하세요">
+    </div>
    </div>
 
    <div class="form-row">
@@ -254,7 +254,7 @@ function loadCrPostcode(){
  });
 }
 
-async function openCrAddressSearch(baseInput,detailInput){
+async function openCrAddressSearch(baseInput,detailInput,hospitalInput){
  try{
   await loadCrPostcode();
   const PostcodeCtor=(window.kakao&&window.kakao.Postcode)||(window.daum&&window.daum.Postcode);
@@ -271,6 +271,9 @@ async function openCrAddressSearch(baseInput,detailInput){
     }
     const extraStr=extraParts.length?` (${extraParts.join(', ')})`:'';
     if(baseInput)baseInput.value=`${roadAddr}${extraStr}`.trim();
+    if(hospitalInput&&data.buildingName&&/(병원|의원|클리닉|요양|메디컬|의료원|보건소|한의원|치과)/.test(data.buildingName)){
+     hospitalInput.value=data.buildingName;
+    }
     if(detailInput)detailInput.focus();
    }
   }).open();
@@ -283,7 +286,7 @@ document.addEventListener('click',e=>{
  const addrTrigger=e.target.closest('#crAddrSearchBtn, #crBaseAddress');
  if(addrTrigger){
   const form=addrTrigger.closest('.cr-form');
-  openCrAddressSearch(form?.querySelector('#crBaseAddress'),form?.querySelector('#crDetailAddress'));
+  openCrAddressSearch(form?.querySelector('#crBaseAddress'),form?.querySelector('#crDetailAddress'),form?.querySelector('#crHospitalName'));
   return;
  }
  const toggleBtn=e.target.closest('#crPrivacyToggleBtn');
