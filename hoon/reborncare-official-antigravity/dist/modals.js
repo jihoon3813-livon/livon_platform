@@ -107,6 +107,7 @@ panels.careregister=()=>{
    <label>접수자와의 관계 <em class="cr-req">*</em>
     <select name="relation" id="crRelationSelect" required>
      <option value="">선택하세요</option>
+     <option value="본인">본인</option>
      <option value="플래너">플래너</option>
      <option value="가족">가족</option>
      <option value="기타">기타</option>
@@ -204,12 +205,25 @@ document.addEventListener('change',e=>{
   const rPhone=form.querySelector('input[name="receiverPhone"]')?.value||'';
   const pName=form.querySelector('input[name="patientName"]');
   const pPhone=form.querySelector('input[name="patientPhone"]');
+  const relSelect=form.querySelector('#crRelationSelect');
   if(e.target.checked){
    if(pName)pName.value=rName;
    if(pPhone)pPhone.value=rPhone;
+   if(relSelect){
+    relSelect.value='본인';
+    relSelect.dispatchEvent(new Event('change',{bubbles:true}));
+   }
+  }else{
+   if(relSelect&&relSelect.value==='본인'){
+    relSelect.value='';
+    relSelect.dispatchEvent(new Event('change',{bubbles:true}));
+   }
   }
  }
  if(e.target.id==='crRelationSelect'){
+  const form=e.target.closest('.cr-form');
+  const sameChk=form?.querySelector('#crSameAsReceiver');
+  if(sameChk&&e.target.value!=='본인')sameChk.checked=false;
   const wrap=document.getElementById('crRelationOtherWrap');
   const input=document.getElementById('crRelationOther');
   const isOther=e.target.value==='기타';
