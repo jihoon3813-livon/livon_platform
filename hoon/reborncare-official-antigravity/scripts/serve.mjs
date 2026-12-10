@@ -39,20 +39,23 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Strip optional /s suffix (partner-sharing routes without top switcher) for route matching
+  const routePath = pathname.replace(/\/s\/?$/i, '') || '/';
+
   // Clean route rewrites for Gateway, Admin Console, Membership Products & Cloned Landing Pages
-  if (pathname === '/care' || pathname === '/care/' || pathname === '/membership' || pathname === '/membership/') {
+  if (routePath === '/care' || routePath === '/care/' || routePath === '/membership' || routePath === '/membership/') {
     pathname = '/membership.html';
-  } else if (pathname === '/smartcare' || pathname === '/smartcare/') {
+  } else if (routePath === '/smartcare' || routePath === '/smartcare/') {
     pathname = '/smartcare.html';
-  } else if (pathname === '/admin' || pathname === '/admin/') {
+  } else if (routePath === '/admin' || routePath === '/admin/') {
     pathname = '/admin.html';
-  } else if (pathname === '/partner' || pathname === '/partner/') {
+  } else if (routePath === '/partner' || routePath === '/partner/') {
     pathname = '/partner.html';
-  } else if (/^\/(?:lp\/)?lifecare\/?$/i.test(pathname)) {
+  } else if (/^\/(?:lp\/)?lifecare\/?$/i.test(routePath)) {
     pathname = '/membership-lifecare.html';
-  } else if (/^\/(?:lp\/)?care-plus\/?$/i.test(pathname)) {
+  } else if (/^\/(?:lp\/)?care-plus\/?$/i.test(routePath)) {
     pathname = '/membership-careplus.html';
-  } else if (/^\/(?:l|lp)\/[^/]+\/?$/i.test(pathname)) {
+  } else if (/^\/(?:l|lp)\/[^/]+\/?$/i.test(routePath)) {
     pathname = '/membership.html';
   }
 

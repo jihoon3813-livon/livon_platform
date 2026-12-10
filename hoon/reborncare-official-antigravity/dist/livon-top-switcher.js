@@ -1,7 +1,8 @@
 (() => {
-  if (document.getElementById("livonTopSwitcher")) return;
-
   const path = (window.location.pathname || "/").toLowerCase();
+  // Hide top navigation switcher on partner-sharing /s routes (e.g. /care/s, /smartcare/s)
+  if (/\/s\/?$/.test(path)) return;
+  if (document.getElementById("livonTopSwitcher")) return;
   const isLifeCare = path === "/lifecare" || path === "/membership-lifecare.html" || path.startsWith("/lp/lifecare");
   const isCarePlus = path === "/care-plus" || path === "/membership-careplus.html" || path.startsWith("/lp/care-plus");
   const isSmartCare = path === "/smartcare" || path === "/smartcare.html";
