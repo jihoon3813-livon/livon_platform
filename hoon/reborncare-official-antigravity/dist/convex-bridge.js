@@ -439,7 +439,7 @@
             hospitalName: val("hospitalName") || undefined,
             hospitalRoom: val("hospitalRoom") || undefined,
             baseAddress: val("baseAddress") || undefined,
-            detailAddress: val("detailAddress"),
+            detailAddress: val("detailAddress") || "",
             startDate: val("startDate"),
             expectedDays: val("expectedDays"),
             accidentDetail: val("accidentDetail"),
@@ -452,6 +452,15 @@
           formEl.reset();
           const otherWrap = document.getElementById("crRelationOtherWrap");
           if (otherWrap) otherWrap.hidden = true;
+          const crDetail = formEl.querySelector("#crDetailAddress");
+          if (crDetail) {
+            crDetail.hidden = false;
+            crDetail.required = true;
+          }
+          const crHospWrap = formEl.querySelector("#crHospitalWrap");
+          if (crHospWrap) crHospWrap.hidden = true;
+          const crHospRoom = formEl.querySelector("#crHospitalRoom");
+          if (crHospRoom) crHospRoom.required = false;
           if (result) {
             result.innerHTML = html;
             result.scrollIntoView({ behavior: "smooth", block: "nearest" });
