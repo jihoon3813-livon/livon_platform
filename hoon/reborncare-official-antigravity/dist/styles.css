@@ -335,6 +335,7 @@ em { color: var(--livon-primary-active, #D0357B); }
 
 /* Mobile Fixed Bar */
 .mobile-fixed {
+  grid-template-columns: repeat(3, 1fr);
   background: rgba(255, 255, 255, 0.96);
   border-top: 1px solid var(--livon-hairline, #D8E2E4);
 }
