@@ -246,3 +246,24 @@ function selectCaseTab(key) {
 caseTabs.forEach(tab => {
   tab.addEventListener("click", () => selectCaseTab(tab.dataset.caseTab));
 });
+
+// Featured press case media switcher (editorial image vs embedded KBS/KakaoTV video)
+const caseMediaTabs = [...document.querySelectorAll("[data-case-media]")];
+const caseMediaViews = [...document.querySelectorAll("[data-case-media-view]")];
+const caseVideoFrame = document.getElementById("case-taean-video");
+function selectCaseMedia(mode) {
+  caseMediaTabs.forEach(btn => btn.setAttribute("aria-selected", String(btn.dataset.caseMedia === mode)));
+  caseMediaViews.forEach(view => {
+    const show = view.dataset.caseMediaView === mode;
+    view.hidden = !show;
+  });
+  if (mode === "video" && caseVideoFrame && !caseVideoFrame.getAttribute("src")) {
+    caseVideoFrame.setAttribute("src", caseVideoFrame.dataset.src || "");
+  }
+}
+caseMediaTabs.forEach(btn => {
+  btn.addEventListener("click", () => selectCaseMedia(btn.dataset.caseMedia));
+});
+document.querySelectorAll("[data-play-case-video]").forEach(btn => {
+  btn.addEventListener("click", () => selectCaseMedia("video"));
+});

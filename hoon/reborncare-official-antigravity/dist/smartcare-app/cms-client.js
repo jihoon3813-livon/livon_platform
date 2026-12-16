@@ -608,9 +608,9 @@
         args: {
           name: String(name || "").trim(),
           phone: String(phone || "").trim(),
-          region: String(region || "스마트케어").trim(),
-          preferredStartDate: "스마트케어 설치 상담",
-          message: memo ? `[리본스마트케어] ${memo}` : "[리본스마트케어] 설치 상담 신청",
+          region: String(region || "리본 AI홈케어").trim(),
+          preferredStartDate: "리본 AI홈케어 설치 상담",
+          message: memo ? `[리본 AI홈케어] ${memo}` : "[리본 AI홈케어] 설치 상담 신청",
           landingSlug: slug === "main" ? "smartcare" : slug,
           sessionId,
           referrer: document.referrer || "",
@@ -629,10 +629,12 @@
 
   function applyIntegratedSmartCareSettings(s) {
     if (!s) return;
+    const isLegacyPriceOrKit = (val) => typeof val === "string" && (val.includes("55,000") || val.includes("8종 11대") || val.includes("8종11대"));
+
     applyTopBar({
       enabled: s.topBarEnabled !== false,
       badge: s.topBarBadge,
-      text: s.topBarText,
+      text: isLegacyPriceOrKit(s.topBarText) ? undefined : s.topBarText,
       ctaText: s.topBarCtaText,
       ctaAction: s.topBarCtaAction || "#plans",
     }, "smartcare");
@@ -649,9 +651,9 @@
       const b = strip.querySelector("b");
       const price = strip.querySelector(".strip-price");
       const note = strip.querySelector("small");
-      if (b && s.stripText) b.textContent = s.stripText;
-      if (price && s.stripPrice) price.textContent = s.stripPrice;
-      if (note && s.stripNote) note.textContent = s.stripNote;
+      if (b && s.stripText && !isLegacyPriceOrKit(s.stripText)) b.textContent = s.stripText;
+      if (price && s.stripPrice && !isLegacyPriceOrKit(s.stripPrice)) price.textContent = s.stripPrice;
+      if (note && s.stripNote && !s.stripNote.includes("약정 없음")) note.textContent = s.stripNote;
     }
 
     if (s.consultPhone) {

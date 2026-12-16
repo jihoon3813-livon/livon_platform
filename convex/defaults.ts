@@ -205,16 +205,16 @@ export function parseUserAgent(uaRaw?: string): {
 
 export const DEFAULT_SMARTCARE_SETTINGS = {
   topBarEnabled: false,
-  topBarBadge: "한시 프로모션",
-  topBarText: "돌봄 장비 8종 11대 + 기본 LTE 통신료 포함 월 55,000원 특별 혜택 진행 중",
+  topBarBadge: "리본 AI홈케어",
+  topBarText: "돌봄 장비 5종 8대 + 기본 LTE 통신료 포함 월 77,000원 구독 안내",
   topBarCtaText: "혜택 확인하기 →",
   topBarCtaAction: "#plans",
   heroEyebrow: "부모님 댁에서 온 생활 알림",
   heroTitle: "오늘도, <em>안부</em>가<br>도착했어요.",
   heroCtaText: "우리 집 설치 상담",
-  stripText: "설치비·장비 8종 11대·기본 LTE 통신료 포함",
-  stripPrice: "월 55,000원",
-  stripNote: "부가세 포함 · 약정 없음",
+  stripText: "설치비·장비 5종 8대·기본 LTE 통신료 포함",
+  stripPrice: "월 77,000원",
+  stripNote: "36개월 약정 · 부가세 포함",
   consultPhone: "1600-7835",
   footerEmail: "care@livonsmartcare.co.kr",
 };
