@@ -46,8 +46,8 @@ $$('[data-mode]').forEach(b=>b.onclick=()=>{
  press('[data-mode]',b);const device=b.dataset.mode==='device';
  $('#deviceView').hidden=!device;$('#roomView').hidden=device;
 });
-const product=$('#consultProduct'),topic=$('#consultTopic'),consult=$('#consultDialog'),care=$('#careDialog'),specDialog=$('#productSpecDialog');
-let copiedTimer;
+const product=$('#consultProduct'),consult=$('#consultDialog'),care=$('#careDialog'),specDialog=$('#productSpecDialog');
+let currentTopic='설치 가능 여부';
 let catalogProducts=[
  {name:'LG가전',model:'LG가전',summary:'매일 쓰는 가전을 바꿀 때',fallbackArt:'art0',specs:[{label:'구분',value:'LG전자 생활·주방·헬스케어 가전'},{label:'약정',value:'60개월 렌탈 · 만기 후 고객 소유'}]},
  {name:'매트리스',model:'매트리스',summary:'부모님 잠자리를 새로 준비할 때',fallbackArt:'art1',specs:[{label:'구분',value:'시니어 맞춤 프리미엄 매트리스'},{label:'약정',value:'60개월 렌탈 · 만기 후 고객 소유'}]},
@@ -60,16 +60,14 @@ const summaries={
  '렌탈료와 만기 조건':'60개월 납부 후 소유권과 월 16,500원 멤버십에 포함된 기능을 알고 싶습니다.',
  '이전 설치와 중도해지':'이사나 시설 입소 시 이전 설치 비용과 중도해지 정산 기준을 알고 싶습니다.'
 };
-function draft(){
- $('#memoText').textContent='리본 안심케어 60 월 59,800원 상품을 문의드립니다. '+(product.value?'관심 제품은 '+product.value+'입니다. ':'')+summaries[topic.value];
- clearTimeout(copiedTimer); $('#copy span').textContent='메모 복사';
+function buildConsultMessage(){
+ return '리본 안심케어 60 월 59,800원 상품을 문의드립니다. '+(product.value?'선택한 사은품은 '+product.value+'입니다. ':'')+(summaries[currentTopic]||'');
 }
 function choose(s){
  product.value=s;
  $$('[data-item]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.item===s)));
  $('#choiceCta').textContent=s?s+' 상담하기':'제품 선택 상담하기';
  $('#picked').textContent=s?'헬스케어 제품 1종 · '+s:'헬스케어 제품 1종 선택';
- draft();
 }
 function esc(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function openSpecModal(p){
@@ -98,7 +96,7 @@ function openSpecModal(p){
   ?specs.map(s=>`<div><dt>${esc(s.label)}</dt><dd>${esc(s.value)}</dd></div>`).join('')
   :'<div><dt>안내</dt><dd>상세 모델 및 규격은 상담 시 안내해 드립니다.</dd></div>';
  $('#specPickBtn').onclick=()=>{choose(itemName);specDialog.close()};
- $('#specConsultBtn').onclick=()=>{choose(itemName);specDialog.close();topic.value='제품 모델과 규격';if(consultDone&&!consultDone.hidden){consultDone.hidden=true;consultForm.hidden=false}draft();consult.showModal();consult.scrollTop=0};
+ $('#specConsultBtn').onclick=()=>{choose(itemName);specDialog.close();currentTopic='제품 모델과 규격';if(consultDone&&!consultDone.hidden){consultDone.hidden=true;consultForm.hidden=false}consult.showModal();consult.scrollTop=0};
  specDialog.showModal();
  specDialog.scrollTop=0;
 }
@@ -165,16 +163,7 @@ bindChoiceCards();
   }
  }catch{}
 })();
-product.onchange=()=>choose(product.value);topic.onchange=draft;
-$('#copy').onclick=async()=>{
- const memo=$('#memoText'),label=$('#copy span');
- try{await navigator.clipboard.writeText(memo.textContent);label.textContent='복사했어요'}
- catch{
-  const range=document.createRange(),sel=window.getSelection();range.selectNodeContents(memo);sel.removeAllRanges();sel.addRange(range);
-  try{if(document.execCommand('copy')){label.textContent='복사했어요';sel.removeAllRanges()}else{label.textContent='선택된 문구를 복사하세요'}}catch{label.textContent='선택된 문구를 복사하세요'}
- }
- clearTimeout(copiedTimer);copiedTimer=setTimeout(()=>label.textContent='메모 복사',3500);
-};
+product.onchange=()=>choose(product.value);
 $$('dialog').forEach(d=>{
  d.querySelector('.dismiss').onclick=()=>d.close();
  d.addEventListener('click',e=>{if(e.target===d)d.close()});
@@ -185,13 +174,13 @@ $$('[data-consult]').forEach(b=>{
  b.onclick=()=>{
   menu(false);
   if(care.open)care.close();
-  if(b.dataset.topic)topic.value=b.dataset.topic;
-  else if(b.id==='choiceCta')topic.value='제품 모델과 규격';
-  else if(b.closest('#price'))topic.value='렌탈료와 만기 조건';
-  else if(b.closest('#roomView'))topic.value='설치 가능 여부';
+  if(b.dataset.topic)currentTopic=b.dataset.topic;
+  else if(b.id==='choiceCta')currentTopic='제품 모델과 규격';
+  else if(b.closest('#price'))currentTopic='렌탈료와 만기 조건';
+  else if(b.closest('#roomView'))currentTopic='설치 가능 여부';
   if(consultDone&&!consultDone.hidden){consultDone.hidden=true;consultForm.hidden=false}
   if(consultError)showError('');
-  draft();consult.showModal();consult.scrollTop=0;
+  consult.showModal();consult.scrollTop=0;
  };
 });
 const menuBtn=$('#navBtn'),nav=$('#nav');
@@ -210,7 +199,7 @@ function position(){
  links.forEach(a=>a.classList.toggle('on',a===current));
  mobile.hidden=$('.hero').getBoundingClientRect().bottom>80||$('.outro').getBoundingClientRect().top<window.innerHeight-60;
 }
-window.addEventListener('scroll',position,{passive:true});window.addEventListener('resize',position);position();draft();
+window.addEventListener('scroll',position,{passive:true});window.addEventListener('resize',position);position();
 
 function getSessionId(){
  try{
@@ -296,8 +285,8 @@ if(consultForm){
       name,
       phone,
       region,
-      preferredStartDate:topic.value,
-      message:$('#memoText').textContent,
+      preferredStartDate:currentTopic,
+      message:buildConsultMessage(),
       productCode:'LIVON_CARE_60',
       productName:'리본 안심케어 60',
       selectedOption:selected,

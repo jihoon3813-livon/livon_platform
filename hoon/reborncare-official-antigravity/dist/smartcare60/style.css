@@ -196,7 +196,7 @@ dialog p,dialog dd{color:var(--text);font-size:1rem;line-height:1.7}
 dialog .eyebrow{font-size:.92rem;margin-bottom:7px}
 dialog dl{margin:20px 0 24px}
 dialog dt{font-weight:700;margin:14px 0 3px}
-.form-row{display:grid;grid-template-columns:1fr 1.15fr;gap:12px;margin:23px 0 16px}
+.form-row{display:grid;grid-template-columns:1fr;gap:12px;margin:20px 0 14px}
 .form-row label{font-size:.94rem;font-weight:700}
 select{margin-top:7px;display:block;font-weight:400;border:1px solid #dcd5df;border-radius:13px;padding:12px 27px 12px 12px;width:100%;appearance:none;color:var(--ink);background:url("data:image/svg+xml,%3Csvg viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m4 7 6 6 6-6' stroke='%23504352' fill='none' stroke-width='2'/%3E%3C/svg%3E") right 10px center/16px no-repeat;font-size:1rem}
 .memo{padding:18px 20px;background:var(--soft);border-radius:16px}
