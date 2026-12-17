@@ -1,6 +1,75 @@
-import { mutation, MutationCtx } from "./_generated/server";
+import { internalAction, mutation, MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { classifyChannel } from "./defaults";
+
+const DISCORD_WEBHOOK_URL =
+  "https://discordapp.com/api/webhooks/1582982732844105999/ioUzGlkY_p4gwKB7GqAra1HEu2xzUZgnhnYd2VrTgAeGi7DJ1qtBoEvMcabrFS3TRc1F";
+
+function formatKstTimestamp(ms: number): string {
+  const d = new Date(ms + 9 * 60 * 60 * 1000);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${y}-${m}-${day} ${hh}:${mm} (KST)`;
+}
+
+export const notifyDiscordWebhook = internalAction({
+  args: {
+    category: v.string(),
+    code: v.string(),
+    name: v.string(),
+    phone: v.string(),
+    source: v.optional(v.string()),
+    region: v.optional(v.string()),
+    option: v.optional(v.string()),
+    message: v.optional(v.string()),
+  },
+  handler: async (_ctx, args) => {
+    const fields: Array<{ name: string; value: string; inline?: boolean }> = [
+      { name: "접수번호", value: args.code || "-", inline: true },
+      { name: "신청자", value: args.name || "-", inline: true },
+      { name: "연락처", value: args.phone || "-", inline: true },
+    ];
+    if (args.source) {
+      fields.push({ name: "유입 / 상품", value: args.source, inline: true });
+    }
+    if (args.region) {
+      fields.push({ name: "지역", value: args.region, inline: true });
+    }
+    if (args.option) {
+      fields.push({ name: "선택 옵션", value: args.option, inline: true });
+    }
+    if (args.message) {
+      fields.push({
+        name: "내용",
+        value: args.message.slice(0, 900),
+        inline: false,
+      });
+    }
+    fields.push({
+      name: "접수 시각",
+      value: formatKstTimestamp(Date.now()),
+      inline: false,
+    });
+
+    await fetch(DISCORD_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        embeds: [
+          {
+            title: `🔔 [${args.category}] 신규 상담/신청이 접수되었습니다`,
+            color: 0xe65b9a,
+            fields,
+          },
+        ],
+      }),
+    });
+  },
+});
 
 function normalizePhone(raw: string): string {
   return raw.replace(/\D/g, "");
@@ -144,6 +213,16 @@ export const submitCareRequest = mutation({
       createdAt: Date.now(),
       ...meta,
     });
+    await ctx.scheduler.runAfter(0, internal.submissions.notifyDiscordWebhook, {
+      category: isCare60 ? "리본 AI홈케어 60" : args.productName?.trim() || "간병/상담 신청",
+      code: requestCode,
+      name: args.name.trim(),
+      phone: args.phone.trim(),
+      source: meta.landingName,
+      region: args.region.trim(),
+      option: args.selectedOption?.trim() || undefined,
+      message: args.message?.trim() || undefined,
+    });
     return { id, requestCode, status: "pending" };
   },
 });
@@ -196,6 +275,16 @@ export const submitCareRegistration = mutation({
       registrationCode,
       createdAt: Date.now(),
     });
+    await ctx.scheduler.runAfter(0, internal.submissions.notifyDiscordWebhook, {
+      category: "간병 등록",
+      code: registrationCode,
+      name: args.receiverName.trim(),
+      phone: args.receiverPhone.trim(),
+      source: "간병등록 폼",
+      region: [args.baseAddress?.trim(), args.detailAddress.trim()].filter(Boolean).join(" "),
+      option: `${args.applyType.trim()} / ${args.accidentType.trim()}`,
+      message: `대상자: ${args.patientName.trim()} (${args.relation.trim()}) · 시작일: ${args.startDate.trim()} · ${args.accidentDetail.trim()}`,
+    });
     return { id, registrationCode, status: "pending" };
   },
 });
@@ -218,6 +307,14 @@ export const submitMembershipHelp = mutation({
       requestCode,
       createdAt: Date.now(),
       ...meta,
+    });
+    await ctx.scheduler.runAfter(0, internal.submissions.notifyDiscordWebhook, {
+      category: "멤버십 문의",
+      code: requestCode,
+      name: args.name.trim(),
+      phone: args.phone.trim(),
+      source: meta.landingName,
+      message: args.message.trim(),
     });
     return { id, requestCode, status: "pending" };
   },
@@ -245,6 +342,15 @@ export const submitCaregiverApplication = mutation({
       requestCode,
       createdAt: Date.now(),
       ...meta,
+    });
+    await ctx.scheduler.runAfter(0, internal.submissions.notifyDiscordWebhook, {
+      category: "간병인 지원",
+      code: requestCode,
+      name: args.name.trim(),
+      phone: args.phone.trim(),
+      source: meta.landingName,
+      region: args.region.trim(),
+      option: `경력: ${args.experience.trim()} · 시작가능: ${args.availableStart.trim()}`,
     });
     return { id, requestCode, status: "pending" };
   },
@@ -274,6 +380,15 @@ export const submitPartnerInquiry = mutation({
       requestCode,
       createdAt: Date.now(),
       ...meta,
+    });
+    await ctx.scheduler.runAfter(0, internal.submissions.notifyDiscordWebhook, {
+      category: "기업·제휴 문의",
+      code: requestCode,
+      name: `${args.company.trim()} (${args.contactName.trim()})`,
+      phone: args.phone.trim(),
+      source: meta.landingName,
+      option: args.partnershipType.trim(),
+      message: args.message.trim(),
     });
     return { id, requestCode, status: "pending" };
   },

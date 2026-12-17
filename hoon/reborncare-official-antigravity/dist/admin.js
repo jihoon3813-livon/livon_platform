@@ -478,24 +478,70 @@
     }
   }
 
+  function syncNavGroupBadges() {
+    document.querySelectorAll(".nav-group.is-collapsible").forEach((group) => {
+      const groupBadge = group.querySelector(".nav-group-badge");
+      if (!groupBadge) return;
+      let total = 0;
+      group.querySelectorAll(".nav-group-items .nav-badge").forEach((b) => {
+        if (!b.hidden) {
+          const n = parseInt(b.textContent || "0", 10);
+          if (Number.isFinite(n) && n > 0) total += n;
+        }
+      });
+      if (total > 0) {
+        groupBadge.textContent = String(total);
+        groupBadge.hidden = false;
+      } else {
+        groupBadge.hidden = true;
+      }
+    });
+  }
+
   async function refreshMembershipNavBadges() {
     if (!adminToken) return;
+    const setBadge = (id, count) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (count > 0) {
+        el.textContent = String(count);
+        el.hidden = false;
+      } else {
+        el.hidden = true;
+      }
+    };
     try {
-      const b = await cq("memberships:getNavBadges", { token: adminToken });
-      const setBadge = (id, count) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        if (count > 0) {
-          el.textContent = String(count);
-          el.hidden = false;
-        } else {
-          el.hidden = true;
-        }
-      };
-      setBadge("badge-careplus:members", b?.careplus?.newMembers || 0);
-      setBadge("badge-careplus:applications", b?.careplus?.pendingTotal || 0);
-      setBadge("badge-lifecare:members", b?.lifecare?.newMembers || 0);
-      setBadge("badge-lifecare:applications", b?.lifecare?.pendingTotal || 0);
+      const [b, consultData, careRegData] = await Promise.all([
+        cq("memberships:getNavBadges", { token: adminToken }).catch(() => null),
+        cq("admin:listConsultations", { token: adminToken }).catch(() => null),
+        cq("admin:listCareRegistrations", { token: adminToken }).catch(() => null),
+      ]);
+      if (b) {
+        setBadge("badge-careplus:members", b?.careplus?.newMembers || 0);
+        setBadge("badge-careplus:applications", b?.careplus?.pendingTotal || 0);
+        setBadge("badge-lifecare:members", b?.lifecare?.newMembers || 0);
+        setBadge("badge-lifecare:applications", b?.lifecare?.pendingTotal || 0);
+      }
+      if (consultData) {
+        const items = consultData.items || [];
+        setBadge("navPendingBadge", consultData.statusCounts?.pending || 0);
+        setBadge(
+          "badge-smartcare:applications",
+          items.filter((i) => i.landingSlug === "smartcare" && i.status === "pending").length
+        );
+        setBadge(
+          "badge-smartcare60:applications",
+          items.filter((i) => i.landingSlug === "smartcare60" && i.status === "pending").length
+        );
+        setBadge(
+          "badge-hyodo:applications",
+          items.filter((i) => i.landingSlug === "hyodo" && i.status === "pending").length
+        );
+      }
+      if (careRegData) {
+        setBadge("navCareRegBadge", careRegData.statusCounts?.pending || 0);
+      }
+      syncNavGroupBadges();
     } catch {}
   }
 
@@ -508,6 +554,7 @@
     } else {
       badge.hidden = true;
     }
+    syncNavGroupBadges();
   }
 
   function renderStatusBadge(status) {

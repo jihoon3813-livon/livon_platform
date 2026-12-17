@@ -1213,3 +1213,7 @@ a { color: inherit; text-decoration: none; }
 .sc60-thumb-del:hover {
   background: #ba2842;
 }
+.nav-group-badge {
+  margin-left: auto;
+  margin-right: 6px;
+}

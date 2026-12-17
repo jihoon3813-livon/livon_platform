@@ -1,5 +1,6 @@
 import { internalMutation, mutation, MutationCtx, query, QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 
 // ── Shared Auth Helpers ──
@@ -554,6 +555,15 @@ export const submitPartnerProposal = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await ctx.scheduler.runAfter(0, internal.submissions.notifyDiscordWebhook, {
+      category: `${args.serviceType === "lifecare" ? "라이프케어" : "케어플러스"} · 제휴 제안`,
+      code: String(id).slice(-8).toUpperCase(),
+      name: `${args.company.trim()} (${args.contactName.trim()})`,
+      phone: args.phone.trim(),
+      source: args.serviceType,
+      option: args.title?.trim() || "제휴 제안",
+      message: args.message.trim(),
+    });
     return { id, ok: true };
   },
 });
@@ -622,6 +632,15 @@ export const submitServiceApplication = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await ctx.scheduler.runAfter(0, internal.submissions.notifyDiscordWebhook, {
+      category: `${args.serviceType === "lifecare" ? "라이프케어" : "케어플러스"} · 서비스 신청`,
+      code: String(id).slice(-8).toUpperCase(),
+      name: args.applicantName.trim() || member?.name || "-",
+      phone: args.phone.trim() || member?.phone || "-",
+      source: member?.partnerName || args.partnerName?.trim() || args.serviceType,
+      option: args.serviceName.trim(),
+      message: args.message.trim(),
+    });
     return { id, ok: true };
   },
 });
@@ -652,6 +671,15 @@ export const submitMemberInquiry = mutation({
       status: "접수",
       createdAt: now,
       updatedAt: now,
+    });
+    await ctx.scheduler.runAfter(0, internal.submissions.notifyDiscordWebhook, {
+      category: `${member.serviceType === "lifecare" ? "라이프케어" : "케어플러스"} · 1:1 문의`,
+      code: String(id).slice(-8).toUpperCase(),
+      name: member.name,
+      phone: member.phone,
+      source: member.partnerName || member.serviceType,
+      option: args.title.trim(),
+      message: args.message.trim(),
     });
     return { id, ok: true };
   },

@@ -213,7 +213,7 @@
   <div class="consult-fields">
     <label class="consult-field">성함<input id="consultName" name="name" type="text" placeholder="홍길동" autocomplete="name" required></label>
     <label class="consult-field">연락처<input id="consultPhone" name="phone" type="tel" placeholder="010-0000-0000" autocomplete="tel" inputmode="numeric" required></label>
-    <label class="consult-field full">설치 희망 시·군·구<input id="consultRegion" name="region" type="text" placeholder="예: 서울시 강남구" required></label>
+    <div class="consult-field full"><span>설치 희망 시·군·구</span><div class="region-selects"><select id="consultSido" aria-label="시/도 선택" required><option value="">시/도 선택</option></select><select id="consultSigungu" aria-label="시/군/구 선택" required disabled><option value="">시/군/구 선택</option></select></div></div>
   </div>
   <label class="consult-agree"><input id="consultAgree" type="checkbox" required><span>상담 접수 및 안내를 위한 개인정보(성함·연락처·설치 지역) 수집·이용에 동의합니다. (상담 완료 후 관련 법령에 따라 보관·파기)</span></label>
   <p class="consult-msg" id="consultError" role="alert" hidden></p>
