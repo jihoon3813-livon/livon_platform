@@ -158,7 +158,7 @@ h2{font-size:clamp(2.32rem,3.25vw,3.12rem);line-height:1.31}
 .spec-list dt{color:var(--note);font-weight:700}
 .spec-list dd{margin:0;color:var(--ink);word-break:keep-all}
 .spec-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.choice-action{justify-content:center;margin-top:25px}
+.choice-action{justify-content:center;gap:12px;flex-wrap:wrap;margin-top:25px}
 .price-grid{grid-template-columns:1fr 1.08fr}
 .bill{border-radius:30px;background:var(--plum);color:#fff;padding:42px 9%}
 .bill span,.after span{color:#ffb5d0;font-weight:700;font-size:1.03rem}

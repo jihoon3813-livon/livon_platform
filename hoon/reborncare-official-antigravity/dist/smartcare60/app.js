@@ -110,14 +110,19 @@ function bindChoiceCards(){
   if(prod)openSpecModal(prod);
  });
 }
+let expandedChoices=false;
+let lastLoadedCols=3,lastLoadedItems=[];
 function renderProductChoices(cols,items){
  const grid=$('.choices');
  if(!grid)return;
- const c=cols===4?4:3;
+ lastLoadedCols=cols===4?4:3;
+ lastLoadedItems=Array.isArray(items)?items:[];
+ const c=lastLoadedCols;
  const limit=c===4?8:9;
- const visible=(Array.isArray(items)?items:[]).filter(p=>p&&p.visible!==false).slice(0,limit);
- if(!visible.length)return;
- catalogProducts=visible;
+ const allVisible=lastLoadedItems.filter(p=>p&&p.visible!==false);
+ if(!allVisible.length)return;
+ const visible=expandedChoices?allVisible:allVisible.slice(0,limit);
+ catalogProducts=allVisible;
  grid.classList.remove('cols-3','cols-4');
  grid.classList.add(c===4?'cols-4':'cols-3');
  grid.innerHTML=visible.map((p,idx)=>{
@@ -131,9 +136,19 @@ function renderProductChoices(cols,items){
   const modelHtml=modelCode&&modelCode!==displayName?`<span class="choice-model">${esc(modelCode)}</span>`:'';
   return `<button type="button" data-item="${esc(rawName)}" data-prod-idx="${idx}" aria-pressed="${String(product.value===rawName)}"><span class="tick"><svg><use href="#check"/></svg></span>${mediaHtml}<b>${esc(displayName)}</b>${modelHtml}<small>${esc(p.summary||'')}</small></button>`;
  }).join('');
+ const moreBtn=$('#choiceMoreBtn');
+ if(moreBtn){
+  if(allVisible.length>limit){
+   moreBtn.hidden=false;
+   moreBtn.textContent=expandedChoices?'제품 접기':`제품 더보기 (+${allVisible.length-limit})`;
+   moreBtn.onclick=()=>{expandedChoices=!expandedChoices;renderProductChoices(lastLoadedCols,lastLoadedItems)};
+  }else{
+   moreBtn.hidden=true;
+  }
+ }
  const prev=product.value;
- product.innerHTML='<option value="">상담 후 결정</option>'+visible.map(p=>`<option>${esc(p.name||p.model||'')}</option>`).join('');
- if(visible.some(p=>(p.name||p.model)===prev))product.value=prev;
+ product.innerHTML='<option value="">상담 후 결정</option>'+allVisible.map(p=>`<option>${esc(p.name||p.model||'')}</option>`).join('');
+ if(allVisible.some(p=>(p.name||p.model)===prev))product.value=prev;
  bindChoiceCards();
 }
 bindChoiceCards();
