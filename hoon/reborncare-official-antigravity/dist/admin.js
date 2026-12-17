@@ -89,8 +89,32 @@
       "홈페이지 하단 고객케어센터, 사업자 법적 정보, 푸터 메뉴, 약관 및 어드민 바로가기를 관리합니다.",
     ],
     smartcare: [
-      "리본스마트케어 사이트 관리",
-      "리본스마트케어(/smartcare) 프로모션 배너, 히어로 문구, 구독 요금 띠 배너 및 상담 연락처를 통합 관리합니다.",
+      "리본 AI홈케어 · 사이트 관리",
+      "리본 AI홈케어(/smartcare) 프로모션 배너, 히어로 문구, 구독 요금 띠 배너 및 상담 연락처를 통합 관리합니다.",
+    ],
+    "smartcare:applications": [
+      "리본 AI홈케어 · 신청관리",
+      "리본 AI홈케어(/smartcare) 상담 및 설치 신청 내역을 조회하고 상태를 관리합니다.",
+    ],
+    "smartcare:stats": [
+      "리본 AI홈케어 · 통계관리",
+      "리본 AI홈케어(/smartcare) 일자별 방문 추이, 유입경로 및 IP 통계를 확인합니다.",
+    ],
+    "smartcare60:applications": [
+      "리본 AI홈케어 60 · 신청관리",
+      "리본 AI홈케어 60(/smartcare60) 상담 및 설치 신청 내역을 조회하고 상태를 관리합니다.",
+    ],
+    "smartcare60:stats": [
+      "리본 AI홈케어 60 · 통계관리",
+      "리본 AI홈케어 60(/smartcare60) 일자별 방문 추이, 유입경로 및 IP 통계를 확인합니다.",
+    ],
+    "hyodo:applications": [
+      "효도한팩 · 신청관리",
+      "효도한팩(/hyodo) 상담 및 상품 신청 내역을 조회하고 상태를 관리합니다.",
+    ],
+    "hyodo:stats": [
+      "효도한팩 · 통계관리",
+      "효도한팩(/hyodo) 일자별 방문 추이, 유입경로 및 IP 통계를 확인합니다.",
     ],
     security: [
       "보안 · 비밀번호 설정",
@@ -321,6 +345,40 @@
 
   document.getElementById("logoutBtn")?.addEventListener("click", () => handleLogout(true));
 
+  // Collapsible sidebar product groups
+  const OPEN_GROUPS_KEY = "livon_admin_open_groups";
+  function saveOpenGroups() {
+    try {
+      const open = Array.from(document.querySelectorAll(".nav-group.is-collapsible.is-open")).map((g) => g.dataset.group);
+      localStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(open));
+    } catch {}
+  }
+  function restoreOpenGroups() {
+    let saved = [];
+    try {
+      saved = JSON.parse(localStorage.getItem(OPEN_GROUPS_KEY) || "[]");
+      if (!Array.isArray(saved)) saved = [];
+    } catch {
+      saved = [];
+    }
+    document.querySelectorAll(".nav-group.is-collapsible").forEach((g) => {
+      const isOpen = saved.includes(g.dataset.group);
+      g.classList.toggle("is-open", isOpen);
+      g.querySelector(".nav-group-toggle")?.setAttribute("aria-expanded", String(isOpen));
+    });
+  }
+  restoreOpenGroups();
+  document.querySelectorAll(".nav-group-toggle").forEach((toggle) => {
+    toggle.addEventListener("click", () => {
+      const group = toggle.closest(".nav-group");
+      if (!group) return;
+      const willOpen = !group.classList.contains("is-open");
+      group.classList.toggle("is-open", willOpen);
+      toggle.setAttribute("aria-expanded", String(willOpen));
+      saveOpenGroups();
+    });
+  });
+
   // Sidebar navigation
   document.querySelectorAll("[data-nav]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -342,7 +400,16 @@
   async function switchView(view) {
     currentView = view;
     document.querySelectorAll("[data-nav]").forEach((b) => {
-      b.classList.toggle("is-active", b.dataset.nav === view);
+      const active = b.dataset.nav === view;
+      b.classList.toggle("is-active", active);
+      if (active) {
+        const group = b.closest(".nav-group.is-collapsible");
+        if (group && !group.classList.contains("is-open")) {
+          group.classList.add("is-open");
+          group.querySelector(".nav-group-toggle")?.setAttribute("aria-expanded", "true");
+          saveOpenGroups();
+        }
+      }
     });
     const [title, sub] = VIEW_META[view] || ["관리자 콘솔", ""];
     document.getElementById("pageTitle").textContent = title;
@@ -353,9 +420,25 @@
 
     try {
       if (view === "overview") await renderOverview(main);
-      else if (view === "consultations") await renderConsultations(main);
+      else if (view === "consultations") {
+        consultFilter = { status: "all", category: "all", landing: "all", search: "" };
+        await renderConsultations(main);
+      }
       else if (view === "careRegistrations") await renderCareRegistrations(main);
-      else if (view === "analytics") await renderAnalytics(main);
+      else if (view === "analytics") {
+        analyticsState.landingSlug = "all";
+        await renderAnalytics(main);
+      }
+      else if (view === "smartcare:applications" || view === "smartcare60:applications" || view === "hyodo:applications") {
+        const slug = view.split(":")[0];
+        consultFilter = { status: "all", category: "all", landing: slug, search: "" };
+        await renderConsultations(main);
+      }
+      else if (view === "smartcare:stats" || view === "smartcare60:stats" || view === "hyodo:stats") {
+        const slug = view.split(":")[0];
+        analyticsState.landingSlug = slug;
+        await renderAnalytics(main);
+      }
       else if (view === "hero") await renderHeroManager(main);
       else if (view === "popups") await renderPopupsAndBanner(main);
       else if (view === "landings") await renderLandingsManager(main);
@@ -865,9 +948,14 @@
     const cc = consultationsCache.categoryCounts || {};
     const filtered = getFilteredConsultations();
 
-    const landingSet = new Map([["main", "공식 메인 홈페이지"]]);
+    const landingSet = new Map([
+      ["main", "공식 메인 홈페이지"],
+      ["smartcare", "리본 AI홈케어"],
+      ["smartcare60", "리본 AI홈케어 60"],
+      ["hyodo", "효도한팩"],
+    ]);
     for (const i of consultationsCache.items || []) {
-      if (i.landingSlug) landingSet.set(i.landingSlug, i.landingName || i.landingSlug);
+      if (i.landingSlug) landingSet.set(i.landingSlug, i.landingName || landingSet.get(i.landingSlug) || i.landingSlug);
     }
 
     const statusOrder = [
@@ -1322,6 +1410,12 @@
 
   function paintAnalyticsView(container, data) {
     const { kpi, dailySeries, channelBreakdown, referrerBreakdown, utmBreakdown, ipBreakdown, landingBreakdown, deviceStats, recentLogs, landingOptions } = data;
+    const mergedLandingOptions = [...(landingOptions || [])];
+    for (const [slug, name] of [["smartcare", "리본 AI홈케어"], ["smartcare60", "리본 AI홈케어 60"], ["hyodo", "효도한팩"]]) {
+      if (!mergedLandingOptions.some((o) => o.slug === slug)) {
+        mergedLandingOptions.push({ slug, name });
+      }
+    }
     const maxPv = Math.max(1, ...dailySeries.map((d) => d.pv));
     const maxHour = Math.max(1, ...(deviceStats.hourly || [1]));
 
@@ -1340,7 +1434,7 @@
 
           <select id="anaLanding">
             <option value="all" ${analyticsState.landingSlug === "all" ? "selected" : ""}>전체 페이지 통합</option>
-            ${(landingOptions || [])
+            ${mergedLandingOptions
               .map(
                 (o) =>
                   `<option value="${escapeHtml(o.slug)}" ${
@@ -3820,11 +3914,11 @@
     container.innerHTML = `
       <div class="card" style="margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
         <div>
-          <h3 style="margin:0 0 4px">리본스마트케어 통합 관리</h3>
+          <h3 style="margin:0 0 4px">리본 AI홈케어 통합 관리</h3>
           <p style="margin:0;color:var(--muted);font-size:13px">설치 상담 접수는 <b>상담 관리</b>에, 방문 통계는 <b>통계 분석</b>에 자동으로 통합 집계됩니다.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <a href="/smartcare" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">스마트케어 페이지 열기 ↗</a>
+          <a href="/smartcare" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">AI홈케어 페이지 열기 ↗</a>
         </div>
       </div>
 
@@ -3923,7 +4017,7 @@
       };
       try {
         await cm("admin:saveSmartCareSettings", { token: adminToken, smartcare });
-        showToast("리본스마트케어 설정이 저장되었습니다.", "success");
+        showToast("리본 AI홈케어 설정이 저장되었습니다.", "success");
       } catch (err) {
         showToast(err.message, "error");
       }

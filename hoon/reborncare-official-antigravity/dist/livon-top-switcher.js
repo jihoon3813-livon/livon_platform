@@ -57,10 +57,6 @@
             <span>라이프케어 160/320</span>
             <small>↗</small>
           </a>
-          <a href="/hyodo" class="livon-dropdown-item ${isHyodo ? "is-active" : ""}" role="menuitem">
-            <span>효도한팩</span>
-            <small>↗</small>
-          </a>
         </div>
       </div>
       <span class="livon-switcher-meta">CARE IN ADVANCE · 1600-7835</span>

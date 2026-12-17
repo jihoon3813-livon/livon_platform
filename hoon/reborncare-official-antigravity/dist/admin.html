@@ -89,59 +89,122 @@
           <span>통계 분석 (유입·IP)</span>
         </button>
 
-        <span class="nav-group-label">케어플러스 (CarePLUS)</span>
-        <button type="button" class="nav-item" data-nav="careplus:members">
-          <span class="nav-icon">👤</span>
-          <span>회원관리</span>
-          <b class="nav-badge" id="badge-careplus:members" hidden>0</b>
-        </button>
-        <button type="button" class="nav-item" data-nav="careplus:services">
-          <span class="nav-icon">🩺</span>
-          <span>서비스관리</span>
-        </button>
-        <button type="button" class="nav-item" data-nav="careplus:applications">
-          <span class="nav-icon">📋</span>
-          <span>신청관리</span>
-          <b class="nav-badge" id="badge-careplus:applications" hidden>0</b>
-        </button>
-        <button type="button" class="nav-item" data-nav="careplus:stats">
-          <span class="nav-icon">📈</span>
-          <span>통계관리</span>
-        </button>
-        <button type="button" class="nav-item" data-nav="careplus:settings">
-          <span class="nav-icon">⚙</span>
-          <span>설정</span>
-        </button>
+        <div class="nav-group is-collapsible" data-group="careplus">
+          <button type="button" class="nav-group-toggle" aria-expanded="false">
+            <span>케어플러스 (CarePLUS)</span>
+            <span class="nav-group-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="nav-item" data-nav="careplus:members">
+              <span class="nav-icon">👤</span>
+              <span>회원관리</span>
+              <b class="nav-badge" id="badge-careplus:members" hidden>0</b>
+            </button>
+            <button type="button" class="nav-item" data-nav="careplus:services">
+              <span class="nav-icon">🩺</span>
+              <span>서비스관리</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="careplus:applications">
+              <span class="nav-icon">📋</span>
+              <span>신청관리</span>
+              <b class="nav-badge" id="badge-careplus:applications" hidden>0</b>
+            </button>
+            <button type="button" class="nav-item" data-nav="careplus:stats">
+              <span class="nav-icon">📈</span>
+              <span>통계관리</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="careplus:settings">
+              <span class="nav-icon">⚙</span>
+              <span>설정</span>
+            </button>
+          </div>
+        </div>
 
-        <span class="nav-group-label">라이프케어 (LifeCare)</span>
-        <button type="button" class="nav-item" data-nav="lifecare:members">
-          <span class="nav-icon">👤</span>
-          <span>회원관리</span>
-          <b class="nav-badge" id="badge-lifecare:members" hidden>0</b>
-        </button>
-        <button type="button" class="nav-item" data-nav="lifecare:services">
-          <span class="nav-icon">🌿</span>
-          <span>서비스관리</span>
-        </button>
-        <button type="button" class="nav-item" data-nav="lifecare:applications">
-          <span class="nav-icon">📋</span>
-          <span>신청관리</span>
-          <b class="nav-badge" id="badge-lifecare:applications" hidden>0</b>
-        </button>
-        <button type="button" class="nav-item" data-nav="lifecare:stats">
-          <span class="nav-icon">📈</span>
-          <span>통계관리</span>
-        </button>
-        <button type="button" class="nav-item" data-nav="lifecare:settings">
-          <span class="nav-icon">⚙</span>
-          <span>설정</span>
-        </button>
+        <div class="nav-group is-collapsible" data-group="lifecare">
+          <button type="button" class="nav-group-toggle" aria-expanded="false">
+            <span>라이프케어 (LifeCare)</span>
+            <span class="nav-group-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="nav-item" data-nav="lifecare:members">
+              <span class="nav-icon">👤</span>
+              <span>회원관리</span>
+              <b class="nav-badge" id="badge-lifecare:members" hidden>0</b>
+            </button>
+            <button type="button" class="nav-item" data-nav="lifecare:services">
+              <span class="nav-icon">🌿</span>
+              <span>서비스관리</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="lifecare:applications">
+              <span class="nav-icon">📋</span>
+              <span>신청관리</span>
+              <b class="nav-badge" id="badge-lifecare:applications" hidden>0</b>
+            </button>
+            <button type="button" class="nav-item" data-nav="lifecare:stats">
+              <span class="nav-icon">📈</span>
+              <span>통계관리</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="lifecare:settings">
+              <span class="nav-icon">⚙</span>
+              <span>설정</span>
+            </button>
+          </div>
+        </div>
 
-        <span class="nav-group-label">리본스마트케어 (SmartCare)</span>
-        <button type="button" class="nav-item" data-nav="smartcare">
-          <span class="nav-icon">🏠</span>
-          <span>스마트케어 사이트 관리</span>
-        </button>
+        <div class="nav-group is-collapsible" data-group="smartcare">
+          <button type="button" class="nav-group-toggle" aria-expanded="false">
+            <span>리본 AI홈케어</span>
+            <span class="nav-group-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="nav-item" data-nav="smartcare">
+              <span class="nav-icon">🏠</span>
+              <span>사이트 관리</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="smartcare:applications">
+              <span class="nav-icon">📋</span>
+              <span>신청관리</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="smartcare:stats">
+              <span class="nav-icon">📈</span>
+              <span>통계관리</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="nav-group is-collapsible" data-group="smartcare60">
+          <button type="button" class="nav-group-toggle" aria-expanded="false">
+            <span>리본 AI홈케어 60</span>
+            <span class="nav-group-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="nav-item" data-nav="smartcare60:applications">
+              <span class="nav-icon">📋</span>
+              <span>신청관리</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="smartcare60:stats">
+              <span class="nav-icon">📈</span>
+              <span>통계관리</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="nav-group is-collapsible" data-group="hyodo">
+          <button type="button" class="nav-group-toggle" aria-expanded="false">
+            <span>효도한팩</span>
+            <span class="nav-group-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="nav-item" data-nav="hyodo:applications">
+              <span class="nav-icon">📋</span>
+              <span>신청관리</span>
+            </button>
+            <button type="button" class="nav-item" data-nav="hyodo:stats">
+              <span class="nav-icon">📈</span>
+              <span>통계관리</span>
+            </button>
+          </div>
+        </div>
 
         <span class="nav-group-label">사이트 · 마케팅 관리</span>
         <button type="button" class="nav-item" data-nav="hero">
