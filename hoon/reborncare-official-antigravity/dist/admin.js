@@ -1251,8 +1251,19 @@
       });
     });
 
+    container.querySelectorAll("tr[data-consult-row]").forEach((row) => {
+      row.addEventListener("click", (e) => {
+        if (e.target.closest("button, a, select, input, textarea, label")) return;
+        const item = (consultationsCache.items || []).find(
+          (x) => x.id === row.dataset.consultRow
+        );
+        if (item) openConsultationModal(item, container);
+      });
+    });
+
     container.querySelectorAll("[data-open-consult]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         const item = (consultationsCache.items || []).find(
           (x) => x.id === btn.dataset.openConsult
         );

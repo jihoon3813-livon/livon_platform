@@ -1217,3 +1217,15 @@ a { color: inherit; text-decoration: none; }
   margin-left: auto;
   margin-right: 6px;
 }
+.data-table tbody tr[data-consult-row],
+.data-table tbody tr[data-cr-row],
+.data-table tbody tr[data-view-member],
+.data-table tbody tr[data-open-app] {
+  cursor: pointer;
+}
+.data-table tbody tr[data-consult-row]:hover td,
+.data-table tbody tr[data-cr-row]:hover td,
+.data-table tbody tr[data-view-member]:hover td,
+.data-table tbody tr[data-open-app]:hover td {
+  background: #f6faf8;
+}
