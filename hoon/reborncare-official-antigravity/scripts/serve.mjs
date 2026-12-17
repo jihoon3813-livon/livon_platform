@@ -47,6 +47,10 @@ const server = http.createServer(async (req, res) => {
     pathname = '/membership.html';
   } else if (routePath === '/smartcare' || routePath === '/smartcare/') {
     pathname = '/smartcare.html';
+  } else if (routePath === '/smartcare60' || routePath === '/smartcare60/') {
+    pathname = '/smartcare60/index.html';
+  } else if (routePath === '/hyodo' || routePath === '/hyodo/') {
+    pathname = '/hyodo/index.html';
   } else if (routePath === '/admin' || routePath === '/admin/') {
     pathname = '/admin.html';
   } else if (routePath === '/partner' || routePath === '/partner/') {

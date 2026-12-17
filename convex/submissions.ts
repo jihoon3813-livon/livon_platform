@@ -42,6 +42,11 @@ async function buildTrackingMeta(
   const now = Date.now();
   const slug = args.landingSlug?.trim() || "main";
   let landingName = "공식 메인 홈페이지";
+  if (slug === "smartcare") {
+    landingName = "리본 AI홈케어";
+  } else if (slug === "smartcare60") {
+    landingName = "리본 AI홈케어 60";
+  }
   if (slug !== "main") {
     const lp = await ctx.db
       .query("landingPages")
@@ -109,17 +114,31 @@ export const submitCareRequest = mutation({
     region: v.string(),
     preferredStartDate: v.string(),
     message: v.optional(v.string()),
+    productCode: v.optional(v.string()),
+    productName: v.optional(v.string()),
+    selectedOption: v.optional(v.string()),
     ...optionalTrackingArgs,
   },
   handler: async (ctx, args) => {
-    const requestCode = makeRequestCode("RC");
-    const meta = await buildTrackingMeta(ctx, args, requestCode, "care");
+    const isCare60 =
+      args.productCode?.trim() === "LIVON_CARE_60" ||
+      args.landingSlug?.trim() === "smartcare60";
+    const requestCode = makeRequestCode(isCare60 ? "SC60" : "RC");
+    const meta = await buildTrackingMeta(
+      ctx,
+      args,
+      requestCode,
+      isCare60 ? "smartcare60" : "care"
+    );
     const id = await ctx.db.insert("careRequests", {
       name: args.name.trim(),
       phone: normalizePhone(args.phone),
       region: args.region.trim(),
       preferredStartDate: args.preferredStartDate.trim(),
       message: args.message?.trim() || undefined,
+      productCode: args.productCode?.trim() || undefined,
+      productName: args.productName?.trim() || undefined,
+      selectedOption: args.selectedOption?.trim() || undefined,
       status: "pending",
       requestCode,
       createdAt: Date.now(),

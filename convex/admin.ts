@@ -661,22 +661,57 @@ export const listConsultations = query({
     const items: any[] = [];
 
     for (const r of careReqs) {
+      const isSmartCare60 =
+        r.productCode === "LIVON_CARE_60" || r.landingSlug === "smartcare60";
+      const isSmartCare =
+        !isSmartCare60 &&
+        (r.productCode === "LIVON_CARE_36" || r.landingSlug === "smartcare");
+      const categoryLabel = isSmartCare60
+        ? "AI홈케어 60"
+        : isSmartCare
+        ? "AI홈케어"
+        : "간병 신청";
+      const productName =
+        r.productName ||
+        (isSmartCare60
+          ? "리본 안심케어 60 (60개월 · 월 59,800원)"
+          : isSmartCare
+          ? "리본 AI홈케어 (36개월)"
+          : "");
+      const details = [
+        { label: "신청자 이름", value: r.name },
+        { label: "연락처", value: r.phone },
+      ];
+      if (productName) {
+        details.push({
+          label: "신청 상품",
+          value: r.productCode ? `${productName} [${r.productCode}]` : productName,
+        });
+      }
+      if (r.selectedOption) {
+        details.push({ label: "관심 헬스케어 제품", value: r.selectedOption });
+      }
+      details.push(
+        { label: isSmartCare60 || isSmartCare ? "설치 희망 지역" : "간병 희망 지역", value: r.region },
+        { label: isSmartCare60 || isSmartCare ? "문의 유형 / 일정" : "희망 시작일", value: r.preferredStartDate },
+        { label: "상담 요청 내용", value: r.message || "(미입력)" }
+      );
+
       items.push({
         id: r._id,
         category: "care",
-        categoryLabel: "간병 신청",
+        categoryLabel,
+        productCode: r.productCode || "",
+        productName,
+        selectedOption: r.selectedOption || "",
         requestCode: r.requestCode,
         name: r.name,
         phone: r.phone,
-        summary: `${r.region} · 희망일 ${r.preferredStartDate}`,
+        summary: isSmartCare60
+          ? `${r.region} · ${r.selectedOption || "상담 후 결정"} · ${r.preferredStartDate}`
+          : `${r.region} · 희망일 ${r.preferredStartDate}`,
         message: r.message || "",
-        details: [
-          { label: "신청자 이름", value: r.name },
-          { label: "연락처", value: r.phone },
-          { label: "간병 희망 지역", value: r.region },
-          { label: "희망 시작일", value: r.preferredStartDate },
-          { label: "상담 요청 내용", value: r.message || "(미입력)" },
-        ],
+        details,
         status: r.status || "pending",
         priority: r.priority || "normal",
         assignee: r.assignee || "",
@@ -1524,7 +1559,16 @@ export const getAdminOverview = query({
     const todayIps = new Set(todayLogs.map((l) => l.ip)).size;
 
     const allConsults = [
-      ...careReqs.map((r) => ({ ...r, category: "간병 신청", displayName: r.name })),
+      ...careReqs.map((r) => ({
+        ...r,
+        category:
+          r.productCode === "LIVON_CARE_60" || r.landingSlug === "smartcare60"
+            ? "AI홈케어 60"
+            : r.landingSlug === "smartcare"
+            ? "AI홈케어"
+            : "간병 신청",
+        displayName: r.name,
+      })),
       ...memInqs.map((m) => ({ ...m, category: "멤버십 문의", displayName: m.name })),
       ...cgApps.map((c) => ({ ...c, category: "간병인 지원", displayName: c.name })),
       ...partInqs.map((p) => ({

@@ -5,13 +5,18 @@
   if (document.getElementById("livonTopSwitcher")) return;
   const isLifeCare = path === "/lifecare" || path === "/membership-lifecare.html" || path.startsWith("/lp/lifecare");
   const isCarePlus = path === "/care-plus" || path === "/membership-careplus.html" || path.startsWith("/lp/care-plus");
-  const isSmartCare = path === "/smartcare" || path === "/smartcare.html";
+  const isHyodo = path === "/hyodo" || path === "/hyodo/" || path === "/hyodo/index.html";
+  const isSmartCare60 =
+    path === "/smartcare60" ||
+    path === "/smartcare60/" ||
+    path === "/smartcare60/index.html";
+  const isSmartCare = path === "/smartcare" || path === "/smartcare/" || path === "/smartcare.html";
   const isCare =
     (path === "/care" || path === "/membership" || path === "/membership.html" || path.startsWith("/l/") || path.startsWith("/lp/")) &&
     !isLifeCare &&
     !isCarePlus;
   const isMembershipMain = isCarePlus;
-  const isMembershipChild = isLifeCare;
+  const isMembershipChild = isLifeCare || isHyodo;
 
   const bar = document.createElement("nav");
   bar.id = "livonTopSwitcher";
@@ -22,7 +27,22 @@
     <div class="livon-switcher-inner">
       <a href="/" class="livon-slant-tab is-home">메인 홈</a>
       <a href="/care" class="livon-slant-tab ${isCare ? "is-active" : ""}">리본케어</a>
-      <a href="/smartcare" class="livon-slant-tab ${isSmartCare ? "is-active" : ""}">리본 AI홈케어</a>
+      <div class="livon-tab-dropdown" id="livonSmartCareDropdown">
+        <a href="/smartcare" class="livon-slant-tab ${isSmartCare ? "is-active" : isSmartCare60 ? "is-parent-active" : ""}" id="livonSmartCareTab" aria-haspopup="true" aria-expanded="false">
+          <span>리본 AI홈케어</span>
+          <span class="livon-tab-caret" aria-hidden="true">▾</span>
+        </a>
+        <div class="livon-dropdown-menu" role="menu" aria-label="리본 AI홈케어 상품">
+          <a href="/smartcare" class="livon-dropdown-item ${isSmartCare ? "is-active" : ""}" role="menuitem">
+            <span>리본 AI홈케어</span>
+            <small>↗</small>
+          </a>
+          <a href="/smartcare60" class="livon-dropdown-item ${isSmartCare60 ? "is-active" : ""}" role="menuitem">
+            <span>리본 AI홈케어 60</span>
+            <small>↗</small>
+          </a>
+        </div>
+      </div>
       <div class="livon-tab-dropdown" id="livonMembershipDropdown">
         <a href="/care-plus" class="livon-slant-tab ${isMembershipMain ? "is-active" : isMembershipChild ? "is-parent-active" : ""}" id="livonMembershipTab" aria-haspopup="true" aria-expanded="false">
           <span>리본케어 멤버십</span>
@@ -37,6 +57,10 @@
             <span>라이프케어 160/320</span>
             <small>↗</small>
           </a>
+          <a href="/hyodo" class="livon-dropdown-item ${isHyodo ? "is-active" : ""}" role="menuitem">
+            <span>효도한팩</span>
+            <small>↗</small>
+          </a>
         </div>
       </div>
       <span class="livon-switcher-meta">CARE IN ADVANCE · 1600-7835</span>
@@ -46,26 +70,38 @@
   document.body.classList.add("has-livon-switcher");
   document.body.insertBefore(bar, document.body.firstChild);
 
-  const dropdown = document.getElementById("livonMembershipDropdown");
-  const tabLink = document.getElementById("livonMembershipTab");
-  if (dropdown && tabLink) {
+  const dropdowns = Array.from(bar.querySelectorAll(".livon-tab-dropdown"));
+  if (dropdowns.length) {
     const isTouchOrSmall = () =>
       window.matchMedia("(hover: none), (pointer: coarse)").matches || window.innerWidth <= 960;
 
-    tabLink.addEventListener("click", (e) => {
-      const clickedCaret = e.target.closest(".livon-tab-caret");
-      if (clickedCaret || isTouchOrSmall()) {
-        e.preventDefault();
-        const open = dropdown.classList.toggle("is-open");
-        tabLink.setAttribute("aria-expanded", String(open));
-      }
+    dropdowns.forEach((dropdown) => {
+      const tabLink = dropdown.querySelector(".livon-slant-tab");
+      if (!tabLink) return;
+      tabLink.addEventListener("click", (e) => {
+        const clickedCaret = e.target.closest(".livon-tab-caret");
+        if (clickedCaret || isTouchOrSmall()) {
+          e.preventDefault();
+          const willOpen = !dropdown.classList.contains("is-open");
+          dropdowns.forEach((other) => {
+            other.classList.remove("is-open");
+            other.querySelector(".livon-slant-tab")?.setAttribute("aria-expanded", "false");
+          });
+          if (willOpen) {
+            dropdown.classList.add("is-open");
+            tabLink.setAttribute("aria-expanded", "true");
+          }
+        }
+      });
     });
 
     document.addEventListener("click", (e) => {
-      if (!dropdown.contains(e.target)) {
-        dropdown.classList.remove("is-open");
-        tabLink.setAttribute("aria-expanded", "false");
-      }
+      dropdowns.forEach((dropdown) => {
+        if (!dropdown.contains(e.target)) {
+          dropdown.classList.remove("is-open");
+          dropdown.querySelector(".livon-slant-tab")?.setAttribute("aria-expanded", "false");
+        }
+      });
     });
   }
 })();

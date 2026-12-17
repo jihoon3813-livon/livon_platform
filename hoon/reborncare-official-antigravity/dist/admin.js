@@ -504,7 +504,11 @@
                           (c) => `
                         <tr>
                           <td><b>${escapeHtml(c.category)}</b><br><small style="color:var(--muted)">${escapeHtml(
-                            c.landingSlug === "main" ? "메인" : `/l/${c.landingSlug}`
+                            c.landingSlug === "main"
+                              ? "메인"
+                              : c.landingSlug === "smartcare" || c.landingSlug === "smartcare60"
+                              ? `/${c.landingSlug}`
+                              : `/l/${c.landingSlug}`
                           )}</small></td>
                           <td>${escapeHtml(c.name)}</td>
                           <td class="mono">${escapeHtml(formatPhone(c.phone))}</td>
@@ -548,7 +552,11 @@
                             v.referrerDomain
                           )}</small></td>
                           <td>${escapeHtml(
-                            v.landingSlug === "main" ? "메인" : `/l/${v.landingSlug}`
+                            v.landingSlug === "main"
+                              ? "메인"
+                              : v.landingSlug === "smartcare" || v.landingSlug === "smartcare60"
+                              ? `/${v.landingSlug}`
+                              : `/l/${v.landingSlug}`
                           )}</td>
                           <td>${escapeHtml(v.deviceType)}</td>
                         </tr>`
@@ -845,7 +853,7 @@
         return false;
       if (consultFilter.search) {
         const q = consultFilter.search.toLowerCase();
-        const hay = `${item.requestCode} ${item.name} ${item.phone} ${item.summary} ${item.assignee} ${item.adminMemo} ${item.ip}`.toLowerCase();
+        const hay = `${item.requestCode} ${item.name} ${item.phone} ${item.summary} ${item.productCode || ""} ${item.productName || ""} ${item.selectedOption || ""} ${item.assignee} ${item.adminMemo} ${item.ip}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
