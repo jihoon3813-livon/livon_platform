@@ -70,24 +70,29 @@
           <span class="nav-icon">◈</span>
           <span>대시보드 요약</span>
         </button>
-        <button type="button" class="nav-item" data-nav="partners">
-          <span class="nav-icon">🤝</span>
-          <span>제휴사 관리</span>
-        </button>
-        <button type="button" class="nav-item" data-nav="consultations">
-          <span class="nav-icon">✉</span>
-          <span>상담 관리</span>
-          <b class="nav-badge" id="navPendingBadge" hidden>0</b>
-        </button>
-        <button type="button" class="nav-item" data-nav="careRegistrations">
-          <span class="nav-icon">📋</span>
-          <span>간병등록관리</span>
-          <b class="nav-badge" id="navCareRegBadge" hidden>0</b>
-        </button>
-        <button type="button" class="nav-item" data-nav="analytics">
-          <span class="nav-icon">📊</span>
-          <span>통계 분석 (유입·IP)</span>
-        </button>
+
+        <div class="nav-group is-collapsible" data-group="reborncare">
+          <button type="button" class="nav-group-toggle" aria-expanded="false">
+            <span>리본케어</span>
+            <span class="nav-group-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="nav-item" data-nav="consultations">
+              <span class="nav-icon">✉</span>
+              <span>상담 관리</span>
+              <b class="nav-badge" id="navPendingBadge" hidden>0</b>
+            </button>
+            <button type="button" class="nav-item" data-nav="careRegistrations">
+              <span class="nav-icon">📋</span>
+              <span>간병등록관리</span>
+              <b class="nav-badge" id="navCareRegBadge" hidden>0</b>
+            </button>
+            <button type="button" class="nav-item" data-nav="analytics">
+              <span class="nav-icon">📊</span>
+              <span>통계 분석 (유입·IP)</span>
+            </button>
+          </div>
+        </div>
 
         <div class="nav-group is-collapsible" data-group="careplus">
           <button type="button" class="nav-group-toggle" aria-expanded="false">
@@ -95,6 +100,10 @@
             <span class="nav-group-caret" aria-hidden="true">▾</span>
           </button>
           <div class="nav-group-items">
+            <button type="button" class="nav-item" data-nav="partners">
+              <span class="nav-icon">🤝</span>
+              <span>제휴사 관리</span>
+            </button>
             <button type="button" class="nav-item" data-nav="careplus:members">
               <span class="nav-icon">👤</span>
               <span>회원관리</span>
