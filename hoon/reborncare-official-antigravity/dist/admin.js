@@ -524,7 +524,11 @@
       }
       if (consultData) {
         const items = consultData.items || [];
-        setBadge("navPendingBadge", consultData.statusCounts?.pending || 0);
+        const dedicated = new Set(["smartcare", "smartcare60", "hyodo"]);
+        setBadge(
+          "navPendingBadge",
+          items.filter((i) => !dedicated.has(i.landingSlug) && i.status === "pending").length
+        );
         setBadge(
           "badge-smartcare:applications",
           items.filter((i) => i.landingSlug === "smartcare" && i.status === "pending").length
@@ -718,7 +722,11 @@
   async function renderConsultations(container) {
     const data = await cq("admin:listConsultations", { token: adminToken });
     consultationsCache = data;
-    updatePendingNavBadge(data.statusCounts?.pending || 0);
+    const dedicated = new Set(["smartcare", "smartcare60", "hyodo"]);
+    const rebornPending = (data.items || []).filter(
+      (i) => !dedicated.has(i.landingSlug) && i.status === "pending"
+    ).length;
+    updatePendingNavBadge(rebornPending);
     paintConsultationView(container);
   }
 
@@ -976,8 +984,26 @@
     });
   }
 
+  const DEDICATED_PRODUCT_SLUGS = new Set(["smartcare", "smartcare60", "hyodo"]);
+
+  function getScopedConsultationBaseItems() {
+    const items = consultationsCache.items || [];
+    if (currentView === "consultations") {
+      return items.filter((item) => !DEDICATED_PRODUCT_SLUGS.has(item.landingSlug));
+    }
+    if (
+      currentView === "smartcare:applications" ||
+      currentView === "smartcare60:applications" ||
+      currentView === "hyodo:applications"
+    ) {
+      const slug = currentView.split(":")[0];
+      return items.filter((item) => item.landingSlug === slug);
+    }
+    return items;
+  }
+
   function getFilteredConsultations() {
-    return (consultationsCache.items || []).filter((item) => {
+    return getScopedConsultationBaseItems().filter((item) => {
       if (consultFilter.status !== "all" && item.status !== consultFilter.status)
         return false;
       if (consultFilter.category !== "all" && item.category !== consultFilter.category)
@@ -997,17 +1023,22 @@
   }
 
   function paintConsultationView(container) {
-    const sc = consultationsCache.statusCounts || {};
-    const cc = consultationsCache.categoryCounts || {};
+    const baseItems = getScopedConsultationBaseItems();
+    const sc = { all: baseItems.length };
+    const cc = { all: baseItems.length };
+    for (const item of baseItems) {
+      sc[item.status] = (sc[item.status] || 0) + 1;
+      cc[item.category] = (cc[item.category] || 0) + 1;
+    }
     const filtered = getFilteredConsultations();
 
-    const landingSet = new Map([
-      ["main", "공식 메인 홈페이지"],
-      ["smartcare", "리본 AI홈케어"],
-      ["smartcare60", "리본 AI홈케어 60"],
-      ["hyodo", "효도한팩"],
-    ]);
-    for (const i of consultationsCache.items || []) {
+    const landingSet = new Map([["main", "공식 메인 홈페이지"]]);
+    if (currentView !== "consultations") {
+      landingSet.set("smartcare", "리본 AI홈케어");
+      landingSet.set("smartcare60", "리본 AI홈케어 60");
+      landingSet.set("hyodo", "효도한팩");
+    }
+    for (const i of baseItems) {
       if (i.landingSlug) landingSet.set(i.landingSlug, i.landingName || landingSet.get(i.landingSlug) || i.landingSlug);
     }
 
