@@ -100,6 +100,10 @@
       "리본 AI홈케어 · 통계관리",
       "리본 AI홈케어(/smartcare) 일자별 방문 추이, 유입경로 및 IP 통계를 확인합니다.",
     ],
+    "smartcare60:products": [
+      "리본 AI홈케어 60 · 제품관리",
+      "랜딩(/smartcare60) 제품 영역의 열 수(3열/4열), 노출 제품, 대표 썸네일 및 모델 스펙을 관리합니다.",
+    ],
     "smartcare60:applications": [
       "리본 AI홈케어 60 · 신청관리",
       "리본 AI홈케어 60(/smartcare60) 상담 및 설치 신청 내역을 조회하고 상태를 관리합니다.",
@@ -238,6 +242,7 @@
 
   const cq = (path, args = {}) => callConvex("query", path, args);
   const cm = (path, args = {}) => callConvex("mutation", path, args);
+  const ca = (path, args = {}) => callConvex("action", path, args);
 
   async function uploadFileToConvex(file) {
     const uploadUrl = await cm("admin:generateUploadUrl", { token: adminToken });
@@ -429,6 +434,7 @@
         analyticsState.landingSlug = "all";
         await renderAnalytics(main);
       }
+      else if (view === "smartcare60:products") await renderSmartCare60Products(main);
       else if (view === "smartcare:applications" || view === "smartcare60:applications" || view === "hyodo:applications") {
         const slug = view.split(":")[0];
         consultFilter = { status: "all", category: "all", landing: slug, search: "" };
@@ -4022,6 +4028,503 @@
         showToast(err.message, "error");
       }
     });
+  }
+
+  async function renderSmartCare60Products(container) {
+    const initial = (await cq("site:getSmartCare60Products", {})) || { columns: 3, products: [] };
+    let state = {
+      columns: initial.columns === 4 ? 4 : 3,
+      products: Array.isArray(initial.products) ? JSON.parse(JSON.stringify(initial.products)) : [],
+    };
+    let editingId = null;
+    let sourceMode = "lge"; // "lge" | "web" | "manual"
+    let draft = {
+      model: "",
+      name: "",
+      summary: "",
+      thumbnails: [],
+      selectedThumbnail: "",
+      specs: [],
+      visible: true,
+      sourceUrl: "",
+    };
+
+    const maxVisible = () => (state.columns === 4 ? 8 : 9);
+
+    function resetDraft() {
+      editingId = null;
+      draft = {
+        model: "",
+        name: "",
+        summary: "",
+        thumbnails: [],
+        selectedThumbnail: "",
+        specs: [],
+        visible: true,
+        sourceUrl: "",
+      };
+    }
+
+    async function saveConfig(msg = "제품 설정이 저장되었습니다.") {
+      const payload = {
+        columns: state.columns,
+        products: state.products.map((p, idx) => ({ ...p, order: idx })),
+      };
+      await cm("admin:saveSmartCare60Products", { token: adminToken, config: payload });
+      showToast(msg, "success");
+    }
+
+    function paint() {
+      const visibleList = state.products.filter((p) => p.visible !== false);
+      const limit = maxVisible();
+
+      container.innerHTML = `
+        <div class="card sc60-top-bar">
+          <div>
+            <h3 style="margin:0 0 4px">랜딩 제품 영역 레이아웃</h3>
+            <p style="margin:0;color:var(--muted);font-size:13px">
+              <b>${state.columns}열</b> 기준 최대 <b>${state.columns === 4 ? "2행 (8개)" : "3행 (9개)"}</b> 노출 · 현재 노출 <b>${Math.min(visibleList.length, limit)}개</b> / 전체 ${state.products.length}개
+            </p>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <div class="sc60-seg" role="group" aria-label="그리드 열 수 선택">
+              <button type="button" class="sc60-seg-btn ${state.columns === 3 ? "is-active" : ""}" data-sc60-cols="3">3열 (최대 9개)</button>
+              <button type="button" class="sc60-seg-btn ${state.columns === 4 ? "is-active" : ""}" data-sc60-cols="4">4열 (최대 8개)</button>
+            </div>
+            <a href="/smartcare60#choice" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">랜딩 확인 ↗</a>
+            <button type="button" class="btn btn-primary btn-sm" id="sc60SaveAllBtn">전체 설정 저장</button>
+          </div>
+        </div>
+
+        <div class="sc60-workspace">
+          <div class="card sc60-editor-card">
+            <div class="card-head" style="margin-bottom:12px">
+              <div>
+                <h3 style="margin:0 0 3px">${editingId ? "제품 정보 수정" : "모델명 조회 · 제품 추가"}</h3>
+                <p style="margin:0;font-size:12.5px;color:var(--muted)">모델명으로 썸네일·제품명·스펙을 자동 불러옵니다.</p>
+              </div>
+              ${editingId ? `<button type="button" class="btn btn-secondary btn-sm" id="sc60CancelEditBtn">수정 취소</button>` : ""}
+            </div>
+
+            <div class="sc60-seg" role="group" aria-label="제품 등록 방식" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:12px">
+              <button type="button" class="sc60-seg-btn ${sourceMode === "lge" ? "is-active" : ""}" data-sc60-src="lge">LG전자</button>
+              <button type="button" class="sc60-seg-btn ${sourceMode === "web" ? "is-active" : ""}" data-sc60-src="web">기타(웹검색)</button>
+              <button type="button" class="sc60-seg-btn ${sourceMode === "manual" ? "is-active" : ""}" data-sc60-src="manual">직접 등록</button>
+            </div>
+
+            ${
+              sourceMode === "manual"
+                ? `<div style="display:grid;gap:10px;margin-bottom:12px">
+                    <label class="sc60-field">
+                      <span>모델명 (선택)</span>
+                      <input type="text" id="sc60ModelInput" class="sc60-input" placeholder="모델명 직접 입력 (예: K135LW123)" value="${escapeHtml(draft.model)}">
+                    </label>
+                    <label class="sc60-field">
+                      <span>상품 URL (선택)</span>
+                      <input type="url" id="sc60SourceUrlInput" class="sc60-input" placeholder="https://..." value="${escapeHtml(draft.sourceUrl)}">
+                    </label>
+                  </div>`
+                : `<div class="sc60-lookup-row">
+                    <input type="text" id="sc60ModelInput" class="sc60-input" placeholder="${
+                      sourceMode === "lge"
+                        ? "LG 모델명 또는 lge.co.kr URL 입력"
+                        : "모델명 또는 상품 페이지 URL 입력 (https://...)"
+                    }" value="${escapeHtml(draft.model)}">
+                    <button type="button" class="btn btn-primary btn-sm" id="sc60LookupBtn">${sourceMode === "lge" ? "LG 조회" : "조회"}</button>
+                  </div>`
+            }
+
+            <div id="sc60DraftBox" style="display:grid;gap:14px">
+              <label class="sc60-field">
+                <span>제품명 *</span>
+                <input type="text" id="sc60NameInput" class="sc60-input" value="${escapeHtml(draft.name)}" placeholder="예: LG전자 올레드 evo">
+              </label>
+              <label class="sc60-field">
+                <span>한줄 설명 (카드 하단)</span>
+                <input type="text" id="sc60SummaryInput" class="sc60-input" value="${escapeHtml(draft.summary)}" placeholder="예: 선명한 화질의 프리미엄 TV">
+              </label>
+
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:6px">
+                  <strong style="font-size:12.5px;color:#2f423c">썸네일 (${draft.thumbnails.length}개) · 대표 선택</strong>
+                </div>
+                <div style="display:flex;gap:6px;margin-bottom:8px">
+                  <input type="url" id="sc60CustomThumbInput" class="sc60-input is-sm" placeholder="이미지 URL 직접 추가 (https://...)">
+                  <button type="button" class="btn btn-secondary btn-sm" id="sc60AddThumbBtn" style="white-space:nowrap">추가</button>
+                </div>
+                ${
+                  draft.thumbnails.length
+                    ? `<div class="sc60-thumb-grid">
+                        ${draft.thumbnails
+                          .map(
+                            (url, idx) => `
+                          <div class="sc60-thumb-tile ${draft.selectedThumbnail === url ? "is-selected" : ""}" data-pick-thumb="${idx}">
+                            <img src="${escapeHtml(url)}" alt="">
+                            ${draft.selectedThumbnail === url ? `<span class="sc60-thumb-tag">노출</span>` : ""}
+                            <button type="button" class="sc60-thumb-del" data-del-thumb="${idx}" aria-label="썸네일 삭제">×</button>
+                          </div>`
+                          )
+                          .join("")}
+                      </div>`
+                    : `<div style="font-size:12px;color:var(--muted);padding:12px;background:#f7faf9;border:1px dashed #d5e0dc;border-radius:10px;text-align:center">모델 조회 또는 URL 추가로 썸네일을 불러오세요.</div>`
+                }
+              </div>
+
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                  <strong style="font-size:12.5px;color:#2f423c">제품 스펙 (${draft.specs.length}개)</strong>
+                  <button type="button" class="btn btn-secondary btn-sm" id="sc60AddSpecBtn">+ 스펙 추가</button>
+                </div>
+                <div id="sc60SpecsList" style="display:grid;gap:6px;max-height:220px;overflow:auto">
+                  ${
+                    draft.specs.length
+                      ? draft.specs
+                          .map(
+                            (sp, idx) => `
+                        <div style="display:grid;grid-template-columns:110px 1fr auto;gap:6px;align-items:center">
+                          <input type="text" class="sc60-input is-sm sc60-spec-label" data-idx="${idx}" value="${escapeHtml(sp.label)}" placeholder="항목">
+                          <input type="text" class="sc60-input is-sm sc60-spec-value" data-idx="${idx}" value="${escapeHtml(sp.value)}" placeholder="내용">
+                          <button type="button" class="btn btn-secondary btn-sm" data-del-spec="${idx}" style="padding:4px 8px">×</button>
+                        </div>`
+                          )
+                          .join("")
+                      : `<div style="font-size:12px;color:var(--muted);padding:10px;background:#f7faf9;border-radius:8px">등록된 스펙이 없습니다.</div>`
+                  }
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid #eef2f0">
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;cursor:pointer">
+                  <input type="checkbox" id="sc60VisibleCheck" ${draft.visible ? "checked" : ""}>
+                  <span>랜딩 페이지 노출</span>
+                </label>
+                <button type="button" class="btn btn-primary btn-sm" id="sc60CommitDraftBtn">${editingId ? "수정 반영 & 저장" : "목록에 추가 & 저장"}</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head" style="margin-bottom:14px">
+              <div>
+                <h3 style="margin:0 0 3px">등록된 제품 목록 (${state.products.length}개)</h3>
+                <p style="margin:0;font-size:12.5px;color:var(--muted)">노출 순서대로 ${state.columns}열 · 최대 ${limit}개까지 랜딩에 표시됩니다.</p>
+              </div>
+            </div>
+            ${
+              state.products.length
+                ? `<div class="sc60-product-grid">
+                    ${state.products
+                      .map((p, idx) => {
+                        const visibleRank = p.visible !== false ? visibleList.indexOf(p) + 1 : 0;
+                        const overLimit = visibleRank > limit;
+                        const thumb = p.selectedThumbnail || (p.thumbnails && p.thumbnails[0]) || "";
+                        const statusCls = p.visible === false ? "is-off" : overLimit ? "is-over" : "is-on";
+                        const statusTxt = p.visible === false ? "숨김" : overLimit ? `순서 초과 (#${visibleRank})` : `노출 #${visibleRank}`;
+                        return `
+                        <div class="sc60-prod-card ${p.visible === false ? "is-hidden" : ""}">
+                          <div class="sc60-prod-media">
+                            <span class="sc60-prod-status ${statusCls}">${statusTxt}</span>
+                            ${
+                              thumb
+                                ? `<img src="${escapeHtml(thumb)}" alt="">`
+                                : `<div style="text-align:center;color:var(--muted);font-size:12px">📦<br>기본 아이콘</div>`
+                            }
+                          </div>
+                          <div>
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px">
+                              <strong style="font-size:14.5px;color:var(--ink)">${escapeHtml(p.name || p.model)}</strong>
+                              ${p.model && p.model !== p.name ? `<span class="badge" style="font-size:10.5px">${escapeHtml(p.model)}</span>` : ""}
+                            </div>
+                            <div style="font-size:12px;color:var(--muted);line-height:1.45;min-height:18px">${escapeHtml(p.summary || "한줄 설명 없음")}</div>
+                            <div style="font-size:11px;color:#6c7f78;margin-top:4px">스펙 ${(p.specs || []).length}개</div>
+                          </div>
+                          ${
+                            p.thumbnails && p.thumbnails.length > 1
+                              ? `<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
+                                  ${p.thumbnails
+                                    .slice(0, 6)
+                                    .map(
+                                      (u) => `
+                                    <button type="button" data-item-thumb="${idx}" data-thumb-url="${escapeHtml(u)}" style="padding:2px;border-radius:5px;border:2px solid ${
+                                        (p.selectedThumbnail || p.thumbnails[0]) === u ? "var(--rose)" : "#e1e8e5"
+                                      };background:#fff;cursor:pointer">
+                                      <img src="${escapeHtml(u)}" alt="" style="width:26px;height:26px;object-fit:contain;display:block">
+                                    </button>`
+                                    )
+                                    .join("")}
+                                </div>`
+                              : ""
+                          }
+                          <div class="sc60-prod-actions">
+                            <div style="display:flex;gap:4px">
+                              <button type="button" class="btn btn-secondary btn-sm" data-move="${idx}" data-dir="-1" ${idx === 0 ? "disabled" : ""} style="padding:4px 7px">◀</button>
+                              <button type="button" class="btn btn-secondary btn-sm" data-move="${idx}" data-dir="1" ${idx === state.products.length - 1 ? "disabled" : ""} style="padding:4px 7px">▶</button>
+                              <button type="button" class="btn btn-secondary btn-sm" data-toggle-vis="${idx}">${p.visible === false ? "노출" : "숨김"}</button>
+                            </div>
+                            <div style="display:flex;gap:4px">
+                              <button type="button" class="btn btn-secondary btn-sm" data-edit-prod="${idx}">수정</button>
+                              <button type="button" class="btn btn-secondary btn-sm" data-del-prod="${idx}" style="color:var(--danger)">삭제</button>
+                            </div>
+                          </div>
+                        </div>`;
+                      })
+                      .join("")}
+                  </div>`
+                : `<div class="empty-box">등록된 제품이 없습니다. 왼쪽에서 모델명을 입력해 추가해 주세요.</div>`
+            }
+          </div>
+        </div>
+      `;
+
+      function syncDraftInputs() {
+        draft.model = container.querySelector("#sc60ModelInput")?.value.trim() || "";
+        draft.name = container.querySelector("#sc60NameInput")?.value.trim() || "";
+        draft.summary = container.querySelector("#sc60SummaryInput")?.value.trim() || "";
+        const srcUrlEl = container.querySelector("#sc60SourceUrlInput");
+        if (srcUrlEl) draft.sourceUrl = srcUrlEl.value.trim();
+        draft.visible = !!container.querySelector("#sc60VisibleCheck")?.checked;
+        container.querySelectorAll(".sc60-spec-label").forEach((el) => {
+          const i = Number(el.dataset.idx);
+          if (draft.specs[i]) draft.specs[i].label = el.value;
+        });
+        container.querySelectorAll(".sc60-spec-value").forEach((el) => {
+          const i = Number(el.dataset.idx);
+          if (draft.specs[i]) draft.specs[i].value = el.value;
+        });
+      }
+
+      container.querySelectorAll("[data-sc60-cols]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.columns = Number(btn.dataset.sc60Cols) === 4 ? 4 : 3;
+          paint();
+        });
+      });
+
+      container.querySelector("#sc60SaveAllBtn")?.addEventListener("click", async () => {
+        try {
+          await saveConfig();
+          paint();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+
+      container.querySelector("#sc60CancelEditBtn")?.addEventListener("click", () => {
+        resetDraft();
+        paint();
+      });
+
+      container.querySelectorAll("[data-sc60-src]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncDraftInputs();
+          sourceMode = btn.dataset.sc60Src || "lge";
+          paint();
+        });
+      });
+
+      container.querySelector("#sc60LookupBtn")?.addEventListener("click", async () => {
+        syncDraftInputs();
+        if (!draft.model) {
+          showToast("모델명을 입력해 주세요.", "error");
+          return;
+        }
+        const btn = container.querySelector("#sc60LookupBtn");
+        btn.disabled = true;
+        btn.textContent = "불러오는 중...";
+        try {
+          let res = null;
+          try {
+            const apiRes = await fetch(`/api/lookup-product?model=${encodeURIComponent(draft.model)}&source=${encodeURIComponent(sourceMode)}`);
+            if (apiRes.ok) {
+              res = await apiRes.json();
+            }
+          } catch {}
+          if (!res) {
+            res = await ca("admin:lookupProductByModel", { token: adminToken, model: draft.model });
+          }
+          draft.model = res.model || draft.model;
+          draft.name = res.name || draft.model;
+          draft.summary = res.summary || draft.summary || "";
+          draft.thumbnails = Array.isArray(res.thumbnails) ? res.thumbnails : [];
+          draft.selectedThumbnail = res.selectedThumbnail || draft.thumbnails[0] || "";
+          draft.specs = Array.isArray(res.specs) ? res.specs : [];
+          draft.sourceUrl = res.sourceUrl || "";
+          showToast(`"${draft.name}" 정보(썸네일 ${draft.thumbnails.length}개, 스펙 ${draft.specs.length}개)를 불러왔습니다.`, "success");
+          paint();
+        } catch (err) {
+          showToast(err.message || "모델 정보를 불러오지 못했습니다.", "error");
+          btn.disabled = false;
+          btn.textContent = "모델 정보 불러오기";
+        }
+      });
+
+      container.querySelector("#sc60AddThumbBtn")?.addEventListener("click", () => {
+        syncDraftInputs();
+        const url = container.querySelector("#sc60CustomThumbInput")?.value.trim();
+        if (!url) return;
+        if (!draft.thumbnails.includes(url)) draft.thumbnails.push(url);
+        if (!draft.selectedThumbnail) draft.selectedThumbnail = url;
+        paint();
+      });
+
+      container.querySelectorAll("[data-pick-thumb]").forEach((el) => {
+        el.addEventListener("click", (e) => {
+          if (e.target.closest("[data-del-thumb]")) return;
+          syncDraftInputs();
+          const idx = Number(el.dataset.pickThumb);
+          if (draft.thumbnails[idx]) {
+            draft.selectedThumbnail = draft.thumbnails[idx];
+            paint();
+          }
+        });
+      });
+
+      container.querySelectorAll("[data-del-thumb]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          syncDraftInputs();
+          const idx = Number(btn.dataset.delThumb);
+          const removed = draft.thumbnails[idx];
+          draft.thumbnails.splice(idx, 1);
+          if (draft.selectedThumbnail === removed) {
+            draft.selectedThumbnail = draft.thumbnails[0] || "";
+          }
+          paint();
+        });
+      });
+
+      container.querySelector("#sc60AddSpecBtn")?.addEventListener("click", () => {
+        syncDraftInputs();
+        draft.specs.push({ label: "", value: "" });
+        paint();
+      });
+
+      container.querySelectorAll("[data-del-spec]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncDraftInputs();
+          draft.specs.splice(Number(btn.dataset.delSpec), 1);
+          paint();
+        });
+      });
+
+      container.querySelector("#sc60CommitDraftBtn")?.addEventListener("click", async () => {
+        syncDraftInputs();
+        if (!draft.name && !draft.model) {
+          showToast("제품명 또는 모델명을 입력해 주세요.", "error");
+          return;
+        }
+        const item = {
+          id: editingId || `prod_${Date.now()}`,
+          model: draft.model || draft.name,
+          name: draft.name || draft.model,
+          summary: draft.summary,
+          thumbnails: draft.thumbnails,
+          selectedThumbnail: draft.selectedThumbnail || draft.thumbnails[0] || "",
+          specs: draft.specs.filter((s) => s.label.trim() && s.value.trim()),
+          visible: draft.visible,
+          sourceUrl: draft.sourceUrl || "",
+        };
+        if (editingId) {
+          const idx = state.products.findIndex((p) => p.id === editingId);
+          if (idx > -1) state.products[idx] = { ...state.products[idx], ...item };
+        } else {
+          state.products.push(item);
+        }
+        try {
+          await saveConfig(editingId ? "제품 정보가 수정되었습니다." : "새 제품이 추가되었습니다.");
+          resetDraft();
+          paint();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+
+      container.querySelectorAll("[data-item-thumb]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const idx = Number(btn.dataset.itemThumb);
+          const url = btn.dataset.thumbUrl;
+          if (state.products[idx]) {
+            state.products[idx].selectedThumbnail = url;
+            try {
+              await saveConfig("대표 썸네일이 변경되었습니다.");
+              paint();
+            } catch (err) {
+              showToast(err.message, "error");
+            }
+          }
+        });
+      });
+
+      container.querySelectorAll("[data-move]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const idx = Number(btn.dataset.move);
+          const dir = Number(btn.dataset.dir);
+          const target = idx + dir;
+          if (target < 0 || target >= state.products.length) return;
+          const [moved] = state.products.splice(idx, 1);
+          state.products.splice(target, 0, moved);
+          try {
+            await saveConfig("노출 순서가 변경되었습니다.");
+            paint();
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        });
+      });
+
+      container.querySelectorAll("[data-toggle-vis]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const idx = Number(btn.dataset.toggleVis);
+          if (state.products[idx]) {
+            state.products[idx].visible = state.products[idx].visible === false;
+            try {
+              await saveConfig(state.products[idx].visible ? "제품이 노출 상태로 변경되었습니다." : "제품이 숨김 상태로 변경되었습니다.");
+              paint();
+            } catch (err) {
+              showToast(err.message, "error");
+            }
+          }
+        });
+      });
+
+      container.querySelectorAll("[data-edit-prod]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = state.products[Number(btn.dataset.editProd)];
+          if (!p) return;
+          editingId = p.id;
+          draft = {
+            model: p.model || "",
+            name: p.name || "",
+            summary: p.summary || "",
+            thumbnails: Array.isArray(p.thumbnails) ? [...p.thumbnails] : [],
+            selectedThumbnail: p.selectedThumbnail || "",
+            specs: Array.isArray(p.specs) ? p.specs.map((s) => ({ ...s })) : [],
+            visible: p.visible !== false,
+            sourceUrl: p.sourceUrl || "",
+          };
+          paint();
+          container.querySelector("#sc60DraftBox")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      });
+
+      container.querySelectorAll("[data-del-prod]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const idx = Number(btn.dataset.delProd);
+          const p = state.products[idx];
+          if (!p || !confirm(`"${p.name || p.model}" 제품을 삭제하시겠습니까?`)) return;
+          state.products.splice(idx, 1);
+          if (editingId === p.id) resetDraft();
+          try {
+            await saveConfig("제품이 삭제되었습니다.");
+            paint();
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        });
+      });
+    }
+
+    paint();
   }
 
   // Initialize

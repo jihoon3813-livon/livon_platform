@@ -2,6 +2,7 @@ import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lookupProductByModelName } from '../../../api/lookup-product.js';
 
 const root = path.resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
 const port = Number(process.env.PORT || 4173);
@@ -31,11 +32,32 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   let pathname;
+  let reqUrl;
   try {
-    pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    reqUrl = new URL(req.url, 'http://localhost');
+    pathname = decodeURIComponent(reqUrl.pathname);
   } catch {
     res.writeHead(400);
     res.end('Bad request');
+    return;
+  }
+
+  if (pathname === '/api/lookup-product') {
+    try {
+      const data = await lookupProductByModelName(
+        reqUrl.searchParams.get('model') || '',
+        reqUrl.searchParams.get('source') || 'lge'
+      );
+      const body = JSON.stringify(data);
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      res.end(body);
+    } catch (err) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: err.message || '제품 조회 실패' }));
+    }
     return;
   }
 

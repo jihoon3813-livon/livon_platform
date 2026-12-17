@@ -181,6 +181,21 @@
 <div><a class="cs" href="tel:16007835">고객케어센터 <strong>1600-7835</strong></a><p>평일 09:00~18:00 · 점심 12:00~13:00<br>토요일·일요일·공휴일 휴무</p></div></div></footer>
 <div class="mobile-bar" hidden><div>월 <b>59,800원</b><small>60개월 · 총 3,588,000원</small></div><button class="btn" data-consult><svg><use href="#call"/></svg>상담하기</button></div>
 
+<dialog id="productSpecDialog" aria-labelledby="specTitle"><div class="dialog-content">
+<button class="icon-btn dismiss" aria-label="닫기"><svg><use href="#close"/></svg></button>
+<div class="eyebrow" id="specModel">제품 스펙</div>
+<h2 id="specTitle">제품명</h2>
+<p id="specSummary"></p>
+<div class="spec-media">
+  <img id="specMainImg" src="" alt="" hidden>
+  <div class="spec-thumbs" id="specThumbs" hidden></div>
+</div>
+<dl class="spec-list" id="specTable"></dl>
+<div class="spec-actions">
+  <button type="button" class="btn ghost full" id="specPickBtn">이 제품 선택하기</button>
+  <button type="button" class="btn full" id="specConsultBtn">이 제품으로 상담하기</button>
+</div>
+</div></dialog>
 <dialog id="careDialog" aria-labelledby="careTitle"><div class="dialog-content">
 <button class="icon-btn dismiss" aria-label="닫기"><svg><use href="#close"/></svg></button>
 <div class="eyebrow">간병플러스6</div><h2 id="careTitle">간병 이용 안내</h2>

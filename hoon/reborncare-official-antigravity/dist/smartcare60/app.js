@@ -46,8 +46,13 @@ $$('[data-mode]').forEach(b=>b.onclick=()=>{
  press('[data-mode]',b);const device=b.dataset.mode==='device';
  $('#deviceView').hidden=!device;$('#roomView').hidden=device;
 });
-const product=$('#consultProduct'),topic=$('#consultTopic'),consult=$('#consultDialog'),care=$('#careDialog');
+const product=$('#consultProduct'),topic=$('#consultTopic'),consult=$('#consultDialog'),care=$('#careDialog'),specDialog=$('#productSpecDialog');
 let copiedTimer;
+let catalogProducts=[
+ {name:'LG가전',model:'LG가전',summary:'매일 쓰는 가전을 바꿀 때',fallbackArt:'art0',specs:[{label:'구분',value:'LG전자 생활·주방·헬스케어 가전'},{label:'약정',value:'60개월 렌탈 · 만기 후 고객 소유'}]},
+ {name:'매트리스',model:'매트리스',summary:'부모님 잠자리를 새로 준비할 때',fallbackArt:'art1',specs:[{label:'구분',value:'시니어 맞춤 프리미엄 매트리스'},{label:'약정',value:'60개월 렌탈 · 만기 후 고객 소유'}]},
+ {name:'운동기구',model:'운동기구',summary:'집에서 꾸준히 운동하고 싶을 때',fallbackArt:'art2',specs:[{label:'구분',value:'실내 유산소·근력 헬스케어 기구'},{label:'약정',value:'60개월 렌탈 · 만기 후 고객 소유'}]}
+];
 const summaries={
  '설치 가능 여부':'부모님 댁에 장비 5종 8대를 설치할 수 있는지, 설치비가 따로 있는지 궁금합니다.',
  '제품 모델과 규격':'선택 가능한 모델과 규격, 배송·설치 조건을 안내해 주세요.',
@@ -66,7 +71,85 @@ function choose(s){
  $('#picked').textContent=s?'헬스케어 제품 1종 · '+s:'헬스케어 제품 1종 선택';
  draft();
 }
-$$('[data-item]').forEach(b=>b.onclick=()=>choose(b.dataset.item===product.value?'':b.dataset.item));
+function esc(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function openSpecModal(p){
+ if(!specDialog||!p)return;
+ const itemName=p.name||p.model||'';
+ $('#specModel').textContent=p.model&&p.model!==itemName?p.model:'제품 상세 스펙';
+ $('#specTitle').textContent=itemName;
+ $('#specSummary').textContent=p.summary||'';
+ const thumbs=Array.isArray(p.thumbnails)?p.thumbnails.filter(Boolean):[];
+ const mainUrl=p.selectedThumbnail||thumbs[0]||'';
+ const mainImg=$('#specMainImg'),thumbsEl=$('#specThumbs');
+ if(mainUrl){mainImg.src=mainUrl;mainImg.alt=itemName;mainImg.hidden=false}
+ else{mainImg.hidden=true;mainImg.src=''}
+ if(thumbs.length>1){
+  thumbsEl.hidden=false;
+  thumbsEl.innerHTML=thumbs.map(u=>`<button type="button" class="${u===mainUrl?'is-active':''}" data-spec-thumb="${esc(u)}"><img src="${esc(u)}" alt=""></button>`).join('');
+  thumbsEl.querySelectorAll('[data-spec-thumb]').forEach(tb=>{
+   tb.onclick=()=>{
+    mainImg.src=tb.dataset.specThumb;
+    thumbsEl.querySelectorAll('[data-spec-thumb]').forEach(x=>x.classList.toggle('is-active',x===tb));
+   };
+  });
+ }else{thumbsEl.hidden=true;thumbsEl.innerHTML=''}
+ const specs=Array.isArray(p.specs)?p.specs:[];
+ $('#specTable').innerHTML=specs.length
+  ?specs.map(s=>`<div><dt>${esc(s.label)}</dt><dd>${esc(s.value)}</dd></div>`).join('')
+  :'<div><dt>안내</dt><dd>상세 모델 및 규격은 상담 시 안내해 드립니다.</dd></div>';
+ $('#specPickBtn').onclick=()=>{choose(itemName);specDialog.close()};
+ $('#specConsultBtn').onclick=()=>{choose(itemName);specDialog.close();topic.value='제품 모델과 규격';if(consultDone&&!consultDone.hidden){consultDone.hidden=true;consultForm.hidden=false}draft();consult.showModal();consult.scrollTop=0};
+ specDialog.showModal();
+ specDialog.scrollTop=0;
+}
+function bindChoiceCards(){
+ $$('[data-item]').forEach(b=>b.onclick=()=>{
+  const idx=Number(b.dataset.prodIdx);
+  const prod=Number.isInteger(idx)&&catalogProducts[idx]?catalogProducts[idx]:catalogProducts.find(x=>(x.name||x.model)===b.dataset.item);
+  choose(b.dataset.item);
+  if(prod)openSpecModal(prod);
+ });
+}
+function renderProductChoices(cols,items){
+ const grid=$('.choices');
+ if(!grid)return;
+ const c=cols===4?4:3;
+ const limit=c===4?8:9;
+ const visible=(Array.isArray(items)?items:[]).filter(p=>p&&p.visible!==false).slice(0,limit);
+ if(!visible.length)return;
+ catalogProducts=visible;
+ grid.classList.remove('cols-3','cols-4');
+ grid.classList.add(c===4?'cols-4':'cols-3');
+ grid.innerHTML=visible.map((p,idx)=>{
+  const rawName=p.name||p.model||'';
+  const modelCode=(p.model||'').trim();
+  const displayName=modelCode&&rawName.endsWith(`(${modelCode})`)?rawName.slice(0,-(modelCode.length+2)).trim():rawName;
+  const thumb=p.selectedThumbnail||(Array.isArray(p.thumbnails)&&p.thumbnails[0])||'';
+  const mediaHtml=thumb
+   ?`<img class="choice-thumb" src="${esc(thumb)}" alt="${esc(displayName)}" loading="lazy">`
+   :`<span class="product ${esc(p.fallbackArt||'art0')}"></span>`;
+  const modelHtml=modelCode&&modelCode!==displayName?`<span class="choice-model">${esc(modelCode)}</span>`:'';
+  return `<button type="button" data-item="${esc(rawName)}" data-prod-idx="${idx}" aria-pressed="${String(product.value===rawName)}"><span class="tick"><svg><use href="#check"/></svg></span>${mediaHtml}<b>${esc(displayName)}</b>${modelHtml}<small>${esc(p.summary||'')}</small></button>`;
+ }).join('');
+ const prev=product.value;
+ product.innerHTML='<option value="">상담 후 결정</option>'+visible.map(p=>`<option>${esc(p.name||p.model||'')}</option>`).join('');
+ if(visible.some(p=>(p.name||p.model)===prev))product.value=prev;
+ bindChoiceCards();
+}
+bindChoiceCards();
+(async()=>{
+ try{
+  const url=window.LIVON_CONVEX_URL;
+  if(!url)return;
+  const res=await fetch(url+'/api/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:'site:getSmartCare60Products',args:{},format:'json'})});
+  if(!res.ok)return;
+  const json=await res.json();
+  const data=json&&json.status==='success'?json.value:json;
+  if(data&&Array.isArray(data.products)&&data.products.length){
+   renderProductChoices(data.columns,data.products);
+  }
+ }catch{}
+})();
 product.onchange=()=>choose(product.value);topic.onchange=draft;
 $('#copy').onclick=async()=>{
  const memo=$('#memoText'),label=$('#copy span');

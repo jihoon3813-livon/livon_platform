@@ -1,5 +1,6 @@
-import { internalMutation, mutation, MutationCtx, query, QueryCtx } from "./_generated/server";
+import { action, internalMutation, internalQuery, mutation, MutationCtx, query, QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 import {
   classifyChannel,
@@ -266,6 +267,247 @@ export const saveSmartCareSettings = mutation({
     };
     await upsertSetting(ctx, "smartcare", merged);
     return { ok: true };
+  },
+});
+
+export const assertAdminTokenInternal = internalQuery({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    await assertAdminToken(ctx, args.token);
+    return { ok: true };
+  },
+});
+
+export const saveSmartCare60Products = mutation({
+  args: {
+    token: v.string(),
+    config: v.any(),
+  },
+  handler: async (ctx, args) => {
+    await assertAdminToken(ctx, args.token);
+    const columns = args.config?.columns === 4 ? 4 : 3;
+    const rawProducts = Array.isArray(args.config?.products) ? args.config.products : [];
+    const products = rawProducts.map((p: any, idx: number) => ({
+      id: String(p?.id || `prod_${Date.now()}_${idx}`),
+      model: String(p?.model || "").trim(),
+      name: String(p?.name || "").trim(),
+      summary: String(p?.summary || "").trim(),
+      thumbnails: Array.isArray(p?.thumbnails)
+        ? p.thumbnails.map((u: any) => String(u || "").trim()).filter(Boolean)
+        : [],
+      selectedThumbnail: String(p?.selectedThumbnail || "").trim(),
+      fallbackArt: p?.fallbackArt ? String(p.fallbackArt) : "",
+      specs: Array.isArray(p?.specs)
+        ? p.specs
+            .map((s: any) => ({
+              label: String(s?.label || "").trim(),
+              value: String(s?.value || "").trim(),
+            }))
+            .filter((s: { label: string; value: string }) => s.label && s.value)
+        : [],
+      visible: p?.visible !== false,
+      order: typeof p?.order === "number" ? p.order : idx,
+    }));
+    await upsertSetting(ctx, "smartcare60_products", { columns, products });
+    return { ok: true, count: products.length, columns };
+  },
+});
+
+function decodeHtmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, " ");
+}
+
+function stripTags(str: string): string {
+  return decodeHtmlEntities(str.replace(/<[^>]+>/g, " "))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export const lookupProductByModel = action({
+  args: {
+    token: v.string(),
+    model: v.string(),
+  },
+  handler: async (ctx, args) => {
+    await ctx.runQuery(internal.admin.assertAdminTokenInternal, { token: args.token });
+    const model = args.model.trim();
+    if (!model) {
+      throw new Error("제품 모델명을 입력해 주세요.");
+    }
+
+    const mobileHeaders = {
+      "User-Agent":
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8",
+    };
+
+    const desktopHeaders = {
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8",
+    };
+
+    const normalizedModel = model.toLowerCase().replace(/\s+/g, "");
+
+    // 1. Primary: Naver Mobile Search (reliable from cloud servers, returns shopping card + images + dt/dd specs)
+    try {
+      const naverRes = await fetch(
+        `https://m.search.naver.com/search.naver?query=${encodeURIComponent(model)}`,
+        { headers: mobileHeaders }
+      );
+      if (naverRes.ok) {
+        const html = await naverRes.text();
+
+        // Extract shopping-phinf images & alt titles
+        const imgMatches = Array.from(
+          html.matchAll(/<img[^>]+>/gi)
+        );
+        const candidates: Array<{ url: string; alt: string }> = [];
+        for (const tagMatch of imgMatches) {
+          const tag = tagMatch[0];
+          const srcM = tag.match(/src="(https:\/\/shopping-phinf\.pstatic\.net\/[^"]+)"/i)
+            || tag.match(/data-lazysrc="(https:\/\/shopping-phinf\.pstatic\.net\/[^"]+)"/i);
+          if (!srcM) continue;
+          const url = srcM[1].split("?")[0];
+          const altM = tag.match(/alt="([^"]*)"/i);
+          const alt = decodeHtmlEntities(altM?.[1] || "").trim();
+          candidates.push({ url, alt });
+        }
+
+        const rawPhinfUrls = Array.from(
+          html.matchAll(/https:\/\/shopping-phinf\.pstatic\.net\/[^"'\s<>)]+/gi)
+        ).map((m) => m[0].split("?")[0]);
+
+        const matchingCandidate = candidates.find((c) =>
+          c.alt.toLowerCase().replace(/\s+/g, "").includes(normalizedModel)
+        );
+        const firstAlt = matchingCandidate?.alt || candidates.find((c) => c.alt)?.alt || "";
+
+        const thumbnails = Array.from(
+          new Set([...candidates.map((c) => c.url), ...rawPhinfUrls])
+        ).slice(0, 16);
+
+        const skipLabels = new Set(["판매처", "리뷰", "선호도", "배송", "최저가"]);
+        const specs: Array<{ label: string; value: string }> = [];
+        const seenLabels = new Set<string>();
+        for (const m of html.matchAll(/<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi)) {
+          const label = stripTags(m[1]);
+          const value = stripTags(m[2]);
+          if (!label || !value || skipLabels.has(label)) continue;
+          if (label.length > 30 || value.length > 140) continue;
+          if (seenLabels.has(label)) continue;
+          seenLabels.add(label);
+          specs.push({ label, value });
+          if (specs.length >= 20) break;
+        }
+
+        if (thumbnails.length > 0 || specs.length > 0 || firstAlt) {
+          return {
+            model,
+            name: firstAlt || model,
+            thumbnails,
+            selectedThumbnail: matchingCandidate?.url || thumbnails[0] || "",
+            specs,
+            sourceUrl: `https://m.search.naver.com/search.naver?query=${encodeURIComponent(model)}`,
+          };
+        }
+      }
+    } catch {
+      // Fall through to Danawa fallback
+    }
+
+    // 2. Fallback: Danawa search
+    const searchRes = await fetch(
+      `https://search.danawa.com/dsearch.php?k1=${encodeURIComponent(model)}`,
+      { headers: desktopHeaders }
+    );
+    if (!searchRes.ok) {
+      throw new Error(`제품 정보를 불러오지 못했습니다. (HTTP ${searchRes.status})`);
+    }
+    const searchHtml = await searchRes.text();
+    const pcodes = Array.from(
+      new Set(Array.from(searchHtml.matchAll(/pcode=(\d+)/g)).map((m) => m[1]))
+    );
+    if (!pcodes.length) {
+      throw new Error(`"${model}"에 해당하는 제품을 찾지 못했습니다. 모델명을 확인해 주세요.`);
+    }
+
+    let best: {
+      pcode: string;
+      name: string;
+      thumbnails: string[];
+      specs: Array<{ label: string; value: string }>;
+    } | null = null;
+
+    for (const pcode of pcodes.slice(0, 3)) {
+      const prodRes = await fetch(`https://prod.danawa.com/info/?pcode=${pcode}`, { headers: desktopHeaders });
+      if (!prodRes.ok) continue;
+      const html = await prodRes.text();
+
+      const ogTitleMatch = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i);
+      const titleTagMatch = html.match(/<title>([^<]+)<\/title>/i);
+      const name = decodeHtmlEntities(
+        (ogTitleMatch?.[1] || titleTagMatch?.[1] || model)
+          .replace(/^\[다나와\]\s*/, "")
+          .replace(/\s*:\s*다나와 가격비교\s*$/, "")
+          .trim()
+      );
+
+      const danuriMatches = Array.from(
+        html.matchAll(/https?:\/\/img\.danuri\.io\/catalog-image\/[^"'\s<>)]+/gi)
+      ).map((m) => m[0].split("?")[0]);
+      const danawaMatches = Array.from(
+        html.matchAll(/(?:https?:)?\/\/img\.danawa\.com\/prod_img\/[^"'\s<>)]+\.(?:jpg|jpeg|png|webp)/gi)
+      ).map((m) => (m[0].startsWith("//") ? `https:${m[0]}` : m[0]));
+
+      const ogImageMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i);
+      const ogImg = ogImageMatch?.[1]?.split("?")[0];
+
+      const thumbnails = Array.from(
+        new Set([...(ogImg ? [ogImg] : []), ...danuriMatches, ...danawaMatches])
+      ).slice(0, 16);
+
+      const specs: Array<{ label: string; value: string }> = [];
+      const seenLabels = new Set<string>();
+      for (const m of html.matchAll(/<th[^>]*>([\s\S]*?)<\/th>\s*<td[^>]*>([\s\S]*?)<\/td>/gi)) {
+        const label = stripTags(m[1]);
+        const value = stripTags(m[2]).replace(/\s*\(제조사 웹사이트 바로가기\)\s*/g, "").trim();
+        if (!label || !value) continue;
+        if (label.length > 35 || value.length > 160) continue;
+        if (seenLabels.has(label)) continue;
+        seenLabels.add(label);
+        specs.push({ label, value });
+        if (specs.length >= 20) break;
+      }
+
+      const candidate = { pcode, name, thumbnails, specs };
+      if (!best) best = candidate;
+      if (name.toLowerCase().replace(/\s+/g, "").includes(normalizedModel)) {
+        best = candidate;
+        break;
+      }
+    }
+
+    if (!best) {
+      throw new Error(`"${model}" 상세 정보를 불러오지 못했습니다.`);
+    }
+
+    return {
+      model,
+      name: best.name,
+      thumbnails: best.thumbnails,
+      selectedThumbnail: best.thumbnails[0] || "",
+      specs: best.specs,
+      sourceUrl: `https://prod.danawa.com/info/?pcode=${best.pcode}`,
+    };
   },
 });
 

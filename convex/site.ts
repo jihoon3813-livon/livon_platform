@@ -574,6 +574,75 @@ export const getSmartCareSettings = query({
   },
 });
 
+export const DEFAULT_SMARTCARE60_PRODUCTS = {
+  columns: 3,
+  products: [
+    {
+      id: "default_lg",
+      model: "LG가전",
+      name: "LG가전",
+      summary: "매일 쓰는 가전을 바꿀 때",
+      thumbnails: [],
+      selectedThumbnail: "",
+      fallbackArt: "art0",
+      specs: [
+        { label: "구분", value: "LG전자 생활·주방·헬스케어 가전" },
+        { label: "약정", value: "60개월 렌탈 · 만기 후 고객 소유" },
+        { label: "설치", value: "전문 기사 방문 설치 및 안내" },
+      ],
+      visible: true,
+      order: 0,
+    },
+    {
+      id: "default_mattress",
+      model: "매트리스",
+      name: "매트리스",
+      summary: "부모님 잠자리를 새로 준비할 때",
+      thumbnails: [],
+      selectedThumbnail: "",
+      fallbackArt: "art1",
+      specs: [
+        { label: "구분", value: "시니어 맞춤 프리미엄 매트리스" },
+        { label: "약정", value: "60개월 렌탈 · 만기 후 고객 소유" },
+        { label: "설치", value: "전문 배송 및 설치 지원" },
+      ],
+      visible: true,
+      order: 1,
+    },
+    {
+      id: "default_fitness",
+      model: "운동기구",
+      name: "운동기구",
+      summary: "집에서 꾸준히 운동하고 싶을 때",
+      thumbnails: [],
+      selectedThumbnail: "",
+      fallbackArt: "art2",
+      specs: [
+        { label: "구분", value: "실내 유산소·근력 헬스케어 기구" },
+        { label: "약정", value: "60개월 렌탈 · 만기 후 고객 소유" },
+        { label: "설치", value: "가정 내 맞춤 배송 및 설치" },
+      ],
+      visible: true,
+      order: 2,
+    },
+  ],
+};
+
+export const getSmartCare60Products = query({
+  args: {},
+  handler: async (ctx) => {
+    const doc = await ctx.db
+      .query("siteSettings")
+      .withIndex("by_key", (q) => q.eq("key", "smartcare60_products"))
+      .first();
+    if (!doc?.data) return DEFAULT_SMARTCARE60_PRODUCTS;
+    return {
+      columns: doc.data.columns === 4 ? 4 : 3,
+      products: Array.isArray(doc.data.products) ? doc.data.products : DEFAULT_SMARTCARE60_PRODUCTS.products,
+    };
+  },
+});
+
 
 export const disableTopBannerInDb = internalMutation({
   args: {},
