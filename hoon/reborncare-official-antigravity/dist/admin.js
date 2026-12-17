@@ -1326,7 +1326,7 @@
         : `<p style="color:var(--muted);font-size:12.5px">기록된 상태 변경 이력이 없습니다.</p>`;
 
     openModal(
-      `[${item.categoryLabel}] ${item.requestCode} 상세 관리`,
+      `[${item.categoryLabel}] 상담 상세 관리`,
       `
       <div class="card" style="background:#fafbf9;margin-bottom:16px">
         <div class="field-row" style="gap:10px">

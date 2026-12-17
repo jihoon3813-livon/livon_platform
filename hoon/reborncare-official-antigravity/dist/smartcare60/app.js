@@ -319,7 +319,7 @@ if(consultForm){
       phone,
       region,
       preferredStartDate:currentTopic,
-      message:buildConsultMessage(),
+      message:($('#consultMessage')?.value||'').trim()||undefined,
       productCode:'LIVON_CARE_60',
       productName:'리본 안심케어 60',
       selectedOption:selected,

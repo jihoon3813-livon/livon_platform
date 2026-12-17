@@ -303,3 +303,5 @@ select{margin-top:7px;display:block;font-weight:400;border:1px solid #dcd5df;bor
 .consult-field select:focus{outline:2px solid var(--pink);border-color:transparent}
 .consult-gift-readonly{background:#fff;border:1px solid #e7dbe9;border-radius:12px;padding:11px 14px;margin:12px 0;text-align:left;font-size:.94rem;line-height:1.5;color:var(--ink);word-break:keep-all}
 .consult-gift-readonly b{display:block;font-size:.82rem;color:var(--note);margin-bottom:3px}
+.consult-field textarea{width:100%;border:1px solid #d5cdd8;border-radius:11px;padding:10px 12px;font-size:.95rem;background:#fff;color:var(--ink);font-family:inherit;resize:vertical;min-height:76px;line-height:1.5}
+.consult-field textarea:focus{outline:2px solid var(--pink);border-color:transparent}
