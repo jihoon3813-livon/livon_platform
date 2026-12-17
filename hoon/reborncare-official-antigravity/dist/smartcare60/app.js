@@ -96,7 +96,7 @@ function openSpecModal(p){
   ?specs.map(s=>`<div><dt>${esc(s.label)}</dt><dd>${esc(s.value)}</dd></div>`).join('')
   :'<div><dt>안내</dt><dd>상세 모델 및 규격은 상담 시 안내해 드립니다.</dd></div>';
  $('#specPickBtn').onclick=()=>{choose(itemName);specDialog.close()};
- $('#specConsultBtn').onclick=()=>{choose(itemName);specDialog.close();currentTopic='제품 모델과 규격';if(consultDone&&!consultDone.hidden){consultDone.hidden=true;consultForm.hidden=false}consult.showModal();consult.scrollTop=0};
+ $('#specConsultBtn').onclick=()=>{choose(itemName);specDialog.close();currentTopic='제품 모델과 규격';const fr=$('.form-row');if(fr)fr.hidden=false;if(consultDone&&!consultDone.hidden){consultDone.hidden=true;consultForm.hidden=false}consult.showModal();consult.scrollTop=0};
  specDialog.showModal();
  specDialog.scrollTop=0;
 }
@@ -178,6 +178,7 @@ $$('[data-consult]').forEach(b=>{
   else if(b.id==='choiceCta')currentTopic='제품 모델과 규격';
   else if(b.closest('#price'))currentTopic='렌탈료와 만기 조건';
   else if(b.closest('#roomView'))currentTopic='설치 가능 여부';
+  const fr=$('.form-row');if(fr)fr.hidden=false;
   if(consultDone&&!consultDone.hidden){consultDone.hidden=true;consultForm.hidden=false}
   if(consultError)showError('');
   consult.showModal();consult.scrollTop=0;
@@ -337,10 +338,13 @@ if(consultForm){
    if(!resp.ok||data.status==='error'||!code){
     throw new Error((data&&data.errorMessage)||'상담 접수에 실패했습니다. 잠시 후 다시 시도하거나 1600-7835로 전화해 주세요.');
    }
-   $('#consultCodeText').textContent='접수번호: '+code;
+   const fr=$('.form-row');if(fr)fr.hidden=true;
+   const giftEl=$('#consultGiftReadonly');
+   if(giftEl){giftEl.innerHTML=`<b>선택한 사은품</b>${esc(selected)}`;giftEl.hidden=false}
    consultForm.hidden=true;
    consultDone.hidden=false;
    consultForm.reset();
+   if(sigunguEl){sigunguEl.innerHTML='<option value="">시/군/구 선택</option>';sigunguEl.disabled=true}
   }catch(err){
    showError(err&&err.name==='AbortError'?'응답 시간이 초과되었습니다. 다시 시도하거나 1600-7835로 전화해 주세요.':(err&&err.message)||'상담 접수에 실패했습니다.');
   }finally{
@@ -350,11 +354,4 @@ if(consultForm){
    consultSubmitBtn.textContent='상담 신청 접수하기';
   }
  });
-}
-if(consultResetBtn){
- consultResetBtn.onclick=()=>{
-  consultDone.hidden=true;
-  consultForm.hidden=false;
-  showError('');
- };
 }
