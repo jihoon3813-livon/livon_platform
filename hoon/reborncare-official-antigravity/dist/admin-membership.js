@@ -1751,6 +1751,16 @@
         }
       });
 
+      const partnerSel = document.querySelector('#memberEditForm select[name="partnerId"]');
+      const partnerNameInp = document.querySelector('#memberEditForm input[name="partnerName"]');
+      partnerSel?.addEventListener("change", () => {
+        if (!partnerNameInp) return;
+        const selected = partners.find((p) => p._id === partnerSel.value);
+        if (selected) {
+          partnerNameInp.value = selected.name;
+        }
+      });
+
       const addMonthsSafe = (dateStr, months) => {
         const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
         if (!m) return dateStr;

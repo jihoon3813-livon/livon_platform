@@ -158,6 +158,181 @@ async function logMemberHistory(
   });
 }
 
+function buildMemberSnapshot(member: any) {
+  return {
+    loginId: member.loginId,
+    name: member.name,
+    phone: member.phone,
+    email: member.email || "",
+    partnerName: member.partnerName,
+    productName: member.productName,
+    enrolledAt: member.enrolledAt,
+    serviceScope: member.serviceScope,
+    serviceStartDate: member.serviceStartDate,
+    serviceEndDate: member.serviceEndDate,
+    status: member.status,
+    careTargetType: member.careTargetType || "",
+    careTargetRelation: member.careTargetRelation || "",
+    careTargetName: member.careTargetName || "",
+    careTargetPhone: member.careTargetPhone || "",
+    familyRelation: member.familyRelation || "",
+    familyName: member.familyName || "",
+    familyPhone: member.familyPhone || "",
+  };
+}
+
+function snapshotsEqual(a: any, b: any): boolean {
+  if (!a || !b) return false;
+  for (const key of Object.keys(b)) {
+    if ((a[key] ?? "") !== (b[key] ?? "")) return false;
+  }
+  return true;
+}
+
+async function syncMemberRelatedRecords(
+  ctx: any,
+  member: any,
+  prevLoginId?: string,
+  now: number = Date.now()
+) {
+  const loginIds = new Set<string>();
+  if (member.loginId) loginIds.add(String(member.loginId).trim());
+  if (prevLoginId) loginIds.add(String(prevLoginId).trim());
+
+  const [linkedApps, serviceApps, inquiryApps, usages] = await Promise.all([
+    ctx.db
+      .query("membershipApplications")
+      .withIndex("by_memberId", (q: any) => q.eq("memberId", member._id))
+      .collect(),
+    ctx.db
+      .query("membershipApplications")
+      .withIndex("by_serviceType_kind", (q: any) =>
+        q.eq("serviceType", member.serviceType).eq("kind", "service")
+      )
+      .collect(),
+    ctx.db
+      .query("membershipApplications")
+      .withIndex("by_serviceType_kind", (q: any) =>
+        q.eq("serviceType", member.serviceType).eq("kind", "inquiry")
+      )
+      .collect(),
+    ctx.db
+      .query("membershipServiceUsages")
+      .withIndex("by_memberId", (q: any) => q.eq("memberId", member._id))
+      .collect(),
+  ]);
+
+  const appMap = new Map<string, any>();
+  for (const a of linkedApps) {
+    if (a.kind !== "partner") appMap.set(String(a._id), a);
+  }
+  for (const a of [...serviceApps, ...inquiryApps]) {
+    if (appMap.has(String(a._id)) || a.memberId) continue;
+    const snapLoginId = String(a.memberSnapshot?.loginId || "").trim();
+    if (snapLoginId && loginIds.has(snapLoginId)) {
+      appMap.set(String(a._id), a);
+    }
+  }
+
+  const nextSnap = buildMemberSnapshot(member);
+  const nextEmail = member.email || "";
+  let syncedApps = 0;
+  let syncedUsages = 0;
+
+  for (const a of appMap.values()) {
+    const patch: Record<string, any> = {};
+    if (a.memberId !== member._id) patch.memberId = member._id;
+    if ((a.partnerId ?? undefined) !== (member.partnerId ?? undefined)) {
+      patch.partnerId = member.partnerId;
+    }
+    if ((a.partnerName ?? "") !== (member.partnerName ?? "")) {
+      patch.partnerName = member.partnerName;
+    }
+    if ((a.applicantName ?? "") !== (member.name ?? "")) {
+      patch.applicantName = member.name;
+    }
+    if ((a.phone ?? "") !== (member.phone ?? "")) {
+      patch.phone = member.phone;
+    }
+    if (a.kind === "inquiry" || a.email !== undefined) {
+      if ((a.email ?? "") !== nextEmail) patch.email = nextEmail;
+    }
+    if (a.kind === "service" || a.memberSnapshot) {
+      if (!snapshotsEqual(a.memberSnapshot, nextSnap)) {
+        patch.memberSnapshot = nextSnap;
+      }
+    }
+    if (Object.keys(patch).length > 0) {
+      patch.updatedAt = now;
+      await ctx.db.patch(a._id, patch);
+      syncedApps++;
+    }
+  }
+
+  for (const u of usages) {
+    const patch: Record<string, any> = {};
+    if ((u.memberName ?? "") !== (member.name ?? "")) patch.memberName = member.name;
+    if ((u.memberPhone ?? "") !== (member.phone ?? "")) patch.memberPhone = member.phone;
+    if ((u.partnerId ?? undefined) !== (member.partnerId ?? undefined)) {
+      patch.partnerId = member.partnerId;
+    }
+    if ((u.partnerName ?? "") !== (member.partnerName ?? "")) {
+      patch.partnerName = member.partnerName;
+    }
+    if (Object.keys(patch).length > 0) {
+      patch.updatedAt = now;
+      await ctx.db.patch(u._id, patch);
+      syncedUsages++;
+    }
+  }
+
+  return { syncedApps, syncedUsages };
+}
+
+async function syncPartnerNameRelatedRecords(
+  ctx: any,
+  partnerId: Id<"partners">,
+  nextPartnerName: string,
+  now: number = Date.now()
+) {
+  const [members, apps, usages] = await Promise.all([
+    ctx.db
+      .query("membershipMembers")
+      .withIndex("by_partnerId", (q: any) => q.eq("partnerId", partnerId))
+      .collect(),
+    ctx.db
+      .query("membershipApplications")
+      .withIndex("by_partnerId", (q: any) => q.eq("partnerId", partnerId))
+      .collect(),
+    ctx.db
+      .query("membershipServiceUsages")
+      .withIndex("by_partnerId", (q: any) => q.eq("partnerId", partnerId))
+      .collect(),
+  ]);
+
+  for (const m of members) {
+    if (m.partnerName !== nextPartnerName) {
+      await ctx.db.patch(m._id, { partnerName: nextPartnerName, updatedAt: now });
+    }
+  }
+  for (const a of apps) {
+    const patch: Record<string, any> = {};
+    if (a.partnerName !== nextPartnerName) patch.partnerName = nextPartnerName;
+    if (a.memberSnapshot && a.memberSnapshot.partnerName !== nextPartnerName) {
+      patch.memberSnapshot = { ...a.memberSnapshot, partnerName: nextPartnerName };
+    }
+    if (Object.keys(patch).length > 0) {
+      patch.updatedAt = now;
+      await ctx.db.patch(a._id, patch);
+    }
+  }
+  for (const u of usages) {
+    if (u.partnerName !== nextPartnerName) {
+      await ctx.db.patch(u._id, { partnerName: nextPartnerName, updatedAt: now });
+    }
+  }
+}
+
 const DEFAULT_CATALOG: Record<
   string,
   Array<{ name: string; category: string; description: string; defaultLimit: string; order: number }>
@@ -570,6 +745,9 @@ export const updateMyProfile = mutation({
     }
     await ctx.db.patch(member._id, patch);
     const updated = await ctx.db.get(member._id);
+    if (updated) {
+      await syncMemberRelatedRecords(ctx, updated, member.loginId, patch.updatedAt);
+    }
     return { member: sanitizeMember(updated) };
   },
 });
@@ -933,6 +1111,9 @@ export const savePartner = mutation({
         patch.password = args.password.trim();
       }
       await ctx.db.patch(args.id, patch);
+      if (existing.name !== patch.name) {
+        await syncPartnerNameRelatedRecords(ctx, args.id, patch.name, now);
+      }
       return { id: args.id };
     } else {
       const pwd = (args.password || "").trim() || "partner1234";
@@ -1585,6 +1766,10 @@ export const saveMember = mutation({
         patch.password = args.password.trim();
       }
       await ctx.db.patch(args.id, patch);
+      const updatedMember = await ctx.db.get(args.id);
+      if (updatedMember) {
+        await syncMemberRelatedRecords(ctx, updatedMember, existing.loginId, now);
+      }
       await logMemberHistory(ctx, actor, {
         serviceType: args.serviceType,
         action: "수정",
@@ -1762,6 +1947,10 @@ export const bulkImportMembers = mutation({
           patch.password = row.password.trim();
         }
         await ctx.db.patch(existing._id, patch);
+        const updatedMember = await ctx.db.get(existing._id);
+        if (updatedMember) {
+          await syncMemberRelatedRecords(ctx, updatedMember, existing.loginId, now);
+        }
         await logMemberHistory(ctx, actor, {
           serviceType: args.serviceType,
           action: "수정",
@@ -2248,6 +2437,12 @@ export const listApplications = query({
 
       return {
         ...a,
+        partnerId: linkedMember ? linkedMember.partnerId : a.partnerId,
+        partnerName: linkedMember?.partnerName || a.partnerName || snap.partnerName || "",
+        applicantName: linkedMember?.name || a.applicantName,
+        phone: linkedMember?.phone || a.phone,
+        email: linkedMember ? linkedMember.email || "" : a.email,
+        memberSnapshot: linkedMember ? buildMemberSnapshot(linkedMember) : a.memberSnapshot,
         memberLoginId: loginId,
         personKey: pKey,
         isCareService: isCare,
@@ -3769,6 +3964,26 @@ export const seedCareplusDiverseSampleMembers = internalMutation({
       insertedApps,
       insertedInquiries,
       insertedUsages,
+    };
+  },
+});
+
+export const syncAllMemberRecords = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const members = await ctx.db.query("membershipMembers").collect();
+    let totalApps = 0;
+    let totalUsages = 0;
+    const now = Date.now();
+    for (const member of members) {
+      const res = await syncMemberRelatedRecords(ctx, member, undefined, now);
+      totalApps += res.syncedApps;
+      totalUsages += res.syncedUsages;
+    }
+    return {
+      membersChecked: members.length,
+      syncedApps: totalApps,
+      syncedUsages: totalUsages,
     };
   },
 });
