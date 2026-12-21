@@ -478,10 +478,140 @@
     }
   }
 
+  const RECENT_24H_MS = 24 * 60 * 60 * 1000;
+  const BASE_DOC_TITLE = document.title || "LivOn Care 통합 관리자";
+  const faviconLinkEl = document.querySelector('link[rel~="icon"]');
+  const ORIGINAL_FAVICON_URL = faviconLinkEl ? faviconLinkEl.getAttribute("href") || "" : "";
+  let faviconBaseImg = null;
+  let faviconBaseReady = false;
+  let badgePollTimer = null;
+
+  if (ORIGINAL_FAVICON_URL) {
+    try {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        faviconBaseImg = img;
+        faviconBaseReady = true;
+      };
+      img.src = ORIGINAL_FAVICON_URL;
+    } catch {}
+  }
+
+  function isWithin24h(ts, now = Date.now()) {
+    const n = Number(ts || 0);
+    return n > 0 && now - n <= RECENT_24H_MS;
+  }
+
+  function getRowActivity(item, now = Date.now()) {
+    const created = Number(item?.createdAt || 0);
+    const updated = Number(item?.updatedAt || 0);
+    const isModified = updated > 0 && updated > created + 1000 && now - updated <= RECENT_24H_MS;
+    const isNew = created > 0 && now - created <= RECENT_24H_MS;
+    const kind = isModified ? "updated" : isNew ? "new" : "";
+    const rank = kind ? 1 : 0;
+    const activityAt = Math.max(created, updated || 0);
+    return { kind, rank, activityAt, isNew, isModified };
+  }
+
+  function rowActivityClass(item, now = Date.now()) {
+    const act = getRowActivity(item, now);
+    if (act.kind === "new") return "is-recent-new";
+    if (act.kind === "updated") return "is-recent-updated";
+    return "";
+  }
+
+  function rowActivityTitle(item, now = Date.now()) {
+    const act = getRowActivity(item, now);
+    if (act.kind === "new") return "신규 등록 (24시간 이내)";
+    if (act.kind === "updated") return "수정됨 (24시간 이내)";
+    return "";
+  }
+
+  function compareRecentActivity(a, b, now = Date.now()) {
+    const aa = getRowActivity(a, now);
+    const bb = getRowActivity(b, now);
+    if (bb.rank !== aa.rank) return bb.rank - aa.rank;
+    if (bb.rank === 1 && bb.activityAt !== aa.activityAt) return bb.activityAt - aa.activityAt;
+    return 0;
+  }
+
+  window.LivonAdminActivity = {
+    RECENT_24H_MS,
+    isWithin24h,
+    getRowActivity,
+    rowActivityClass,
+    rowActivityTitle,
+    compareRecentActivity,
+  };
+
+  function updateBrowserTabBadge(count) {
+    const n = Math.max(0, Math.floor(Number(count) || 0));
+    const label = n > 99 ? "99+" : String(n);
+    document.title = n > 0 ? `(${label}) ${BASE_DOC_TITLE}` : BASE_DOC_TITLE;
+    if (!faviconLinkEl) return;
+    if (n <= 0) {
+      if (ORIGINAL_FAVICON_URL) faviconLinkEl.href = ORIGINAL_FAVICON_URL;
+      return;
+    }
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx2d = canvas.getContext("2d");
+      if (!ctx2d) return;
+
+      let drewBase = false;
+      if (faviconBaseReady && faviconBaseImg) {
+        try {
+          ctx2d.drawImage(faviconBaseImg, 0, 0, 64, 64);
+          // Probe CORS taint before drawing badge
+          canvas.toDataURL("image/png");
+          drewBase = true;
+        } catch {
+          ctx2d.clearRect(0, 0, 64, 64);
+        }
+      }
+      if (!drewBase) {
+        ctx2d.fillStyle = "#004650";
+        ctx2d.beginPath();
+        ctx2d.roundRect(4, 4, 56, 56, 14);
+        ctx2d.fill();
+        ctx2d.fillStyle = "#ffffff";
+        ctx2d.font = "bold 36px system-ui, sans-serif";
+        ctx2d.textAlign = "center";
+        ctx2d.textBaseline = "middle";
+        ctx2d.fillText("L", 32, 34);
+      }
+
+      const fontSize = label.length >= 3 ? 21 : label.length === 2 ? 25 : 28;
+      ctx2d.font = `800 ${fontSize}px system-ui, -apple-system, sans-serif`;
+      const pillW = Math.max(34, label.length * 15 + 14);
+      const pillH = 34;
+      const x = Math.max(0, 64 - pillW);
+      const y = 0;
+
+      ctx2d.fillStyle = "#e53935";
+      ctx2d.strokeStyle = "#ffffff";
+      ctx2d.lineWidth = 4;
+      ctx2d.beginPath();
+      ctx2d.roundRect(x, y + 2, pillW - 2, pillH - 2, 16);
+      ctx2d.fill();
+      ctx2d.stroke();
+
+      ctx2d.fillStyle = "#ffffff";
+      ctx2d.textAlign = "center";
+      ctx2d.textBaseline = "middle";
+      ctx2d.fillText(label, x + (pillW - 2) / 2, y + 2 + (pillH - 2) / 2 + 1);
+
+      faviconLinkEl.href = canvas.toDataURL("image/png");
+    } catch {}
+  }
+
   function syncNavGroupBadges() {
+    let grandTotal = 0;
     document.querySelectorAll(".nav-group.is-collapsible").forEach((group) => {
       const groupBadge = group.querySelector(".nav-group-badge");
-      if (!groupBadge) return;
       let total = 0;
       group.querySelectorAll(".nav-group-items .nav-badge").forEach((b) => {
         if (!b.hidden) {
@@ -489,17 +619,26 @@
           if (Number.isFinite(n) && n > 0) total += n;
         }
       });
-      if (total > 0) {
-        groupBadge.textContent = String(total);
-        groupBadge.hidden = false;
-      } else {
-        groupBadge.hidden = true;
+      grandTotal += total;
+      if (groupBadge) {
+        if (total > 0) {
+          groupBadge.textContent = String(total);
+          groupBadge.hidden = false;
+        } else {
+          groupBadge.hidden = true;
+        }
       }
     });
+    updateBrowserTabBadge(grandTotal);
   }
 
   async function refreshMembershipNavBadges() {
     if (!adminToken) return;
+    if (!badgePollTimer) {
+      badgePollTimer = setInterval(() => {
+        if (adminToken) refreshMembershipNavBadges();
+      }, 60 * 1000);
+    }
     const setBadge = (id, count) => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -510,6 +649,7 @@
         el.hidden = true;
       }
     };
+    const now = Date.now();
     try {
       const [b, consultData, careRegData] = await Promise.all([
         cq("memberships:getNavBadges", { token: adminToken }).catch(() => null),
@@ -527,23 +667,26 @@
         const dedicated = new Set(["smartcare", "smartcare60", "hyodo"]);
         setBadge(
           "navPendingBadge",
-          items.filter((i) => !dedicated.has(i.landingSlug) && i.status === "pending").length
+          items.filter((i) => !dedicated.has(i.landingSlug) && i.status === "pending" && isWithin24h(i.createdAt, now)).length
         );
         setBadge(
           "badge-smartcare:applications",
-          items.filter((i) => i.landingSlug === "smartcare" && i.status === "pending").length
+          items.filter((i) => i.landingSlug === "smartcare" && i.status === "pending" && isWithin24h(i.createdAt, now)).length
         );
         setBadge(
           "badge-smartcare60:applications",
-          items.filter((i) => i.landingSlug === "smartcare60" && i.status === "pending").length
+          items.filter((i) => i.landingSlug === "smartcare60" && i.status === "pending" && isWithin24h(i.createdAt, now)).length
         );
         setBadge(
           "badge-hyodo:applications",
-          items.filter((i) => i.landingSlug === "hyodo" && i.status === "pending").length
+          items.filter((i) => i.landingSlug === "hyodo" && i.status === "pending" && isWithin24h(i.createdAt, now)).length
         );
       }
       if (careRegData) {
-        setBadge("navCareRegBadge", careRegData.statusCounts?.pending || 0);
+        const careReg24h = (careRegData.items || []).filter(
+          (r) => r.status === "pending" && isWithin24h(r.createdAt, now)
+        ).length;
+        setBadge("navCareRegBadge", careReg24h);
       }
       syncNavGroupBadges();
     } catch {}
@@ -576,7 +719,6 @@
   // ═══════════════════════════════════════════════════════
   async function renderOverview(container) {
     const data = await cq("admin:getAdminOverview", { token: adminToken });
-    updatePendingNavBadge(data.pendingCount || 0);
 
     container.innerHTML = `
       <div class="kpi-grid">
@@ -723,8 +865,9 @@
     const data = await cq("admin:listConsultations", { token: adminToken });
     consultationsCache = data;
     const dedicated = new Set(["smartcare", "smartcare60", "hyodo"]);
+    const now = Date.now();
     const rebornPending = (data.items || []).filter(
-      (i) => !dedicated.has(i.landingSlug) && i.status === "pending"
+      (i) => !dedicated.has(i.landingSlug) && i.status === "pending" && isWithin24h(i.createdAt, now)
     ).length;
     updatePendingNavBadge(rebornPending);
     paintConsultationView(container);
@@ -745,9 +888,12 @@
     careRegCache = data || { items: [], statusCounts: {} };
     const badge = document.getElementById("navCareRegBadge");
     if (badge) {
-      const n = careRegCache.statusCounts?.pending || 0;
+      const n = (careRegCache.items || []).filter(
+        (r) => r.status === "pending" && isWithin24h(r.createdAt)
+      ).length;
       badge.textContent = String(n);
       badge.hidden = n <= 0;
+      syncNavGroupBadges();
     }
     paintCareRegView(container);
   }
@@ -755,15 +901,17 @@
   function paintCareRegView(container) {
     const items = careRegCache.items || [];
     const sc = careRegCache.statusCounts || {};
-    const filtered = items.filter((r) => {
-      if (careRegFilter.status !== "all" && r.status !== careRegFilter.status) return false;
-      if (careRegFilter.search) {
-        const q = careRegFilter.search.toLowerCase();
-        const hay = `${r.registrationCode} ${r.receiverName} ${r.receiverPhone} ${r.patientName} ${r.patientPhone} ${r.hospitalName || ""} ${r.detailAddress} ${r.accidentDetail}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    const filtered = items
+      .filter((r) => {
+        if (careRegFilter.status !== "all" && r.status !== careRegFilter.status) return false;
+        if (careRegFilter.search) {
+          const q = careRegFilter.search.toLowerCase();
+          const hay = `${r.registrationCode} ${r.receiverName} ${r.receiverPhone} ${r.patientName} ${r.patientPhone} ${r.hospitalName || ""} ${r.detailAddress} ${r.accidentDetail}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => compareRecentActivity(a, b) || (b.createdAt || 0) - (a.createdAt || 0));
 
     const tabs = [
       ["all", "전체", items.length],
@@ -811,7 +959,7 @@
                         const st = CARE_REG_STATUS[r.status] || CARE_REG_STATUS.pending;
                         const loc = [r.hospitalName, r.hospitalRoom].filter(Boolean).join(" ") || r.baseAddress || "";
                         return `
-                      <tr class="is-clickable" data-cr-row="${escapeHtml(r._id)}">
+                      <tr class="is-clickable ${rowActivityClass(r)}" title="${escapeHtml(rowActivityTitle(r))}" data-cr-row="${escapeHtml(r._id)}">
                         <td>
                           <strong>${escapeHtml(r.registrationCode)}</strong>
                           <div style="font-size:11px;color:var(--muted)">${formatDateTime(r.createdAt)}</div>
@@ -1030,7 +1178,9 @@
       sc[item.status] = (sc[item.status] || 0) + 1;
       cc[item.category] = (cc[item.category] || 0) + 1;
     }
-    const filtered = getFilteredConsultations();
+    const filtered = getFilteredConsultations().sort(
+      (a, b) => compareRecentActivity(a, b) || (b.createdAt || 0) - (a.createdAt || 0)
+    );
 
     const landingSet = new Map([["main", "공식 메인 홈페이지"]]);
     if (currentView !== "consultations") {
@@ -1118,7 +1268,7 @@
                         const pMeta =
                           PRIORITY_META[item.priority] || PRIORITY_META.normal;
                         return `
-                      <tr data-consult-row="${escapeHtml(item.id)}" data-consult-cat="${escapeHtml(
+                      <tr class="${rowActivityClass(item)}" title="${escapeHtml(rowActivityTitle(item))}" data-consult-row="${escapeHtml(item.id)}" data-consult-cat="${escapeHtml(
                           item.category
                         )}">
                         <td>

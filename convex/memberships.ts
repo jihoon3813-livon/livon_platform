@@ -2576,6 +2576,72 @@ export const deleteApplication = mutation({
   },
 });
 
+export const deleteCustomerApplications = mutation({
+  args: {
+    token: v.string(),
+    serviceType: v.string(),
+    applicationIds: v.array(v.id("membershipApplications")),
+    alsoDeleteMembers: v.optional(v.boolean()),
+    memberIds: v.optional(v.array(v.id("membershipMembers"))),
+  },
+  handler: async (ctx, args) => {
+    await assertAdmin(ctx, args.token);
+    const actor = await assertActor(ctx, { token: args.token }, args.serviceType);
+    let deletedApps = 0;
+    let deletedMembers = 0;
+    const deletedAppSet = new Set<string>();
+
+    for (const appId of args.applicationIds) {
+      const app = await ctx.db.get(appId);
+      if (!app) continue;
+      await ctx.db.delete(appId);
+      deletedAppSet.add(String(appId));
+      deletedApps++;
+    }
+
+    if (args.alsoDeleteMembers && args.memberIds && args.memberIds.length > 0) {
+      const now = Date.now();
+      for (const mId of args.memberIds) {
+        const m = await ctx.db.get(mId);
+        if (!m) continue;
+        const usages = await ctx.db
+          .query("membershipServiceUsages")
+          .withIndex("by_memberId", (q) => q.eq("memberId", mId))
+          .collect();
+        for (const u of usages) {
+          await ctx.db.delete(u._id);
+        }
+        const linkedApps = await ctx.db
+          .query("membershipApplications")
+          .withIndex("by_memberId", (q) => q.eq("memberId", mId))
+          .collect();
+        for (const a of linkedApps) {
+          if (!deletedAppSet.has(String(a._id))) {
+            await ctx.db.delete(a._id);
+            deletedAppSet.add(String(a._id));
+            deletedApps++;
+          }
+        }
+        await logMemberHistory(ctx, actor, {
+          serviceType: args.serviceType,
+          action: "삭제",
+          memberId: m._id,
+          loginId: m.loginId,
+          memberName: m.name,
+          partnerId: m.partnerId,
+          partnerName: m.partnerName,
+          summary: `신청관리 고객 삭제 (회원·신청·이용 내역 일괄 삭제 · 연락처: ${m.phone})`,
+          createdAt: now,
+        });
+        await ctx.db.delete(mId);
+        deletedMembers++;
+      }
+    }
+
+    return { deletedApps, deletedMembers };
+  },
+});
+
 // ── 7. Stats & Settings ──
 
 export const getMembershipStats = query({
@@ -3395,9 +3461,24 @@ export const getNavBadges = query({
             (a.partnerId === actor.partner._id || a.partnerName === actor.partner.name)
         );
       }
-      const pendingService = apps.filter((a) => a.kind === "service" && normalizeAppStatusKo(a.status) === "신청중").length;
-      const pendingPartner = apps.filter((a) => a.kind === "partner" && normalizeAppStatusKo(a.status) === "신청중").length;
-      const pendingInquiry = apps.filter((a) => a.kind === "inquiry" && normalizeAppStatusKo(a.status) === "신청중").length;
+      const pendingService = apps.filter(
+        (a) =>
+          a.kind === "service" &&
+          normalizeAppStatusKo(a.status) === "신청중" &&
+          a.createdAt >= cutoff24h
+      ).length;
+      const pendingPartner = apps.filter(
+        (a) =>
+          a.kind === "partner" &&
+          normalizeAppStatusKo(a.status) === "신청중" &&
+          a.createdAt >= cutoff24h
+      ).length;
+      const pendingInquiry = apps.filter(
+        (a) =>
+          a.kind === "inquiry" &&
+          normalizeAppStatusKo(a.status) === "신청중" &&
+          a.createdAt >= cutoff24h
+      ).length;
       return {
         newMembers: mems.filter((m) => m.createdAt >= cutoff24h).length,
         pendingTotal: pendingService + pendingPartner + pendingInquiry,

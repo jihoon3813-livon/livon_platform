@@ -1,5 +1,55 @@
 /* Shared Membership & Partner Management Module for Admin Console & Partner Console */
 (() => {
+  const RECENT_24H_MS = 24 * 60 * 60 * 1000;
+  function getRowActivity(item, now = Date.now()) {
+    if (window.LivonAdminActivity?.getRowActivity) {
+      return window.LivonAdminActivity.getRowActivity(item, now);
+    }
+    const created = Number(item?.createdAt || 0);
+    const updated = Number(item?.updatedAt || 0);
+    const isModified = updated > 0 && updated > created + 1000 && now - updated <= RECENT_24H_MS;
+    const isNew = created > 0 && now - created <= RECENT_24H_MS;
+    const kind = isModified ? "updated" : isNew ? "new" : "";
+    const rank = kind ? 1 : 0;
+    const activityAt = Math.max(created, updated || 0);
+    return { kind, rank, activityAt, isNew, isModified };
+  }
+  function getGroupActivity(items, now = Date.now()) {
+    let best = { kind: "", rank: 0, activityAt: 0, isNew: false, isModified: false };
+    for (const item of items || []) {
+      const act = item?._activity || getRowActivity(item, now);
+      if (act.rank > best.rank || (act.rank === best.rank && act.activityAt > best.activityAt)) {
+        best = act;
+      }
+    }
+    return best;
+  }
+  function activityClassFrom(act) {
+    if (!act) return "";
+    if (act.kind === "new") return "is-recent-new";
+    if (act.kind === "updated") return "is-recent-updated";
+    return "";
+  }
+  function activityTitleFrom(act) {
+    if (!act) return "";
+    if (act.kind === "new") return "신규 등록 (24시간 이내)";
+    if (act.kind === "updated") return "수정됨 (24시간 이내)";
+    return "";
+  }
+  function rowActivityClass(item, now = Date.now()) {
+    return activityClassFrom(item?._activity || getRowActivity(item, now));
+  }
+  function rowActivityTitle(item, now = Date.now()) {
+    return activityTitleFrom(item?._activity || getRowActivity(item, now));
+  }
+  function compareRecentActivity(a, b, now = Date.now()) {
+    const aa = a?._activity || getRowActivity(a, now);
+    const bb = b?._activity || getRowActivity(b, now);
+    if (bb.rank !== aa.rank) return bb.rank - aa.rank;
+    if (bb.rank === 1 && bb.activityAt !== aa.activityAt) return bb.activityAt - aa.activityAt;
+    return 0;
+  }
+
   function esc(val) {
     return String(val ?? "")
       .replace(/&/g, "&amp;")
@@ -886,7 +936,8 @@
             <tbody>
               ${
                 partners.length
-                  ? partners
+                  ? [...partners]
+                      .sort((a, b) => compareRecentActivity(a, b) || (b.createdAt || 0) - (a.createdAt || 0))
                       .map((p) => {
                         const badges = (p.allowedServices || [])
                           .map((s) =>
@@ -895,7 +946,7 @@
                               : `<span class="badge status-consulting">라이프케어</span>`
                           )
                           .join(" ");
-                        return `<tr>
+                        return `<tr class="${rowActivityClass(p)}" title="${esc(rowActivityTitle(p))}">
                           <td><strong>${esc(p.name)}</strong><br><small style="color:var(--muted)">${esc(p.code)}</small></td>
                           <td><code>${esc(p.loginId)}</code></td>
                           <td>${badges || '<span style="color:var(--muted)">미지정</span>'}</td>
@@ -1220,6 +1271,7 @@
       }
       const groups = Array.from(map.entries()).map(([key, items]) => {
         items.sort((a, b) =>
+          compareRecentActivity(a, b) ||
           compareSortVals(
             getMemberSortValue(a, memberFilterState.sortKey),
             getMemberSortValue(b, memberFilterState.sortKey),
@@ -1243,6 +1295,7 @@
         }
         const rep = items[0];
         const partnerNames = Array.from(new Set(items.map((x) => x.partnerName).filter(Boolean)));
+        const groupActivity = getGroupActivity(items);
         return {
           key,
           name: rep.name,
@@ -1255,11 +1308,14 @@
           applying,
           cancelled,
           empty,
+          groupActivity,
           repSortVal: getMemberSortValue(rep, memberFilterState.sortKey),
         };
       });
       groups.sort(
         (a, b) =>
+          (b.groupActivity.rank - a.groupActivity.rank) ||
+          (b.groupActivity.rank === 1 ? b.groupActivity.activityAt - a.groupActivity.activityAt : 0) ||
           compareSortVals(a.repSortVal, b.repSortVal, memberFilterState.sortDir) ||
           String(a.name || "").localeCompare(String(b.name || ""), "ko")
       );
@@ -1918,6 +1974,7 @@
 
       const sortedFlat = [...filtered].sort(
         (a, b) =>
+          compareRecentActivity(a, b) ||
           compareSortVals(
             getMemberSortValue(a, memberFilterState.sortKey),
             getMemberSortValue(b, memberFilterState.sortKey),
@@ -1962,7 +2019,7 @@
               const collapsed = memberFilterState.collapsedGroups.has(g.key);
               const allGroupChecked = g.items.length > 0 && g.items.every((it) => selectedIds.has(it._id));
               const headerRow = `
-                <tr class="cp-group-row ${collapsed ? "is-collapsed" : ""}" data-group-toggle="${esc(g.key)}">
+                <tr class="cp-group-row ${collapsed ? "is-collapsed" : ""} ${activityClassFrom(g.groupActivity)}" title="${esc(activityTitleFrom(g.groupActivity))}" data-group-toggle="${esc(g.key)}">
                   <td><input type="checkbox" class="mem-group-chk" data-group-key="${esc(g.key)}" ${allGroupChecked ? "checked" : ""} title="이 회원의 모든 구좌 선택" /></td>
                   <td colspan="10">
                     <div class="cp-group-header-inner">
@@ -1988,7 +2045,7 @@
                 : g.items
                     .map(
                       (m) =>
-                        `<tr class="cp-group-child" data-view-member="${esc(m._id)}" style="cursor:pointer">${renderMemberRowCells(m, true)}</tr>`
+                        `<tr class="cp-group-child ${rowActivityClass(m)}" title="${esc(rowActivityTitle(m))}" data-view-member="${esc(m._id)}" style="cursor:pointer">${renderMemberRowCells(m, true)}</tr>`
                     )
                     .join("");
               return headerRow + childRows;
@@ -2000,7 +2057,7 @@
           ? visibleFlat
               .map(
                 (m) =>
-                  `<tr class="mem-row" data-view-member="${esc(m._id)}" style="cursor:pointer">${renderMemberRowCells(m, false)}</tr>`
+                  `<tr class="mem-row ${rowActivityClass(m)}" title="${esc(rowActivityTitle(m))}" data-view-member="${esc(m._id)}" style="cursor:pointer">${renderMemberRowCells(m, false)}</tr>`
               )
               .join("")
           : `<tr><td colspan="11" style="text-align:center;padding:32px;color:var(--muted)">조건에 맞는 회원이 없습니다.</td></tr>`;
@@ -2605,9 +2662,10 @@
             <tbody>
               ${
                 catalog.length
-                  ? catalog
+                  ? [...catalog]
+                      .sort((a, b) => compareRecentActivity(a, b) || (a.order || 0) - (b.order || 0))
                       .map(
-                        (c) => `<tr>
+                        (c) => `<tr class="${rowActivityClass(c)}" title="${esc(rowActivityTitle(c))}">
                           <td>${c.order}</td>
                           <td><span class="badge status-consulting">${esc(c.category)}</span></td>
                           <td><strong>${esc(c.name)}</strong><br><small style="color:var(--muted)">${esc(c.description || "")}</small></td>
@@ -2856,6 +2914,7 @@
         }
         const activeApp = bucketAppMap[activeSlot] || matchedApps[0];
         const anchorApp = matchedApps[0];
+        const rowActivity = getGroupActivity(allAccountApps);
         rows.push({
           ...activeApp,
           _rowKey: rowKey,
@@ -2864,7 +2923,9 @@
           _filledBucketCount: filledBuckets.length,
           _accountAppCount: allAccountApps.length,
           _matchedAppCount: matchedApps.length,
+          _allAccountAppIds: allAccountApps.map((x) => x._id).filter(Boolean),
           _sortAnchor: anchorApp,
+          _activity: rowActivity,
           _latestCreatedAt: allAccountApps[0]?.createdAt || anchorApp.createdAt || activeApp.createdAt,
         });
       }
@@ -2944,6 +3005,7 @@
       const groups = Array.from(map.entries()).map(([key, gItems]) => {
         gItems.sort(
           (a, b) =>
+            compareRecentActivity(a, b) ||
             compareSortVals(
               getAppSortValue(a, appFilterState.sortKey),
               getAppSortValue(b, appFilterState.sortKey),
@@ -2953,6 +3015,22 @@
         );
         const rep = gItems[0];
         const ps = rep.personSummary || null;
+        const groupActivity = getGroupActivity(gItems);
+        const appIdSet = new Set();
+        const memberIdSet = new Set();
+        for (const it of gItems) {
+          if (Array.isArray(it._allAccountAppIds) && it._allAccountAppIds.length) {
+            it._allAccountAppIds.forEach((id) => appIdSet.add(id));
+          } else if (it._id) {
+            appIdSet.add(it._id);
+          }
+          if (it.memberId) memberIdSet.add(it.memberId);
+        }
+        if (ps && Array.isArray(ps.accounts)) {
+          ps.accounts.forEach((acc) => {
+            if (acc && acc._id) memberIdSet.add(acc._id);
+          });
+        }
         return {
           key,
           name: rep.applicantName,
@@ -2960,11 +3038,16 @@
           partnerName: rep.partnerName || "-",
           items: gItems,
           personSummary: ps,
+          groupActivity,
+          allAppIds: Array.from(appIdSet),
+          allMemberIds: Array.from(memberIdSet),
           repSortVal: getAppSortValue(rep, appFilterState.sortKey),
         };
       });
       groups.sort(
         (a, b) =>
+          (b.groupActivity.rank - a.groupActivity.rank) ||
+          (b.groupActivity.rank === 1 ? b.groupActivity.activityAt - a.groupActivity.activityAt : 0) ||
           compareSortVals(a.repSortVal, b.repSortVal, appFilterState.sortDir) ||
           String(a.name || "").localeCompare(String(b.name || ""), "ko")
       );
@@ -3788,6 +3871,7 @@
 
       const sortedFlat = [...rowRecords].sort(
         (a, b) =>
+          compareRecentActivity(a, b) ||
           compareSortVals(
             getAppSortValue(a, appFilterState.sortKey),
             getAppSortValue(b, appFilterState.sortKey),
@@ -3857,7 +3941,7 @@
           const activeSlot = a._activeSlot || classifyBucketClient(a.serviceName || a.title, a.serviceCategory);
           const hasMulti = (a._filledBucketCount || 1) > 1;
           return `
-            <tr class="${isChild ? "cp-group-child" : "app-row"}" data-open-app="${esc(a._id)}" data-row-key="${esc(rowKey)}" style="cursor:pointer">
+            <tr class="${isChild ? "cp-group-child" : "app-row"} ${rowActivityClass(a)}" title="${esc(rowActivityTitle(a))}" data-open-app="${esc(a._id)}" data-row-key="${esc(rowKey)}" style="cursor:pointer">
               <td style="white-space:nowrap">
                 ${isChild ? `<span class="cp-tree-branch">└</span>` : ""}
                 ${a.memberLoginId ? `<span class="cp-member-no">${esc(a.memberLoginId)}</span>` : `<small style="color:var(--muted)">비회원/미연동</small>`}
@@ -3882,7 +3966,7 @@
         }
         if (appSubTab === "inquiry") {
           return `
-            <tr class="${isChild ? "cp-group-child" : "app-row"}" data-open-app="${esc(a._id)}" style="cursor:pointer">
+            <tr class="${isChild ? "cp-group-child" : "app-row"} ${rowActivityClass(a)}" title="${esc(rowActivityTitle(a))}" data-open-app="${esc(a._id)}" style="cursor:pointer">
               <td style="white-space:nowrap">
                 ${isChild ? `<span class="cp-tree-branch">└</span>` : ""}
                 ${a.memberLoginId ? `<span class="cp-member-no">${esc(a.memberLoginId)}</span>` : `<small style="color:var(--muted)">-</small>`}
@@ -3898,7 +3982,7 @@
           `;
         }
         return `
-          <tr class="app-row" data-open-app="${esc(a._id)}" style="cursor:pointer">
+          <tr class="app-row ${rowActivityClass(a)}" title="${esc(rowActivityTitle(a))}" data-open-app="${esc(a._id)}" style="cursor:pointer">
             <td><strong>${esc(a.company || a.applicantName)}</strong><br><small style="color:var(--muted)">${esc(a.applicantName)}</small></td>
             <td style="white-space:nowrap">${esc(a.phone)}</td>
             <td><strong>${esc(a.title || a.serviceName || "-")}</strong></td>
@@ -3924,7 +4008,7 @@
                   ? `<span class="badge" style="background:#e9f1f0;color:#004650;font-weight:700">신청 ${g.items.length}구좌${totalGroupApps > g.items.length ? ` · ${totalGroupApps}건` : ""}</span>`
                   : `<span class="badge" style="background:#e9f1f0;color:#004650;font-weight:700">신청 ${g.items.length}건</span>`;
               const headerRow = `
-                <tr class="cp-group-row ${collapsed ? "is-collapsed" : ""}" data-app-group-toggle="${esc(g.key)}">
+                <tr class="cp-group-row ${collapsed ? "is-collapsed" : ""} ${activityClassFrom(g.groupActivity)}" title="${esc(activityTitleFrom(g.groupActivity))}" data-app-group-toggle="${esc(g.key)}">
                   <td colspan="${svcColSpan}">
                     <div class="cp-group-header-inner">
                       <div class="cp-group-left">
@@ -3935,6 +4019,7 @@
                       </div>
                       <div class="cp-group-right">
                         ${appSubTab === "service" ? renderAccountMiniChips(g.personSummary) : ""}
+                        ${isAdmin ? `<button type="button" class="btn btn-danger btn-sm cp-group-del-btn" data-del-app-group="${esc(g.key)}">고객 삭제</button>` : ""}
                       </div>
                     </div>
                   </td>
@@ -4338,7 +4423,7 @@
         });
       });
 
-      // Delete button
+      // Delete button (single application)
       container.querySelectorAll("[data-del-app]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const lbl = btn.dataset.delLabel ? `[${btn.dataset.delLabel}] ` : "";
@@ -4351,6 +4436,75 @@
           } catch (err) {
             ctx.showToast(err.message, "error");
           }
+        });
+      });
+
+      // Delete customer group button (admin only)
+      container.querySelectorAll("[data-del-app-group]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const g = groups.find((x) => x.key === btn.dataset.delAppGroup);
+          if (!g) return;
+          const appCount = g.allAppIds.length;
+          const memberCount = g.allMemberIds.length;
+          ctx.openModal(
+            `고객 삭제 — ${g.name}`,
+            `
+              <div style="display:grid;gap:14px">
+                <div style="padding:14px 16px;border-radius:12px;background:#fff5f5;border:1px solid #fecaca;color:#7f1d1d;font-size:13.5px;line-height:1.6">
+                  <strong>${esc(g.name)}</strong> (${esc(g.phone || "-")}) · ${esc(g.partnerName)}<br>
+                  연관 신청 내역 <strong>${appCount}건</strong>${memberCount > 0 ? ` · 연동 회원 구좌 <strong>${memberCount}개</strong>` : ""}
+                </div>
+                <p style="margin:0;font-size:13px;color:var(--muted);line-height:1.6">
+                  삭제 범위를 선택해 주세요. 삭제된 데이터는 복구할 수 없습니다.
+                </p>
+                <div style="display:grid;gap:8px">
+                  <button type="button" class="btn btn-secondary" id="delGroupAppsOnlyBtn" style="justify-content:center;border-color:#fca5a5;color:#b91c1c">
+                    신청 내역만 삭제 (${appCount}건)
+                  </button>
+                  ${
+                    memberCount > 0
+                      ? `<button type="button" class="btn btn-danger" id="delGroupAllBtn" style="justify-content:center">
+                          회원 + 신청·이용 내역 전체 삭제 (구좌 ${memberCount}개 · 신청 ${appCount}건)
+                        </button>`
+                      : ""
+                  }
+                  <button type="button" class="btn btn-secondary" id="delGroupCancelBtn" style="justify-content:center">취소</button>
+                </div>
+              </div>
+            `
+          );
+          document.getElementById("delGroupCancelBtn")?.addEventListener("click", ctx.closeModal);
+          const runDelete = async (alsoDeleteMembers) => {
+            try {
+              const res = await ctx.cm("memberships:deleteCustomerApplications", {
+                token: ctx.token,
+                serviceType,
+                applicationIds: g.allAppIds,
+                alsoDeleteMembers,
+                memberIds: alsoDeleteMembers ? g.allMemberIds : undefined,
+              });
+              ctx.closeModal();
+              ctx.showToast(
+                alsoDeleteMembers
+                  ? `회원 ${res.deletedMembers}구좌 및 신청 내역 ${res.deletedApps}건이 삭제되었습니다.`
+                  : `신청 내역 ${res.deletedApps}건이 삭제되었습니다.`,
+                "success"
+              );
+              ctx.refreshBadges?.();
+              renderApplicationsSection(container, ctx, serviceType);
+            } catch (err) {
+              ctx.showToast(err.message, "error");
+            }
+          };
+          document.getElementById("delGroupAppsOnlyBtn")?.addEventListener("click", () => {
+            if (!confirm(`${g.name} 고객의 신청 내역 ${appCount}건을 삭제하시겠습니까?`)) return;
+            runDelete(false);
+          });
+          document.getElementById("delGroupAllBtn")?.addEventListener("click", () => {
+            if (!confirm(`${g.name} 고객의 회원 구좌 ${memberCount}개, 이용 내역, 신청 내역을 모두 영구 삭제하시겠습니까?`)) return;
+            runDelete(true);
+          });
         });
       });
     };

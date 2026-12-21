@@ -2114,3 +2114,28 @@ a { color: inherit; text-decoration: none; }
   border-radius: 999px;
   background: #004650;
 }
+
+/* 24h Recent Activity Left Vertical Labels (New = Red, Updated = Blue) */
+.data-table tbody tr.is-recent-new > td:first-child {
+  box-shadow: inset 5px 0 0 #e53935;
+  background-image: linear-gradient(90deg, rgba(229, 57, 53, 0.08) 0%, transparent 42px);
+}
+.data-table tbody tr.is-recent-updated > td:first-child {
+  box-shadow: inset 5px 0 0 #2563eb;
+  background-image: linear-gradient(90deg, rgba(37, 99, 235, 0.08) 0%, transparent 42px);
+}
+.data-table tbody tr.cp-group-row.is-recent-new > td:first-child {
+  box-shadow: inset 5px 0 0 #e53935;
+  background-image: linear-gradient(90deg, rgba(229, 57, 53, 0.1) 0%, transparent 56px);
+}
+.data-table tbody tr.cp-group-row.is-recent-updated > td:first-child {
+  box-shadow: inset 5px 0 0 #2563eb;
+  background-image: linear-gradient(90deg, rgba(37, 99, 235, 0.1) 0%, transparent 56px);
+}
+.cp-group-del-btn {
+  padding: 4px 10px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
