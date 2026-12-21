@@ -387,3 +387,119 @@ if(consultForm){
   }
  });
 }
+
+// ── Scroll Reveal (once per section) & Number Count-Up Animations ──
+(function initMotion(){
+ const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(reduced||!('IntersectionObserver' in window))return;
+ document.documentElement.classList.add('rv-ready');
+
+ function setReveal(el,mode,delay){
+  if(!el||el.hasAttribute('data-rv'))return;
+  el.setAttribute('data-rv',mode||'up');
+  if(delay)el.style.setProperty('--rv-delay',delay+'ms');
+ }
+
+ function animateCount(el,duration){
+  if(!el||el.dataset.counted==='1')return;
+  const raw=el.textContent;
+  const m=raw.match(/[\d,]+/);
+  if(!m)return;
+  el.dataset.counted='1';
+  const target=Number(m[0].replace(/,/g,''));
+  if(!Number.isFinite(target)||target===0)return;
+  const prefix=raw.slice(0,m.index);
+  const suffix=raw.slice(m.index+m[0].length);
+  const hasComma=m[0].includes(',');
+  const start=performance.now();
+  const dur=duration||1100;
+  const fmt=v=>hasComma?Math.round(v).toLocaleString('en-US'):String(Math.round(v));
+  el.textContent=prefix+'0'+suffix;
+  function tick(now){
+   const p=Math.min(1,(now-start)/dur);
+   const eased=1-Math.pow(1-p,3);
+   el.textContent=prefix+fmt(target*eased)+suffix;
+   if(p<1)requestAnimationFrame(tick);
+   else el.textContent=raw;
+  }
+  requestAnimationFrame(tick);
+ }
+
+ setReveal($('.hero-copy'),'up',0);
+ setReveal($('.hero-photo'),'scale',120);
+ $$('.at-a-glance > a').forEach((el,i)=>setReveal(el,'up',i*80));
+ setReveal($('#alerts .section-intro'),'up',0);
+ setReveal($('#alerts .demo'),'up',100);
+ $$('#alerts .together article').forEach((el,i)=>setReveal(el,'up',i*120));
+ setReveal($('#kit .section-intro'),'up',0);
+ setReveal($('#kit .device-layout'),'up',100);
+ setReveal($('.aihome-banner'),'scale',0);
+ setReveal($('#care .care-photo'),'up',0);
+ $$('#care .care-steps > div').forEach((el,i)=>setReveal(el,'up',i*100));
+ setReveal($('#choice .section-intro'),'up',0);
+ setReveal($('#choice .choices'),'up',90);
+ setReveal($('#price .section-intro'),'up',0);
+ setReveal($('#price .bill'),'left',80);
+ setReveal($('#price .after'),'right',140);
+ setReveal($('#faq .section-intro'),'left',0);
+ $$('#faq .questions details').forEach((el,i)=>setReveal(el,'up',i*60));
+ setReveal($('.outro .wrap'),'up',0);
+
+ const priceObserver=new IntersectionObserver((entries,obs)=>{
+  entries.forEach(entry=>{
+   if(!entry.isIntersecting)return;
+   entry.target.classList.add('is-revealed');
+   const b=entry.target.querySelector('h3 b');
+   if(b)animateCount(b,1150);
+   const p=entry.target.querySelector('p');
+   if(p&&p.textContent.includes('3,588,000')){
+    const raw=p.textContent;
+    const m=raw.match(/3,588,000/);
+    if(m){
+     const prefix=raw.slice(0,m.index),suffix=raw.slice(m.index+m[0].length);
+     const start=performance.now();
+     const tick=now=>{
+      const prog=Math.min(1,(now-start)/1200);
+      const eased=1-Math.pow(1-prog,3);
+      p.textContent=prefix+Math.round(3588000*eased).toLocaleString('en-US')+suffix;
+      if(prog<1)requestAnimationFrame(tick);
+      else p.textContent=raw;
+     };
+     requestAnimationFrame(tick);
+    }
+   }
+   obs.unobserve(entry.target);
+  });
+ },{threshold:0.12,rootMargin:'0px 0px -30px 0px'});
+
+ const afterObserver=new IntersectionObserver((entries,obs)=>{
+  entries.forEach(entry=>{
+   if(!entry.isIntersecting)return;
+   entry.target.classList.add('is-revealed');
+   entry.target.querySelectorAll('h3').forEach(h3=>{
+    if(h3.textContent.includes('16,500'))animateCount(h3,1050);
+   });
+   obs.unobserve(entry.target);
+  });
+ },{threshold:0.12,rootMargin:'0px 0px -30px 0px'});
+
+ const observer=new IntersectionObserver((entries,obs)=>{
+  entries.forEach(entry=>{
+   if(!entry.isIntersecting)return;
+   entry.target.classList.add('is-revealed');
+   obs.unobserve(entry.target);
+  });
+ },{threshold:0.05,rootMargin:'0px 0px -24px 0px'});
+
+ $$('[data-rv]').forEach(el=>{
+  if(el.matches('#price .bill'))priceObserver.observe(el);
+  else if(el.matches('#price .after'))afterObserver.observe(el);
+  else observer.observe(el);
+ });
+
+ requestAnimationFrame(()=>{
+  $$('.hero [data-rv]').forEach(el=>el.classList.add('is-revealed'));
+  const heroCost=$('.hero-cost b');
+  if(heroCost)animateCount(heroCost,950);
+ });
+})();

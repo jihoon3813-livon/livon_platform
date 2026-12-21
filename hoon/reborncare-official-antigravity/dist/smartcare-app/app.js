@@ -244,7 +244,13 @@ function selectCaseTab(key) {
     tab.setAttribute("aria-selected", String(active));
   });
   casePanels.forEach(panel => {
-    panel.hidden = panel.dataset.casePanel !== key;
+    const show = panel.dataset.casePanel === key;
+    panel.hidden = !show;
+    if (show) {
+      requestAnimationFrame(() => {
+        panel.querySelectorAll("[data-rv]").forEach(el => el.classList.add("is-revealed"));
+      });
+    }
   });
 }
 caseTabs.forEach(tab => {
@@ -281,3 +287,197 @@ window.addEventListener("message", event => {
     selectCaseMedia("image");
   }
 });
+
+// ── Scroll Reveal (once per section) & Count-Up / Bar Graph Animations ──
+(function initMotion() {
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced || !("IntersectionObserver" in window)) return;
+
+  const isEmbed = document.documentElement.classList.contains("is-embed-modal");
+  document.documentElement.classList.add("rv-ready");
+
+  function setReveal(el, mode, delayMs) {
+    if (!el || el.hasAttribute("data-rv")) return;
+    el.setAttribute("data-rv", mode || "up");
+    if (delayMs) el.style.setProperty("--rv-delay", delayMs + "ms");
+  }
+
+  function animateCount(el, duration) {
+    if (!el || el.dataset.counted === "1") return;
+    const raw = el.textContent;
+    const match = raw.match(/[\d,]+(?:\.\d+)?/);
+    if (!match) return;
+    el.dataset.counted = "1";
+    const numStr = match[0];
+    const target = Number(numStr.replace(/,/g, ""));
+    if (!Number.isFinite(target) || target === 0) return;
+    const decimals = numStr.includes(".") ? numStr.split(".")[1].length : 0;
+    const hasComma = numStr.includes(",");
+    const prefix = raw.slice(0, match.index);
+    const suffix = raw.slice(match.index + numStr.length);
+    const startTime = performance.now();
+    const dur = duration || 1150;
+
+    function formatVal(val) {
+      const fixed = decimals > 0 ? val.toFixed(decimals) : String(Math.round(val));
+      if (!hasComma) return fixed;
+      const parts = fixed.split(".");
+      parts[0] = Number(parts[0]).toLocaleString("en-US");
+      return parts.join(".");
+    }
+
+    el.textContent = prefix + formatVal(0) + suffix;
+    function step(now) {
+      const progress = Math.min(1, (now - startTime) / dur);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = prefix + formatVal(target * eased) + suffix;
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        el.textContent = raw;
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  // Assign tailored scroll-reveal choreography
+  if (!isEmbed) {
+    setReveal(document.querySelector(".launch-cover"), "scale", 0);
+    setReveal(document.getElementById("hero-side-1"), "right", 120);
+    setReveal(document.getElementById("hero-side-2"), "right", 220);
+    setReveal(document.getElementById("hero-strip"), "up", 300);
+  }
+
+  setReveal(document.querySelector(".service-intro-box"), "up", 0);
+  setReveal(document.querySelector(".family-path .path-head"), "up", 0);
+  document.querySelectorAll(".family-path .path-grid > a").forEach((el, i) => setReveal(el, "up", i * 100));
+
+  setReveal(document.querySelector(".morning .morning-photo"), "left", 0);
+  setReveal(document.querySelector(".morning .morning-copy"), "right", 100);
+
+  setReveal(document.querySelector("#alerts .intro-centered"), "up", 0);
+  setReveal(document.querySelector("#alerts .scene-layout"), "up", 120);
+
+  setReveal(document.querySelector("#family-call .reading"), "left", 0);
+  setReveal(document.querySelector("#family-call .call-photo"), "right", 120);
+
+  setReveal(document.querySelector("#family-app .reading"), "left", 0);
+  setReveal(document.querySelector("#family-app .app-art"), "right", 120);
+
+  setReveal(document.querySelector("#ai-care .intro-centered"), "up", 0);
+  document.querySelectorAll("#ai-care .ai-care-card").forEach((el, i) => setReveal(el, "up", i * 120));
+
+  setReveal(document.querySelector("#connection .connect-art"), "scale", 0);
+  setReveal(document.querySelector("#connection .reading"), "right", 100);
+
+  setReveal(document.querySelector("#rooms .intro-centered"), "up", 0);
+  setReveal(document.querySelector("#rooms .room-picture"), "left", 80);
+  setReveal(document.querySelector("#rooms .room-list"), "right", 140);
+
+  setReveal(document.querySelector("#kit .intro-centered"), "up", 0);
+  setReveal(document.querySelector("#kit .kit-layout"), "up", 100);
+
+  setReveal(document.querySelector("#proof-stats .intro-centered"), "up", 0);
+  document.querySelectorAll("#proof-stats .kpi-card").forEach((el, i) => setReveal(el, "up", i * 90));
+  const symptomBox = document.querySelector("#proof-stats .symptom-box");
+  setReveal(symptomBox, "up", 80);
+  document.querySelectorAll("#proof-stats .bar-list li .bar-fill").forEach((bar, i) => {
+    bar.style.setProperty("--bar-delay", i * 80 + "ms");
+  });
+
+  setReveal(document.querySelector("#cases .cases-head"), "up", 0);
+  setReveal(document.querySelector("#cases .case-featured"), "up", 80);
+  document.querySelectorAll("#cases .case-card").forEach((el, i) => setReveal(el, "up", (i % 4) * 80));
+
+  setReveal(document.querySelector("#caregiver-matching .intro-centered"), "up", 0);
+  setReveal(document.querySelector("#caregiver-matching .cg-match-media"), "left", 80);
+  setReveal(document.querySelector("#caregiver-matching .cg-match-panel"), "right", 140);
+  document.querySelectorAll("#caregiver-matching .cg-match-steps li").forEach((el, i) => setReveal(el, "up", i * 90));
+
+  setReveal(document.querySelector("#certifications .intro-centered"), "up", 0);
+  document.querySelectorAll("#certifications .cert-card").forEach((el, i) => setReveal(el, "up", i * 100));
+  setReveal(document.querySelector("#certifications .trust-strip"), "up", 160);
+
+  if (!isEmbed) {
+    setReveal(document.querySelector("#plans .reading"), "left", 0);
+    setReveal(document.querySelector("#plans .price-card"), "scale", 100);
+    setReveal(document.querySelector("#membership .intro-centered"), "up", 0);
+    document.querySelectorAll("#membership .choices article").forEach((el, i) => setReveal(el, "up", i * 110));
+    setReveal(document.querySelector("#questions .questions-layout"), "up", 0);
+    setReveal(document.querySelector("#contact .intro-centered"), "up", 0);
+  }
+
+  // Trigger count-up & bar chart growth when entering viewport (once)
+  const kpiObserver = new IntersectionObserver((entries, obs) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const el = entry.target;
+      el.classList.add("is-revealed");
+      if (el.matches(".kpi-card")) {
+        const em = el.querySelector(".kpi-num em");
+        if (em) animateCount(em, 1150);
+      } else if (el.matches(".symptom-box")) {
+        el.querySelectorAll(".bar-val").forEach((val, idx) => {
+          setTimeout(() => animateCount(val, 1000), idx * 70);
+        });
+      } else if (el.matches(".trust-strip")) {
+        el.querySelectorAll("strong").forEach((st, idx) => {
+          setTimeout(() => animateCount(st, 950), idx * 80);
+        });
+      } else if (el.matches(".price-card")) {
+        const h3 = el.querySelector("h3");
+        if (h3) {
+          const textNode = [...h3.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent));
+          if (textNode) {
+            const raw = textNode.textContent;
+            const match = raw.match(/[\d,]+/);
+            if (match) {
+              const target = Number(match[0].replace(/,/g, ""));
+              const startTime = performance.now();
+              const prefix = raw.slice(0, match.index);
+              const suffix = raw.slice(match.index + match[0].length);
+              textNode.textContent = prefix + "0" + suffix;
+              const tick = now => {
+                const p = Math.min(1, (now - startTime) / 1150);
+                const eased = 1 - Math.pow(1 - p, 3);
+                textNode.textContent = prefix + Math.round(target * eased).toLocaleString("en-US") + suffix;
+                if (p < 1) requestAnimationFrame(tick);
+                else textNode.textContent = raw;
+              };
+              requestAnimationFrame(tick);
+            }
+          }
+        }
+        el.querySelectorAll("td, .total strong").forEach((cell, idx) => {
+          setTimeout(() => animateCount(cell, 1000), 120 + idx * 90);
+        });
+      }
+      obs.unobserve(el);
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -30px 0px" });
+
+  // General scroll reveal observer (fires once per element)
+  const revealObserver = new IntersectionObserver((entries, obs) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-revealed");
+      obs.unobserve(entry.target);
+    });
+  }, { threshold: 0.05, rootMargin: "0px 0px -24px 0px" });
+
+  document.querySelectorAll("[data-rv]").forEach(el => {
+    if (el.matches(".kpi-card, .symptom-box, .trust-strip, .price-card")) {
+      kpiObserver.observe(el);
+    } else {
+      revealObserver.observe(el);
+    }
+  });
+
+  // Immediately reveal hero / above-the-fold items on load
+  requestAnimationFrame(() => {
+    document.querySelectorAll(".launch [data-rv]").forEach(el => el.classList.add("is-revealed"));
+    if (isEmbed) {
+      document.querySelectorAll(".service-intro [data-rv]").forEach(el => el.classList.add("is-revealed"));
+    }
+  });
+})();

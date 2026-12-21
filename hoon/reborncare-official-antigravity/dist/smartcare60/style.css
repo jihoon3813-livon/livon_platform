@@ -377,3 +377,13 @@ dialog.embed-modal::backdrop{background:rgba(28,18,34,.66);backdrop-filter:blur(
   .embed-badge{display:none}
   .embed-modal-head h2{font-size:1.08rem}
 }
+
+/* ── Scroll Reveal Animations (once per section) ── */
+html.rv-ready [data-rv]{opacity:0;transform:translate3d(0,26px,0);transition:opacity .72s cubic-bezier(.22,1,.36,1) var(--rv-delay,0ms),transform .78s cubic-bezier(.22,1,.36,1) var(--rv-delay,0ms);will-change:opacity,transform}
+html.rv-ready [data-rv="left"]{transform:translate3d(-30px,0,0)}
+html.rv-ready [data-rv="right"]{transform:translate3d(30px,0,0)}
+html.rv-ready [data-rv="scale"]{transform:translate3d(0,18px,0) scale(.96)}
+html.rv-ready [data-rv].is-revealed{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){
+  html.rv-ready [data-rv]{opacity:1!important;transform:none!important;transition:none!important}
+}
