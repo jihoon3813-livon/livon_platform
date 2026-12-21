@@ -65,6 +65,10 @@ selectScene("motion");
 let activeDialog = null;
 let originalTrigger = null;
 function openDialog(id, trigger) {
+  if (id === "consult" && document.documentElement.classList.contains("is-embed-modal") && window.parent !== window) {
+    window.parent.postMessage({ type: "livon:openConsult", topic: "간병 매칭 상담" }, "*");
+    return;
+  }
   const dialog = document.getElementById(id);
   if (!dialog || dialog.open) return;
   if (activeDialog && activeDialog.open) {
@@ -266,4 +270,14 @@ caseMediaTabs.forEach(btn => {
 });
 document.querySelectorAll("[data-play-case-video]").forEach(btn => {
   btn.addEventListener("click", () => selectCaseMedia("video"));
+});
+
+window.addEventListener("message", event => {
+  if (event.origin !== location.origin) return;
+  if (event.data && event.data.type === "livon:resetMedia") {
+    if (caseVideoFrame && caseVideoFrame.getAttribute("src")) {
+      caseVideoFrame.removeAttribute("src");
+    }
+    selectCaseMedia("image");
+  }
 });

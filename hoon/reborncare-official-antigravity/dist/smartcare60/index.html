@@ -126,6 +126,25 @@
     </div>
   </section>
 
+  <section class="wrap aihome-banner-section" aria-label="리본 AI홈케어 자세히 보기">
+    <button type="button" class="aihome-banner" id="openSmartcareDetailBtn" aria-haspopup="dialog" aria-controls="smartcareDetailDialog">
+      <div class="aihome-banner-copy">
+        <span class="aihome-banner-tag">리본 AI홈케어 상세 안내</span>
+        <h2>리본 AI홈케어<br class="mobile-only"> 자세히 보기</h2>
+        <p>부모님의 하루와 생활 알림 체험, 선제적 AI 돌봄, 실제 119 구조 사례·가족 후기, 간병 매칭과 정부 공식 인증까지 한눈에 살펴보세요.</p>
+        <span class="aihome-banner-cta">
+          <span>상세 내용 열어보기</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </span>
+      </div>
+      <div class="aihome-banner-visual" aria-hidden="true">
+        <span class="aihome-banner-halo"></span>
+        <img class="aihome-banner-device" src="/smartcare-app/assets/story/vision-cut.webp" alt="" loading="lazy">
+        <img class="aihome-banner-person" src="/smartcare-app/assets/story/cover-person.webp" alt="" loading="lazy">
+      </div>
+    </button>
+  </section>
+
   <section class="section wrap care" id="care">
    <div class="care-photo"><img src="/smartcare60/assets/nurse.webp" alt="어르신 곁에서 이야기를 나누는 돌봄 인력의 연출 사진" loading="lazy">
    <div class="care-copy"><div class="eyebrow">리본케어 간병플러스6</div>
@@ -181,6 +200,22 @@
 <div><a class="cs" href="tel:16007835">고객케어센터 <strong>1600-7835</strong></a><p>평일 09:00~18:00 · 점심 12:00~13:00<br>토요일·일요일·공휴일 휴무</p></div></div></footer>
 <div class="mobile-bar" hidden><div>월 <b>59,800원</b><small>60개월 · 총 3,588,000원</small></div><button class="btn" data-consult><svg><use href="#call"/></svg>상담하기</button></div>
 
+<dialog id="smartcareDetailDialog" class="embed-modal" aria-labelledby="smartcareDetailTitle">
+  <div class="embed-modal-head">
+    <div class="embed-modal-title-wrap">
+      <span class="embed-badge">리본 AI홈케어</span>
+      <h2 id="smartcareDetailTitle">리본 AI홈케어 자세히 보기</h2>
+    </div>
+    <button type="button" class="icon-btn dismiss" aria-label="닫기"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="embed-modal-body">
+    <div class="embed-loading" id="smartcareDetailLoading" aria-live="polite">
+      <span class="embed-spinner" aria-hidden="true"></span>
+      <span>리본 AI홈케어 안내를 불러오는 중...</span>
+    </div>
+    <iframe id="smartcareDetailFrame" title="리본 AI홈케어 상세 안내" allow="fullscreen; autoplay"></iframe>
+  </div>
+</dialog>
 <dialog id="productSpecDialog" aria-labelledby="specTitle"><div class="dialog-content">
 <button class="icon-btn dismiss" aria-label="닫기"><svg><use href="#close"/></svg></button>
 <div class="eyebrow" id="specModel">제품 스펙</div>

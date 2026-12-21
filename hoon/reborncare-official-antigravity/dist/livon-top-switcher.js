@@ -1,7 +1,10 @@
 (() => {
   const path = (window.location.pathname || "/").toLowerCase();
-  // Hide top navigation switcher on partner-sharing /s routes (e.g. /care/s, /smartcare/s)
+  // Hide top navigation switcher on partner-sharing /s routes (e.g. /care/s, /smartcare/s) or modal embeds
   if (/\/s\/?$/.test(path)) return;
+  try {
+    if (new URLSearchParams(window.location.search).get("embed") === "modal") return;
+  } catch {}
   if (document.getElementById("livonTopSwitcher")) return;
   const isLifeCare = path === "/lifecare" || path === "/membership-lifecare.html" || path.startsWith("/lp/lifecare");
   const isCarePlus = path === "/care-plus" || path === "/membership-careplus.html" || path.startsWith("/lp/care-plus");

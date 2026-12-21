@@ -321,11 +321,11 @@ export const registerMember = mutation({
 
     const defaultProduct =
       args.serviceType === "careplus"
-        ? "LivOn Care 멤버십 케어PLUS (제휴)"
-        : "LivOn Care 멤버십 라이프케어 (제휴)";
+        ? "케어PLUS 3 (LITE)"
+        : "라이프케어 160";
     const defaultScope =
       args.serviceType === "careplus"
-        ? "전문 간병인 지원 + 건강관리 3종 (평상시·가족·주요질병)"
+        ? "전문 간병인 지원 + 건강관리 2종"
         : "간병·병원 동행·가사 지원·스마트 홈케어";
 
     const id = await ctx.db.insert("membershipMembers", {
@@ -420,12 +420,12 @@ export const devQuickLoginMember = mutation({
         address: "서울시 강남구 테헤란로 123",
         productName:
           args.serviceType === "careplus"
-            ? "LivOn Care 멤버십 케어PLUS 6 (SPECIAL)"
-            : "LivOn Care 멤버십 라이프케어 160",
+            ? "케어PLUS 3 (LITE)"
+            : "라이프케어 160",
         enrolledAt: today,
         serviceScope:
           args.serviceType === "careplus"
-            ? "전문 간병인 지원(최장 15일) + 건강관리 3종"
+            ? "전문 간병인 지원 + 건강관리 2종"
             : "간병·병원 동행·가사 지원·스마트 홈케어",
         serviceStartDate: today,
         serviceEndDate: addDaysKst(365),
@@ -466,20 +466,14 @@ export const getMyPageData = query({
       return { authenticated: false };
     }
 
-    const usages = await ctx.db
-      .query("membershipServiceUsages")
-      .withIndex("by_memberId", (q) => q.eq("memberId", member._id))
+    const sameTypeMembers = await ctx.db
+      .query("membershipMembers")
+      .withIndex("by_serviceType", (q) => q.eq("serviceType", member.serviceType))
       .collect();
-    usages.sort((a, b) => (b.usageDate || "").localeCompare(a.usageDate || "") || b.createdAt - a.createdAt);
-
-    const allApps = await ctx.db
-      .query("membershipApplications")
-      .withIndex("by_memberId", (q) => q.eq("memberId", member._id))
-      .collect();
-    allApps.sort((a, b) => b.createdAt - a.createdAt);
-
-    const applications = allApps.filter((a) => a.kind === "service");
-    const inquiries = allApps.filter((a) => a.kind === "inquiry");
+    const myPersonKey = makePersonKey(member.name, member.phone, member.loginId);
+    const myAccounts = sameTypeMembers
+      .filter((m) => makePersonKey(m.name, m.phone, m.loginId) === myPersonKey)
+      .sort((a, b) => String(a.loginId || "").localeCompare(String(b.loginId || ""), "ko"));
 
     const catalogDocs = await ctx.db
       .query("membershipServiceCatalog")
@@ -490,12 +484,62 @@ export const getMyPageData = query({
         ? catalogDocs.filter((c) => c.isActive).sort((a, b) => a.order - b.order)
         : (DEFAULT_CATALOG[member.serviceType] || []).map((c, idx) => ({ _id: `default_${idx}`, ...c }));
 
+    const allApps = await ctx.db.query("membershipApplications").collect();
+    const allUsages = await ctx.db
+      .query("membershipServiceUsages")
+      .withIndex("by_serviceType", (q) => q.eq("serviceType", member.serviceType))
+      .collect();
+
+    const myAccountIdSet = new Set(myAccounts.map((m) => String(m._id)));
+    const myLoginIdSet = new Set(myAccounts.map((m) => String(m.loginId || "").trim()));
+
+    const relevantApps = allApps.filter((a) => {
+      if (a.serviceType !== member.serviceType) return false;
+      if (a.memberId && myAccountIdSet.has(String(a.memberId))) return true;
+      const snapLoginId = String(a.memberSnapshot?.loginId || "").trim();
+      return Boolean(snapLoginId && myLoginIdSet.has(snapLoginId));
+    });
+    const relevantUsages = allUsages.filter((u) => myAccountIdSet.has(String(u.memberId)));
+
+    const enrichment = buildMemberEnrichment(myAccounts, relevantApps, relevantUsages, catalogDocs);
+
+    const accounts = myAccounts.map((acc) => {
+      const accIdStr = String(acc._id);
+      const accUsages = relevantUsages
+        .filter((u) => String(u.memberId) === accIdStr)
+        .sort((a, b) => (b.usageDate || "").localeCompare(a.usageDate || "") || b.createdAt - a.createdAt);
+      const accAllApps = relevantApps
+        .filter((a) => {
+          if (a.memberId && String(a.memberId) === accIdStr) return true;
+          return !a.memberId && String(a.memberSnapshot?.loginId || "").trim() === String(acc.loginId || "").trim();
+        })
+        .sort((a, b) => b.createdAt - a.createdAt);
+      const accApplications = accAllApps.filter((a) => a.kind === "service");
+      const accInquiries = accAllApps.filter((a) => a.kind === "inquiry");
+      const summary = enrichment.accountSummaryById.get(accIdStr);
+
+      return {
+        member: sanitizeMember(acc),
+        usages: accUsages,
+        applications: accApplications,
+        inquiries: accInquiries,
+        totalUsageCount: accUsages.reduce((s, u) => s + Number(u.usageCount || 1), 0),
+        buckets: summary?.buckets || null,
+        overallState: summary?.overallState || "empty",
+        overallStateLabel: summary?.overallStateLabel || "비어있음",
+      };
+    });
+
+    const primaryAccount =
+      accounts.find((a) => String(a.member._id) === String(member._id)) || accounts[0];
+
     return {
       authenticated: true,
-      member: sanitizeMember(member),
-      usages,
-      applications,
-      inquiries,
+      member: primaryAccount ? primaryAccount.member : sanitizeMember(member),
+      usages: primaryAccount ? primaryAccount.usages : [],
+      applications: primaryAccount ? primaryAccount.applications : [],
+      inquiries: primaryAccount ? primaryAccount.inquiries : [],
+      accounts,
       catalog,
     };
   },
@@ -572,6 +616,7 @@ export const submitServiceApplication = mutation({
   args: {
     serviceType: v.string(),
     memberToken: v.optional(v.string()),
+    memberId: v.optional(v.id("membershipMembers")),
     applicantName: v.string(),
     phone: v.string(),
     partnerName: v.optional(v.string()),
@@ -580,7 +625,22 @@ export const submitServiceApplication = mutation({
     message: v.string(),
   },
   handler: async (ctx, args) => {
-    const member = args.memberToken ? await findMemberByToken(ctx, args.memberToken) : null;
+    const tokenMember = args.memberToken ? await findMemberByToken(ctx, args.memberToken) : null;
+    let member = tokenMember;
+    if (tokenMember && args.memberId && String(args.memberId) !== String(tokenMember._id)) {
+      const requested = await ctx.db.get(args.memberId);
+      if (!requested) {
+        throw new Error("선택하신 가입 구좌를 찾을 수 없습니다.");
+      }
+      const samePerson =
+        requested.serviceType === tokenMember.serviceType &&
+        makePersonKey(requested.name, requested.phone, requested.loginId) ===
+          makePersonKey(tokenMember.name, tokenMember.phone, tokenMember.loginId);
+      if (!samePerson) {
+        throw new Error("본인 소유의 가입 구좌만 선택할 수 있습니다.");
+      }
+      member = requested;
+    }
     const now = Date.now();
     const memberSnapshot = member
       ? {
@@ -627,7 +687,7 @@ export const submitServiceApplication = mutation({
       preferredDate: args.preferredDate?.trim() || "",
       title: args.serviceName.trim(),
       message: args.message.trim(),
-      status: "접수",
+      status: "신청중",
       memberSnapshot,
       createdAt: now,
       updatedAt: now,
@@ -635,26 +695,39 @@ export const submitServiceApplication = mutation({
     await ctx.scheduler.runAfter(0, internal.submissions.notifyDiscordWebhook, {
       category: `${args.serviceType === "lifecare" ? "라이프케어" : "케어플러스"} · 서비스 신청`,
       code: String(id).slice(-8).toUpperCase(),
-      name: args.applicantName.trim() || member?.name || "-",
+      name: `${args.applicantName.trim() || member?.name || "-"}${member?.loginId ? ` (${member.loginId})` : ""}`,
       phone: args.phone.trim() || member?.phone || "-",
       source: member?.partnerName || args.partnerName?.trim() || args.serviceType,
       option: args.serviceName.trim(),
       message: args.message.trim(),
     });
-    return { id, ok: true };
+    return { id, ok: true, memberId: member?._id };
   },
 });
 
 export const submitMemberInquiry = mutation({
   args: {
     memberToken: v.string(),
+    memberId: v.optional(v.id("membershipMembers")),
     title: v.string(),
     message: v.string(),
   },
   handler: async (ctx, args) => {
-    const member = await findMemberByToken(ctx, args.memberToken);
-    if (!member) {
+    const tokenMember = await findMemberByToken(ctx, args.memberToken);
+    if (!tokenMember) {
       throw new Error("로그인이 필요합니다.");
+    }
+    let member = tokenMember;
+    if (args.memberId && String(args.memberId) !== String(tokenMember._id)) {
+      const requested = await ctx.db.get(args.memberId);
+      if (
+        requested &&
+        requested.serviceType === tokenMember.serviceType &&
+        makePersonKey(requested.name, requested.phone, requested.loginId) ===
+          makePersonKey(tokenMember.name, tokenMember.phone, tokenMember.loginId)
+      ) {
+        member = requested;
+      }
     }
     const now = Date.now();
     const id = await ctx.db.insert("membershipApplications", {
@@ -910,6 +983,412 @@ export const adminImpersonatePartner = mutation({
   },
 });
 
+function normalizePhoneDigits(phone?: string): string {
+  return String(phone || "").replace(/\D/g, "");
+}
+
+function makePersonKey(name?: string, phone?: string, fallbackId?: string): string {
+  const n = String(name || "").trim().replace(/\s+/g, "").toLowerCase();
+  const p = normalizePhoneDigits(phone);
+  if (n && p) return `${n}|${p}`;
+  if (p) return `phone:${p}`;
+  if (n) return `name:${n}`;
+  return `id:${fallbackId || "unknown"}`;
+}
+
+function isCareServiceName(serviceName?: string, category?: string): boolean {
+  return `${serviceName || ""} ${category || ""}`.includes("간병");
+}
+
+type ServiceBucketKey = "care" | "normal" | "family";
+type ServiceBucketState = "applying" | "in_progress" | "completed" | "cancelled" | "empty";
+
+function classifyServiceBucket(serviceName?: string, category?: string): ServiceBucketKey {
+  const s = `${serviceName || ""} ${category || ""}`;
+  if (s.includes("간병")) return "care";
+  if (s.includes("가족")) return "family";
+  return "normal";
+}
+
+function bucketStateLabel(state: ServiceBucketState): string {
+  switch (state) {
+    case "completed": return "완료";
+    case "in_progress": return "진행중";
+    case "applying": return "신청중";
+    case "cancelled": return "취소";
+    default: return "비어있음";
+  }
+}
+
+function bucketStatePriority(state: ServiceBucketState): number {
+  switch (state) {
+    case "completed": return 4;
+    case "in_progress": return 3;
+    case "applying": return 2;
+    case "cancelled": return 1;
+    default: return 0;
+  }
+}
+
+function mapAppStatusToBucketState(status?: string): ServiceBucketState {
+  if (status === "완료") return "completed";
+  if (status === "진행중" || status === "확인중" || status === "보류") return "in_progress";
+  if (status === "취소") return "cancelled";
+  return "applying"; // "신청중", "접수" 및 기본값
+}
+
+function normalizeAppStatusKo(status?: string): string {
+  if (status === "완료") return "완료";
+  if (status === "진행중" || status === "확인중" || status === "보류") return "진행중";
+  if (status === "취소") return "취소";
+  return "신청중";
+}
+
+function buildMemberEnrichment(
+  members: any[],
+  apps: any[],
+  usages: any[],
+  catalog: any[]
+) {
+  const catByName = new Map<string, any>();
+  for (const c of catalog) {
+    if (c.name) catByName.set(String(c.name).trim(), c);
+  }
+
+  const memberById = new Map<string, any>();
+  const memberByLoginId = new Map<string, any>();
+  for (const m of members) {
+    memberById.set(String(m._id), m);
+    if (m.loginId) memberByLoginId.set(String(m.loginId).trim(), m);
+  }
+
+  const resolveMemberForApp = (a: any) => {
+    if (a.memberId && memberById.has(String(a.memberId))) {
+      return memberById.get(String(a.memberId));
+    }
+    const snapLoginId = String(a.memberSnapshot?.loginId || "").trim();
+    if (snapLoginId && memberByLoginId.has(snapLoginId)) {
+      return memberByLoginId.get(snapLoginId);
+    }
+    return null;
+  };
+
+  const serviceApps = apps.filter((a) => a.kind === "service");
+
+  // Group apps and usages by member _id
+  const appsByMemberId = new Map<string, any[]>();
+  for (const a of serviceApps) {
+    const m = resolveMemberForApp(a);
+    if (!m) continue;
+    const key = String(m._id);
+    if (!appsByMemberId.has(key)) appsByMemberId.set(key, []);
+    appsByMemberId.get(key)!.push(a);
+  }
+  for (const list of appsByMemberId.values()) {
+    list.sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  const usagesByMemberId = new Map<string, any[]>();
+  for (const u of usages) {
+    const key = String(u.memberId);
+    if (!usagesByMemberId.has(key)) usagesByMemberId.set(key, []);
+    usagesByMemberId.get(key)!.push(u);
+  }
+  for (const list of usagesByMemberId.values()) {
+    list.sort(
+      (a, b) =>
+        String(b.usageDate || "").localeCompare(String(a.usageDate || "")) ||
+        b.createdAt - a.createdAt
+    );
+  }
+
+  const accountSummaryById = new Map<string, any>();
+  const membersByPersonKey = new Map<string, any[]>();
+
+  for (const m of members) {
+    const mid = String(m._id);
+    const mApps = appsByMemberId.get(mid) || [];
+    const mUsages = usagesByMemberId.get(mid) || [];
+
+    let appPending = 0;
+    let appCompleted = 0;
+    let appCancelled = 0;
+    let careAppTotal = 0;
+    let careAppPending = 0;
+    let careAppCompleted = 0;
+    let otherAppTotal = 0;
+    let otherAppPending = 0;
+    let otherAppCompleted = 0;
+
+    const buckets: Record<
+      ServiceBucketKey,
+      {
+        state: ServiceBucketState;
+        label: string;
+        count: number;
+        usageCount: number;
+        serviceName: string;
+      }
+    > = {
+      care: { state: "empty", label: "비어있음", count: 0, usageCount: 0, serviceName: "" },
+      normal: { state: "empty", label: "비어있음", count: 0, usageCount: 0, serviceName: "" },
+      family: { state: "empty", label: "비어있음", count: 0, usageCount: 0, serviceName: "" },
+    };
+
+    const promoteBucketState = (
+      key: ServiceBucketKey,
+      nextState: ServiceBucketState,
+      svcName: string
+    ) => {
+      const b = buckets[key];
+      if (bucketStatePriority(nextState) > bucketStatePriority(b.state)) {
+        b.state = nextState;
+        b.label = bucketStateLabel(nextState);
+        if (svcName) b.serviceName = svcName;
+      } else if (!b.serviceName && svcName) {
+        b.serviceName = svcName;
+      }
+    };
+
+    for (const a of mApps) {
+      const cat = catByName.get(String(a.serviceName || "").trim());
+      const isCare = isCareServiceName(a.serviceName, cat?.category);
+      const bKey = classifyServiceBucket(a.serviceName, cat?.category);
+      const normSt = normalizeAppStatusKo(a.status);
+      buckets[bKey].count++;
+      promoteBucketState(bKey, mapAppStatusToBucketState(normSt), a.serviceName || a.title || "");
+
+      if (normSt === "완료") appCompleted++;
+      else if (normSt === "취소") appCancelled++;
+      else appPending++;
+
+      if (isCare) {
+        careAppTotal++;
+        if (normSt === "완료") careAppCompleted++;
+        else if (normSt !== "취소") careAppPending++;
+      } else {
+        otherAppTotal++;
+        if (normSt === "완료") otherAppCompleted++;
+        else if (normSt !== "취소") otherAppPending++;
+      }
+    }
+
+    let usageCount = 0;
+    let careUsageCount = 0;
+    let otherUsageCount = 0;
+    for (const u of mUsages) {
+      const cnt = Number(u.usageCount || 1);
+      usageCount += cnt;
+      const cat = catByName.get(String(u.serviceName || "").trim());
+      const bKey = classifyServiceBucket(u.serviceName, cat?.category);
+      buckets[bKey].usageCount += cnt;
+      // Only promote to completed from usage if there are NO applications in this bucket.
+      // When applications exist, the toggle strictly mirrors the application's status value.
+      if (cnt > 0 && buckets[bKey].count === 0) {
+        promoteBucketState(bKey, "completed", u.serviceName || "");
+      }
+      if (isCareServiceName(u.serviceName, cat?.category)) {
+        careUsageCount += cnt;
+      } else {
+        otherUsageCount += cnt;
+      }
+    }
+
+    let overallState: ServiceBucketState = "empty";
+    for (const k of ["care", "normal", "family"] as ServiceBucketKey[]) {
+      if (bucketStatePriority(buckets[k].state) > bucketStatePriority(overallState)) {
+        overallState = buckets[k].state;
+      }
+    }
+
+    const appTotal = mApps.length;
+    const isUsed = usageCount > 0 || appCompleted > 0;
+    const isApplying = !isUsed && appPending > 0;
+    const isOnlyCancelled = !isUsed && !isApplying && appTotal > 0;
+
+    const serviceState = isUsed
+      ? "used"
+      : isApplying
+        ? "applying"
+        : isOnlyCancelled
+          ? "cancelled"
+          : "none";
+    const serviceStateLabel = isUsed
+      ? "사용·완료"
+      : isApplying
+        ? "신청중"
+        : isOnlyCancelled
+          ? "취소"
+          : "미신청";
+
+    const careState =
+      careUsageCount > 0 || careAppCompleted > 0
+        ? "used"
+        : careAppPending > 0
+          ? "applying"
+          : careAppTotal > 0
+            ? "cancelled"
+            : "none";
+    const otherState =
+      otherUsageCount > 0 || otherAppCompleted > 0
+        ? "used"
+        : otherAppPending > 0
+          ? "applying"
+          : otherAppTotal > 0
+            ? "cancelled"
+            : "none";
+
+    const summary = {
+      appTotal,
+      appPending,
+      appCompleted,
+      appCancelled,
+      usageRecords: mUsages.length,
+      usageCount,
+      careAppTotal,
+      careAppPending,
+      careAppCompleted,
+      careUsageCount,
+      careState,
+      otherAppTotal,
+      otherAppPending,
+      otherAppCompleted,
+      otherUsageCount,
+      otherState,
+      serviceState,
+      serviceStateLabel,
+      overallState,
+      overallStateLabel: bucketStateLabel(overallState),
+      buckets,
+      recentApps: mApps.slice(0, 30).map((a) => {
+        const cat = catByName.get(String(a.serviceName || "").trim());
+        return {
+          _id: a._id,
+          serviceName: a.serviceName || a.title || "-",
+          category: cat?.category || "",
+          isCareService: isCareServiceName(a.serviceName, cat?.category),
+          bucket: classifyServiceBucket(a.serviceName, cat?.category),
+          preferredDate: a.preferredDate || "",
+          status: a.status || "접수",
+          message: a.message || "",
+          adminReply: a.adminReply || "",
+          createdAt: a.createdAt,
+        };
+      }),
+      recentUsages: mUsages.slice(0, 30).map((u) => {
+        const cat = catByName.get(String(u.serviceName || "").trim());
+        return {
+          _id: u._id,
+          serviceName: u.serviceName || "-",
+          isCareService: isCareServiceName(u.serviceName, cat?.category),
+          bucket: classifyServiceBucket(u.serviceName, cat?.category),
+          usageDate: u.usageDate || "",
+          usageCount: Number(u.usageCount || 1),
+          note: u.note || "",
+          createdAt: u.createdAt,
+        };
+      }),
+    };
+
+    accountSummaryById.set(mid, summary);
+
+    const pKey = makePersonKey(m.name, m.phone, m.loginId);
+    if (!membersByPersonKey.has(pKey)) membersByPersonKey.set(pKey, []);
+    membersByPersonKey.get(pKey)!.push(m);
+  }
+
+  const personSummaryByKey = new Map<string, any>();
+  for (const [pKey, pMembers] of membersByPersonKey.entries()) {
+    const sorted = [...pMembers].sort((a, b) =>
+      String(a.loginId || "").localeCompare(String(b.loginId || ""), "ko")
+    );
+    let validAccounts = 0;
+    let pausedAccounts = 0;
+    let endedAccounts = 0;
+    let usedAccounts = 0;
+    let applyingAccounts = 0;
+    let cancelledAccounts = 0;
+    let noneAccounts = 0;
+    let totalApps = 0;
+    let totalUsageCount = 0;
+    let totalPendingApps = 0;
+    let totalCompletedApps = 0;
+
+    const accounts = sorted.map((m) => {
+      if (m.status === "유효") validAccounts++;
+      else if (m.status === "중지") pausedAccounts++;
+      else endedAccounts++;
+
+      const sum = accountSummaryById.get(String(m._id));
+      if (sum.serviceState === "used") usedAccounts++;
+      else if (sum.serviceState === "applying") applyingAccounts++;
+      else if (sum.serviceState === "cancelled") cancelledAccounts++;
+      else noneAccounts++;
+
+      totalApps += sum.appTotal;
+      totalUsageCount += sum.usageCount;
+      totalPendingApps += sum.appPending;
+      totalCompletedApps += sum.appCompleted;
+
+      return {
+        _id: m._id,
+        loginId: m.loginId,
+        name: m.name,
+        phone: m.phone,
+        partnerName: m.partnerName || "-",
+        productName: m.productName || "-",
+        enrolledAt: m.enrolledAt || "",
+        serviceStartDate: m.serviceStartDate || "",
+        serviceEndDate: m.serviceEndDate || "",
+        status: m.status || "유효",
+        careTargetType: m.careTargetType || "본인",
+        careTargetRelation: m.careTargetRelation || "",
+        careTargetName: m.careTargetName || m.name || "",
+        careTargetPhone: m.careTargetPhone || m.phone || "",
+        serviceState: sum.serviceState,
+        serviceStateLabel: sum.serviceStateLabel,
+        overallState: sum.overallState,
+        overallStateLabel: sum.overallStateLabel,
+        buckets: sum.buckets,
+        careState: sum.careState,
+        otherState: sum.otherState,
+        appTotal: sum.appTotal,
+        appPending: sum.appPending,
+        appCompleted: sum.appCompleted,
+        usageCount: sum.usageCount,
+        recentApps: sum.recentApps,
+        recentUsages: sum.recentUsages,
+      };
+    });
+
+    personSummaryByKey.set(pKey, {
+      personKey: pKey,
+      name: sorted[0]?.name || "",
+      phone: sorted[0]?.phone || "",
+      totalAccounts: sorted.length,
+      validAccounts,
+      pausedAccounts,
+      endedAccounts,
+      usedAccounts,
+      applyingAccounts,
+      cancelledAccounts,
+      noneAccounts,
+      totalApps,
+      totalPendingApps,
+      totalCompletedApps,
+      totalUsageCount,
+      accounts,
+    });
+  }
+
+  return {
+    catByName,
+    resolveMemberForApp,
+    accountSummaryById,
+    personSummaryByKey,
+  };
+}
+
 // ── 4. Membership Members (Admin & Partner) ──
 
 export const listMembers = query({
@@ -924,16 +1403,53 @@ export const listMembers = query({
   handler: async (ctx, args) => {
     const actor = await assertActor(ctx, args, args.serviceType);
 
-    let members = await ctx.db
-      .query("membershipMembers")
-      .withIndex("by_serviceType", (q) => q.eq("serviceType", args.serviceType))
-      .collect();
+    const [allTypeMembers, allApps, allUsages, catalogDocs] = await Promise.all([
+      ctx.db
+        .query("membershipMembers")
+        .withIndex("by_serviceType", (q) => q.eq("serviceType", args.serviceType))
+        .collect(),
+      ctx.db.query("membershipApplications").collect(),
+      ctx.db
+        .query("membershipServiceUsages")
+        .withIndex("by_serviceType", (q) => q.eq("serviceType", args.serviceType))
+        .collect(),
+      ctx.db
+        .query("membershipServiceCatalog")
+        .withIndex("by_serviceType", (q) => q.eq("serviceType", args.serviceType))
+        .collect(),
+    ]);
+
+    let scopedMembers = allTypeMembers;
+    let scopedApps = allApps.filter((a) => a.serviceType === args.serviceType);
+    let scopedUsages = allUsages;
 
     if (actor.role === "partner") {
-      members = members.filter(
+      scopedMembers = scopedMembers.filter(
         (m) => m.partnerId === actor.partner._id || m.partnerName === actor.partner.name
       );
-    } else if (args.partnerId && args.partnerId !== "all") {
+      scopedApps = scopedApps.filter(
+        (a) =>
+          a.kind !== "partner" &&
+          (a.partnerId === actor.partner._id || a.partnerName === actor.partner.name)
+      );
+      scopedUsages = scopedUsages.filter(
+        (u) => u.partnerId === actor.partner._id || u.partnerName === actor.partner.name
+      );
+    }
+
+    const enrichment = buildMemberEnrichment(
+      scopedMembers,
+      scopedApps,
+      scopedUsages,
+      catalogDocs
+    );
+
+    const productNames = Array.from(
+      new Set(scopedMembers.map((m) => String(m.productName || "").trim()).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b, "ko"));
+
+    let members = scopedMembers;
+    if (actor.role === "admin" && args.partnerId && args.partnerId !== "all") {
       members = members.filter((m) => String(m.partnerId || "") === args.partnerId);
     }
 
@@ -944,7 +1460,7 @@ export const listMembers = query({
     const q = (args.search || "").trim().toLowerCase();
     if (q) {
       members = members.filter((m) =>
-        `${m.name} ${m.loginId} ${m.phone} ${m.partnerName} ${m.productName}`
+        `${m.name} ${m.loginId} ${m.phone} ${m.partnerName} ${m.productName} ${m.careTargetName || ""} ${m.careTargetPhone || ""} ${m.familyName || ""} ${m.familyPhone || ""}`
           .toLowerCase()
           .includes(q)
       );
@@ -960,8 +1476,17 @@ export const listMembers = query({
         : [{ _id: actor.partner._id, name: actor.partner.name, code: actor.partner.code }];
 
     return {
-      members: members.map(sanitizeMember),
+      members: members.map((m) => {
+        const pKey = makePersonKey(m.name, m.phone, m.loginId);
+        return {
+          ...sanitizeMember(m),
+          personKey: pKey,
+          accountSummary: enrichment.accountSummaryById.get(String(m._id)),
+          personSummary: enrichment.personSummaryByKey.get(pKey),
+        };
+      }),
       partners,
+      productNames,
     };
   },
 });
@@ -1251,6 +1776,19 @@ export const bulkImportMembers = mutation({
         updated++;
       } else {
         const fallbackPwd = row.phone.replace(/\D/g, "").slice(-4) || "1234";
+        const defaultProduct =
+          args.serviceType === "careplus" ? "케어PLUS 3 (LITE)" : "라이프케어 160";
+        const defaultScope =
+          args.serviceType === "careplus"
+            ? "전문 간병인 지원 + 건강관리 2종"
+            : "간병·병원 동행·가사 지원·스마트 홈케어";
+        const resolvedProduct =
+          row.productName && row.productName.trim() && row.productName.trim() !== "제휴 멤버십"
+            ? args.serviceType === "careplus"
+              ? "케어PLUS 3 (LITE)"
+              : row.productName.trim()
+            : defaultProduct;
+        const resolvedScope = row.serviceScope?.trim() || defaultScope;
         const newId = await ctx.db.insert("membershipMembers", {
           serviceType: args.serviceType,
           partnerId,
@@ -1261,9 +1799,9 @@ export const bulkImportMembers = mutation({
           phone: row.phone.trim(),
           email: row.email?.trim() || "",
           address: "",
-          productName: row.productName.trim() || "제휴 멤버십 상품",
+          productName: resolvedProduct,
           enrolledAt: row.enrolledAt?.trim() || today,
-          serviceScope: row.serviceScope?.trim() || "계약 상품 기준 제공",
+          serviceScope: resolvedScope,
           serviceStartDate: row.serviceStartDate?.trim() || today,
           serviceEndDate: row.serviceEndDate?.trim() || nextYear,
           status: validStatus,
@@ -1287,7 +1825,7 @@ export const bulkImportMembers = mutation({
           memberName: name,
           partnerId,
           partnerName,
-          summary: `엑셀 일괄 등록 (${row.productName.trim() || "제휴 멤버십 상품"}, ${validStatus})`,
+          summary: `엑셀 일괄 등록 (${resolvedProduct}, ${validStatus})`,
           createdAt: now,
         });
         inserted++;
@@ -1602,8 +2140,25 @@ export const listApplications = query({
   },
   handler: async (ctx, args) => {
     const actor = await assertActor(ctx, args, args.serviceType);
-    let items = await ctx.db.query("membershipApplications").collect();
-    items = items.filter((i) => i.serviceType === args.serviceType);
+    const [allApps, allMembers, allUsages, catalogDocs] = await Promise.all([
+      ctx.db.query("membershipApplications").collect(),
+      ctx.db
+        .query("membershipMembers")
+        .withIndex("by_serviceType", (q) => q.eq("serviceType", args.serviceType))
+        .collect(),
+      ctx.db
+        .query("membershipServiceUsages")
+        .withIndex("by_serviceType", (q) => q.eq("serviceType", args.serviceType))
+        .collect(),
+      ctx.db
+        .query("membershipServiceCatalog")
+        .withIndex("by_serviceType", (q) => q.eq("serviceType", args.serviceType))
+        .collect(),
+    ]);
+
+    let items = allApps.filter((i) => i.serviceType === args.serviceType);
+    let scopedMembers = allMembers;
+    let scopedUsages = allUsages;
 
     if (actor.role === "partner") {
       // Partners only see their own members' service requests & 1:1 inquiries (not other partners' proposals)
@@ -1612,7 +2167,20 @@ export const listApplications = query({
           i.kind !== "partner" &&
           (i.partnerId === actor.partner._id || i.partnerName === actor.partner.name)
       );
+      scopedMembers = scopedMembers.filter(
+        (m) => m.partnerId === actor.partner._id || m.partnerName === actor.partner.name
+      );
+      scopedUsages = scopedUsages.filter(
+        (u) => u.partnerId === actor.partner._id || u.partnerName === actor.partner.name
+      );
     }
+
+    const enrichment = buildMemberEnrichment(
+      scopedMembers,
+      items,
+      scopedUsages,
+      catalogDocs
+    );
 
     const counts = {
       service: items.filter((i) => i.kind === "service").length,
@@ -1620,20 +2188,84 @@ export const listApplications = query({
       inquiry: items.filter((i) => i.kind === "inquiry").length,
     };
     const pendingCounts = {
-      service: items.filter((i) => i.kind === "service" && i.status === "접수").length,
-      partner: items.filter((i) => i.kind === "partner" && i.status === "접수").length,
-      inquiry: items.filter((i) => i.kind === "inquiry" && i.status === "접수").length,
+      service: items.filter((i) => i.kind === "service" && normalizeAppStatusKo(i.status) === "신청중").length,
+      partner: items.filter((i) => i.kind === "partner" && normalizeAppStatusKo(i.status) === "신청중").length,
+      inquiry: items.filter((i) => i.kind === "inquiry" && normalizeAppStatusKo(i.status) === "신청중").length,
     };
+
+    const serviceOptionMap = new Map<
+      string,
+      { name: string; category: string; isCare: boolean }
+    >();
+    const activeCatalog =
+      catalogDocs.length > 0
+        ? [...catalogDocs].sort((a, b) => a.order - b.order)
+        : DEFAULT_CATALOG[args.serviceType] || [];
+    for (const c of activeCatalog) {
+      const name = String(c.name || "").trim();
+      if (!name) continue;
+      const category = String(c.category || "").trim();
+      serviceOptionMap.set(name, {
+        name,
+        category,
+        isCare: isCareServiceName(name, category),
+      });
+    }
+    for (const i of items) {
+      if (i.kind !== "service") continue;
+      const name = String(i.serviceName || i.title || "").trim();
+      if (!name || serviceOptionMap.has(name)) continue;
+      serviceOptionMap.set(name, {
+        name,
+        category: isCareServiceName(name) ? "간병 서비스" : "건강·기타 서비스",
+        isCare: isCareServiceName(name),
+      });
+    }
+    const serviceOptions = Array.from(serviceOptionMap.values());
 
     if (args.kind && args.kind !== "all") {
       items = items.filter((i) => i.kind === args.kind);
     }
     if (args.status && args.status !== "all") {
-      items = items.filter((i) => i.status === args.status);
+      items = items.filter((i) => i.status === args.status || normalizeAppStatusKo(i.status) === args.status);
     }
 
     items.sort((a, b) => b.createdAt - a.createdAt);
-    return { items, counts, pendingCounts };
+
+    const enrichedItems = items.map((a) => {
+      const linkedMember = enrichment.resolveMemberForApp(a);
+      const snap = a.memberSnapshot || {};
+      const loginId = linkedMember?.loginId || snap.loginId || "";
+      const pKey = linkedMember
+        ? makePersonKey(linkedMember.name, linkedMember.phone, linkedMember.loginId)
+        : makePersonKey(a.applicantName, a.phone, loginId || String(a._id));
+      const cat = enrichment.catByName.get(String(a.serviceName || "").trim());
+      const isCare = isCareServiceName(a.serviceName || a.title, cat?.category);
+      const accountSummary = linkedMember
+        ? enrichment.accountSummaryById.get(String(linkedMember._id)) || null
+        : null;
+      const personSummary = enrichment.personSummaryByKey.get(pKey) || null;
+
+      return {
+        ...a,
+        memberLoginId: loginId,
+        personKey: pKey,
+        isCareService: isCare,
+        serviceCategory: cat?.category || (isCare ? "간병 서비스" : "기타 서비스"),
+        memberCareTargetType: linkedMember?.careTargetType || snap.careTargetType || "본인",
+        memberCareTargetRelation: linkedMember?.careTargetRelation || snap.careTargetRelation || "",
+        memberCareTargetName:
+          linkedMember?.careTargetName || snap.careTargetName || a.applicantName || "",
+        memberCareTargetPhone:
+          linkedMember?.careTargetPhone || snap.careTargetPhone || a.phone || "",
+        memberProductName: linkedMember?.productName || snap.productName || "",
+        memberUsageCount: accountSummary?.usageCount || 0,
+        accountSummary,
+        personSummary,
+      };
+    });
+
+    return { items: enrichedItems, counts, pendingCounts, serviceOptions };
   },
 });
 
@@ -1697,7 +2329,7 @@ export const createServiceApplicationByActor = mutation({
       preferredDate: args.preferredDate?.trim() || "",
       title: args.serviceName.trim(),
       message: args.message.trim(),
-      status: args.status || "접수",
+      status: args.status || "신청중",
       memberSnapshot,
       createdAt: now,
       updatedAt: now,
@@ -1814,11 +2446,11 @@ export const getMembershipStats = query({
 
     const appSummary = {
       serviceTotal: apps.filter((a) => a.kind === "service").length,
-      servicePending: apps.filter((a) => a.kind === "service" && a.status === "접수").length,
+      servicePending: apps.filter((a) => a.kind === "service" && normalizeAppStatusKo(a.status) === "신청중").length,
       partnerTotal: apps.filter((a) => a.kind === "partner").length,
-      partnerPending: apps.filter((a) => a.kind === "partner" && a.status === "접수").length,
+      partnerPending: apps.filter((a) => a.kind === "partner" && normalizeAppStatusKo(a.status) === "신청중").length,
       inquiryTotal: apps.filter((a) => a.kind === "inquiry").length,
-      inquiryPending: apps.filter((a) => a.kind === "inquiry" && a.status === "접수").length,
+      inquiryPending: apps.filter((a) => a.kind === "inquiry" && normalizeAppStatusKo(a.status) === "신청중").length,
     };
 
     return {
@@ -1939,16 +2571,16 @@ export const seedCareplusTestMembers = internalMutation({
     }
 
     const testCustomers = [
-      { name: "김민준", phone: "010-2101-1001", partner: "교보다솜케어", product: "케어PLUS 6 (SPECIAL)", scope: "간병인 지원 최장 15일 + 건강관리 3종", status: "유효", daysOffset: -30 },
-      { name: "이서연", phone: "010-2101-1002", partner: "교보다솜케어", product: "케어PLUS 9 (PREMIUM)", scope: "간병인 지원 최장 30일 + 건강관리 3종", status: "유효", daysOffset: -15 },
-      { name: "박지훈", phone: "010-2101-1003", partner: "한화생명 케어", product: "케어PLUS 3 (LITE)", scope: "간병인 지원 최장 7일 + 건강관리 3종", status: "유효", daysOffset: -45 },
-      { name: "최수빈", phone: "010-2101-1004", partner: "삼성화재 라이프", product: "케어PLUS 6 (SPECIAL)", scope: "간병인 지원 최장 15일 + 건강관리 3종", status: "유효", daysOffset: -20 },
-      { name: "정우성", phone: "010-2101-1005", partner: "교보다솜케어", product: "케어PLUS 9 (PREMIUM)", scope: "간병인 지원 최장 30일 + 건강관리 3종", status: "중지", daysOffset: -90 },
-      { name: "강하은", phone: "010-2101-1006", partner: "한화생명 케어", product: "케어PLUS 6 (SPECIAL)", scope: "간병인 지원 최장 15일 + 건강관리 3종", status: "유효", daysOffset: -10 },
-      { name: "조현우", phone: "010-2101-1007", partner: "삼성화재 라이프", product: "케어PLUS 3 (LITE)", scope: "간병인 지원 최장 7일 + 건강관리 3종", status: "유효", daysOffset: -5 },
-      { name: "윤지민", phone: "010-2101-1008", partner: "교보다솜케어", product: "케어PLUS 6 (SPECIAL)", scope: "간병인 지원 최장 15일 + 건강관리 3종", status: "종료", daysOffset: -400 },
-      { name: "장동건", phone: "010-2101-1009", partner: "한화생명 케어", product: "케어PLUS 9 (PREMIUM)", scope: "간병인 지원 최장 30일 + 건강관리 3종", status: "유효", daysOffset: -12 },
-      { name: "한소희", phone: "010-2101-1010", partner: "삼성화재 라이프", product: "케어PLUS 6 (SPECIAL)", scope: "간병인 지원 최장 15일 + 건강관리 3종", status: "중지", daysOffset: -60 },
+      { name: "김민준", phone: "010-2101-1001", partner: "교보다솜케어", product: "케어PLUS 3 (LITE)", scope: "전문 간병인 지원 + 건강관리 2종", status: "유효", daysOffset: -30 },
+      { name: "이서연", phone: "010-2101-1002", partner: "교보다솜케어", product: "케어PLUS 3 (LITE)", scope: "전문 간병인 지원 + 건강관리 2종", status: "유효", daysOffset: -15 },
+      { name: "박지훈", phone: "010-2101-1003", partner: "한화생명 케어", product: "케어PLUS 3 (LITE)", scope: "전문 간병인 지원 + 건강관리 2종", status: "유효", daysOffset: -45 },
+      { name: "최수빈", phone: "010-2101-1004", partner: "삼성화재 라이프", product: "케어PLUS 3 (LITE)", scope: "전문 간병인 지원 + 건강관리 2종", status: "유효", daysOffset: -20 },
+      { name: "정우성", phone: "010-2101-1005", partner: "교보다솜케어", product: "케어PLUS 3 (LITE)", scope: "전문 간병인 지원 + 건강관리 2종", status: "중지", daysOffset: -90 },
+      { name: "강하은", phone: "010-2101-1006", partner: "한화생명 케어", product: "케어PLUS 3 (LITE)", scope: "전문 간병인 지원 + 건강관리 2종", status: "유효", daysOffset: -10 },
+      { name: "조현우", phone: "010-2101-1007", partner: "삼성화재 라이프", product: "케어PLUS 3 (LITE)", scope: "전문 간병인 지원 + 건강관리 2종", status: "유효", daysOffset: -5 },
+      { name: "윤지민", phone: "010-2101-1008", partner: "교보다솜케어", product: "케어PLUS 3 (LITE)", scope: "전문 간병인 지원 + 건강관리 2종", status: "종료", daysOffset: -400 },
+      { name: "장동건", phone: "010-2101-1009", partner: "한화생명 케어", product: "케어PLUS 3 (LITE)", scope: "전문 간병인 지원 + 건강관리 2종", status: "유효", daysOffset: -12 },
+      { name: "한소희", phone: "010-2101-1010", partner: "삼성화재 라이프", product: "케어PLUS 3 (LITE)", scope: "전문 간병인 지원 + 건강관리 2종", status: "중지", daysOffset: -60 },
     ];
 
     let inserted = 0;
@@ -2007,6 +2639,372 @@ export const seedCareplusTestMembers = internalMutation({
     }
 
     return { inserted };
+  },
+});
+
+export const normalizeAndSeedCareplusMultiAccounts = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const DAY = 86400000;
+    const PRODUCT = "케어PLUS 3 (LITE)";
+    const SCOPE = "전문 간병인 지원 + 건강관리 2종";
+
+    // 1. Ensure partners exist
+    const partnerSeeds = [
+      { name: "교보다솜케어", code: "KYOBO", loginId: "kyobo_partner", allowedServices: ["careplus", "lifecare"] },
+      { name: "한화생명 케어", code: "HANWHA", loginId: "hanwha_partner", allowedServices: ["careplus"] },
+      { name: "삼성화재 라이프", code: "SAMSUNG", loginId: "samsung_partner", allowedServices: ["careplus", "lifecare"] },
+    ];
+    const partnerDocs: Record<string, any> = {};
+    for (const ps of partnerSeeds) {
+      let existing = await ctx.db
+        .query("partners")
+        .withIndex("by_loginId", (q) => q.eq("loginId", ps.loginId))
+        .first();
+      if (!existing) {
+        const pid = await ctx.db.insert("partners", {
+          name: ps.name,
+          code: ps.code,
+          loginId: ps.loginId,
+          password: "partner1234",
+          contactName: "제휴 담당자",
+          phone: "02-1588-0000",
+          email: `${ps.code.toLowerCase()}@example.com`,
+          address: "서울시 강남구 테헤란로 100",
+          allowedServices: ps.allowedServices,
+          status: "active",
+          memo: "테스트 제휴사",
+          sessions: [],
+          createdAt: now,
+          updatedAt: now,
+        });
+        existing = await ctx.db.get(pid);
+      }
+      partnerDocs[ps.name] = existing;
+    }
+
+    // 2. Normalize existing CarePLUS members & application snapshots to 케어PLUS 3 (LITE) / 건강관리 2종
+    let normalizedMembers = 0;
+    const existingMembers = await ctx.db
+      .query("membershipMembers")
+      .withIndex("by_serviceType", (q) => q.eq("serviceType", "careplus"))
+      .collect();
+    for (const m of existingMembers) {
+      if (m.productName !== PRODUCT || m.serviceScope !== SCOPE) {
+        await ctx.db.patch(m._id, {
+          productName: PRODUCT,
+          serviceScope: SCOPE,
+          updatedAt: now,
+        });
+        normalizedMembers++;
+      }
+    }
+
+    let normalizedApps = 0;
+    const existingApps = (await ctx.db.query("membershipApplications").collect()).filter(
+      (a) => a.serviceType === "careplus"
+    );
+    for (const a of existingApps) {
+      if (a.memberSnapshot && (a.memberSnapshot.productName !== PRODUCT || a.memberSnapshot.serviceScope !== SCOPE)) {
+        await ctx.db.patch(a._id, {
+          memberSnapshot: {
+            ...a.memberSnapshot,
+            productName: PRODUCT,
+            serviceScope: SCOPE,
+          },
+          updatedAt: now,
+        });
+        normalizedApps++;
+      }
+    }
+
+    // 3. Seed diverse 1-, 2-, and 3-account sample members
+    const sampleAccounts: Array<{
+      loginId: string;
+      name: string;
+      phone: string;
+      partner: string;
+      status: string;
+      createdDaysAgo: number;
+      enrolledDaysAgo: number;
+      startDaysOffset: number;
+      endDaysOffset: number;
+      careTargetType: "본인" | "직계가족";
+      careTargetRelation: string;
+      careTargetName: string;
+      careTargetPhone: string;
+      familyRelation: string;
+      familyName: string;
+      familyPhone: string;
+      memo: string;
+      app?: {
+        serviceName: string;
+        preferredDaysOffset: number;
+        status: string;
+        message: string;
+        reply?: string;
+        createdDaysAgo: number;
+      };
+      usage?: {
+        serviceName: string;
+        usageDaysAgo: number;
+        usageCount: number;
+        note: string;
+      };
+    }> = [
+      // ── 3구좌 회원 1: 김서연 (사용·완료 1 / 신청중 1 / 미신청 1) ──
+      {
+        loginId: "CP-2601-01", name: "김서연", phone: "010-3101-1101", partner: "교보다솜케어", status: "유효",
+        createdDaysAgo: 0, enrolledDaysAgo: 180, startDaysOffset: 0, endDaysOffset: 730,
+        careTargetType: "본인", careTargetRelation: "본인", careTargetName: "김서연", careTargetPhone: "010-3101-1101",
+        familyRelation: "배우자", familyName: "이준서", familyPhone: "010-3101-9901",
+        memo: "3구좌 가입 고객 (1구좌 - 본인)",
+        app: { serviceName: "전문 간병인 지원", preferredDaysOffset: -2, status: "완료", message: "삼성서울병원 정형외과 입원 중 3일 간병 지원 요청", reply: "전담 간병인 3일 배정 및 돌봄 완료되었습니다.", createdDaysAgo: 0 },
+        usage: { serviceName: "전문 간병인 지원", usageDaysAgo: 0, usageCount: 3, note: "병원 입원 간병 3일 완료" },
+      },
+      {
+        loginId: "CP-2601-02", name: "김서연", phone: "010-3101-1101", partner: "교보다솜케어", status: "유효",
+        createdDaysAgo: 0, enrolledDaysAgo: 180, startDaysOffset: 0, endDaysOffset: 730,
+        careTargetType: "직계가족", careTargetRelation: "모", careTargetName: "박영숙", careTargetPhone: "010-3101-2201",
+        familyRelation: "배우자", familyName: "이준서", familyPhone: "010-3101-9901",
+        memo: "3구좌 가입 고객 (2구좌 - 모친)",
+        app: { serviceName: "평상시 건강관리", preferredDaysOffset: 3, status: "접수", message: "어머님 고혈압·관절염 관련 의료진 건강상담 신청합니다.", createdDaysAgo: 0 },
+      },
+      {
+        loginId: "CP-2601-03", name: "김서연", phone: "010-3101-1101", partner: "교보다솜케어", status: "유효",
+        createdDaysAgo: 0, enrolledDaysAgo: 180, startDaysOffset: 0, endDaysOffset: 730,
+        careTargetType: "직계가족", careTargetRelation: "부", careTargetName: "김철수", careTargetPhone: "010-3101-3301",
+        familyRelation: "배우자", familyName: "이준서", familyPhone: "010-3101-9901",
+        memo: "3구좌 가입 고객 (3구좌 - 부친, 미신청)",
+      },
+
+      // ── 3구좌 회원 2: 이도현 (사용·완료 1 / 신청중 1 / 미신청 1) ──
+      {
+        loginId: "CP-2602-01", name: "이도현", phone: "010-3202-1202", partner: "한화생명 케어", status: "유효",
+        createdDaysAgo: 1, enrolledDaysAgo: 210, startDaysOffset: -30, endDaysOffset: 700,
+        careTargetType: "본인", careTargetRelation: "본인", careTargetName: "이도현", careTargetPhone: "010-3202-1202",
+        familyRelation: "배우자", familyName: "정미나", familyPhone: "010-3202-2202",
+        memo: "3구좌 가입 고객 (1구좌 - 본인)",
+        app: { serviceName: "주요질병 치료지원", preferredDaysOffset: -5, status: "완료", message: "외래 진료 동행 및 치료 안내 지원 신청", reply: "서울대병원 외래 동행 지원 완료되었습니다.", createdDaysAgo: 1 },
+        usage: { serviceName: "주요질병 치료지원", usageDaysAgo: 1, usageCount: 1, note: "진료 동행 1회 완료" },
+      },
+      {
+        loginId: "CP-2602-02", name: "이도현", phone: "010-3202-1202", partner: "한화생명 케어", status: "유효",
+        createdDaysAgo: 1, enrolledDaysAgo: 210, startDaysOffset: -30, endDaysOffset: 700,
+        careTargetType: "직계가족", careTargetRelation: "배우자", careTargetName: "정미나", careTargetPhone: "010-3202-2202",
+        familyRelation: "자녀", familyName: "이수아", familyPhone: "010-3202-9902",
+        memo: "3구좌 가입 고객 (2구좌 - 배우자)",
+        app: { serviceName: "전문 간병인 지원", preferredDaysOffset: 5, status: "확인중", message: "배우자 갑상선 수술 후 3일 간병인 배정 문의", reply: "병원 및 일정 확인 중입니다.", createdDaysAgo: 1 },
+      },
+      {
+        loginId: "CP-2602-03", name: "이도현", phone: "010-3202-1202", partner: "한화생명 케어", status: "유효",
+        createdDaysAgo: 1, enrolledDaysAgo: 185, startDaysOffset: -5, endDaysOffset: 725,
+        careTargetType: "직계가족", careTargetRelation: "모", careTargetName: "최순자", careTargetPhone: "010-3202-3302",
+        familyRelation: "배우자", familyName: "정미나", familyPhone: "010-3202-2202",
+        memo: "3구좌 가입 고객 (3구좌 - 모친, 미신청)",
+      },
+
+      // ── 2구좌 회원 1: 박지우 (사용·완료 1 / 신청중 1) ──
+      {
+        loginId: "CP-2603-01", name: "박지우", phone: "010-3303-1303", partner: "삼성화재 라이프", status: "유효",
+        createdDaysAgo: 5, enrolledDaysAgo: 190, startDaysOffset: -10, endDaysOffset: 720,
+        careTargetType: "본인", careTargetRelation: "본인", careTargetName: "박지우", careTargetPhone: "010-3303-1303",
+        familyRelation: "부", familyName: "박상철", familyPhone: "010-3303-2303",
+        memo: "2구좌 가입 고객 (1구좌 - 본인)",
+        app: { serviceName: "가족 건강관리", preferredDaysOffset: -3, status: "완료", message: "종합건강검진 우대 예약 요청드립니다.", reply: "강남 연계 센터 검진 예약 완료 안내드렸습니다.", createdDaysAgo: 5 },
+        usage: { serviceName: "가족 건강관리", usageDaysAgo: 4, usageCount: 1, note: "검진 우대 예약 완료" },
+      },
+      {
+        loginId: "CP-2603-02", name: "박지우", phone: "010-3303-1303", partner: "삼성화재 라이프", status: "유효",
+        createdDaysAgo: 5, enrolledDaysAgo: 190, startDaysOffset: -10, endDaysOffset: 720,
+        careTargetType: "직계가족", careTargetRelation: "부", careTargetName: "박상철", careTargetPhone: "010-3303-2303",
+        familyRelation: "모", familyName: "김정희", familyPhone: "010-3303-9903",
+        memo: "2구좌 가입 고객 (2구좌 - 부친)",
+        app: { serviceName: "전문 간병인 지원", preferredDaysOffset: 4, status: "접수", message: "부친 고관절 시술 예정으로 3일 간병 신청합니다.", createdDaysAgo: 3 },
+      },
+
+      // ── 2구좌 회원 2: 최민재 (미신청 1 / 취소 1) ──
+      {
+        loginId: "CP-2604-01", name: "최민재", phone: "010-3404-1404", partner: "교보다솜케어", status: "유효",
+        createdDaysAgo: 35, enrolledDaysAgo: 215, startDaysOffset: -35, endDaysOffset: 695,
+        careTargetType: "직계가족", careTargetRelation: "모", careTargetName: "윤옥희", careTargetPhone: "010-3404-2404",
+        familyRelation: "배우자", familyName: "오세린", familyPhone: "010-3404-9904",
+        memo: "2구좌 가입 고객 (1구좌 - 모친, 미신청)",
+      },
+      {
+        loginId: "CP-2604-02", name: "최민재", phone: "010-3404-1404", partner: "교보다솜케어", status: "중지",
+        createdDaysAgo: 35, enrolledDaysAgo: 215, startDaysOffset: -35, endDaysOffset: 695,
+        careTargetType: "직계가족", careTargetRelation: "부", careTargetName: "최병호", careTargetPhone: "010-3404-3404",
+        familyRelation: "배우자", familyName: "오세린", familyPhone: "010-3404-9904",
+        memo: "2구좌 가입 고객 (2구좌 - 부친, 중지)",
+        app: { serviceName: "전문 간병인 지원", preferredDaysOffset: -20, status: "취소", message: "입원 일정 연기로 간병 요청 취소합니다.", reply: "취소 처리 완료되었습니다.", createdDaysAgo: 25 },
+      },
+
+      // ── 2구좌 회원 3: 한예슬 (사용·완료 1 / 미신청 1) ──
+      {
+        loginId: "CP-2605-01", name: "한예슬", phone: "010-3505-1505", partner: "한화생명 케어", status: "유효",
+        createdDaysAgo: 62, enrolledDaysAgo: 242, startDaysOffset: -62, endDaysOffset: 668,
+        careTargetType: "본인", careTargetRelation: "본인", careTargetName: "한예슬", careTargetPhone: "010-3505-1505",
+        familyRelation: "자녀", familyName: "한민서", familyPhone: "010-3505-2505",
+        memo: "2구좌 가입 고객 (1구좌 - 본인)",
+        app: { serviceName: "전문 간병인 지원", preferredDaysOffset: -45, status: "완료", message: "분당서울대병원 입원 간병 3일 신청", reply: "간병 지원 정상 종료되었습니다.", createdDaysAgo: 48 },
+        usage: { serviceName: "전문 간병인 지원", usageDaysAgo: 45, usageCount: 3, note: "입원 간병 3일 완료" },
+      },
+      {
+        loginId: "CP-2605-02", name: "한예슬", phone: "010-3505-1505", partner: "한화생명 케어", status: "유효",
+        createdDaysAgo: 62, enrolledDaysAgo: 242, startDaysOffset: -62, endDaysOffset: 668,
+        careTargetType: "직계가족", careTargetRelation: "자녀", careTargetName: "한민서", careTargetPhone: "010-3505-2505",
+        familyRelation: "배우자", familyName: "김도윤", familyPhone: "010-3505-9905",
+        memo: "2구좌 가입 고객 (2구좌 - 자녀, 미신청)",
+      },
+
+      // ── 1구좌 회원 1: 정태훈 (미신청, 유효) ──
+      {
+        loginId: "CP-2606-01", name: "정태훈", phone: "010-3606-1606", partner: "삼성화재 라이프", status: "유효",
+        createdDaysAgo: 120, enrolledDaysAgo: 300, startDaysOffset: -120, endDaysOffset: 610,
+        careTargetType: "본인", careTargetRelation: "본인", careTargetName: "정태훈", careTargetPhone: "010-3606-1606",
+        familyRelation: "배우자", familyName: "서지혜", familyPhone: "010-3606-9906",
+        memo: "1구좌 가입 고객 (미신청)",
+      },
+
+      // ── 1구좌 회원 2: 윤소라 (신청중 보류, 유효) ──
+      {
+        loginId: "CP-2607-01", name: "윤소라", phone: "010-3707-1707", partner: "교보다솜케어", status: "유효",
+        createdDaysAgo: 210, enrolledDaysAgo: 390, startDaysOffset: -210, endDaysOffset: 520,
+        careTargetType: "본인", careTargetRelation: "본인", careTargetName: "윤소라", careTargetPhone: "010-3707-1707",
+        familyRelation: "모", familyName: "이미숙", familyPhone: "010-3707-9907",
+        memo: "1구좌 가입 고객 (상담 보류)",
+        app: { serviceName: "평상시 건강관리", preferredDaysOffset: 10, status: "보류", message: "해외 체류 후 귀국 일정 확정되면 상담 재요청 예정입니다.", reply: "귀국 일정 확인 후 재연락드리겠습니다.", createdDaysAgo: 18 },
+      },
+
+      // ── 1구좌 회원 3: 강민호 (미신청, 종료) ──
+      {
+        loginId: "CP-2608-01", name: "강민호", phone: "010-3808-1808", partner: "한화생명 케어", status: "종료",
+        createdDaysAgo: 330, enrolledDaysAgo: 510, startDaysOffset: -330, endDaysOffset: -10,
+        careTargetType: "직계가족", careTargetRelation: "모", careTargetName: "송영자", careTargetPhone: "010-3808-2808",
+        familyRelation: "자녀", familyName: "강지민", familyPhone: "010-3808-9908",
+        memo: "1구좌 가입 고객 (만기 종료)",
+      },
+    ];
+
+    let insertedMembers = 0;
+    let insertedApps = 0;
+    let insertedUsages = 0;
+
+    for (const s of sampleAccounts) {
+      const existing = await ctx.db
+        .query("membershipMembers")
+        .withIndex("by_loginId", (q) => q.eq("loginId", s.loginId))
+        .first();
+      if (existing) continue;
+
+      const pDoc = partnerDocs[s.partner];
+      const enrolledAt = addDaysKst(-s.enrolledDaysAgo);
+      const serviceStartDate = addDaysKst(s.startDaysOffset);
+      const serviceEndDate = addDaysKst(s.endDaysOffset);
+      const createdAt = now - s.createdDaysAgo * DAY;
+
+      const memberId = await ctx.db.insert("membershipMembers", {
+        serviceType: "careplus",
+        partnerId: pDoc?._id,
+        partnerName: s.partner,
+        loginId: s.loginId,
+        password: s.phone.replace(/\D/g, "").slice(-4) || "1234",
+        name: s.name,
+        phone: s.phone,
+        email: "",
+        address: "서울시 강남구",
+        productName: PRODUCT,
+        enrolledAt,
+        serviceScope: SCOPE,
+        serviceStartDate,
+        serviceEndDate,
+        status: s.status,
+        careTargetType: s.careTargetType,
+        careTargetRelation: s.careTargetRelation,
+        careTargetName: s.careTargetName,
+        careTargetPhone: s.careTargetPhone,
+        familyRelation: s.familyRelation,
+        familyName: s.familyName,
+        familyPhone: s.familyPhone,
+        memo: s.memo,
+        sessions: [],
+        createdAt,
+        updatedAt: createdAt,
+      });
+      insertedMembers++;
+
+      if (s.app) {
+        const appCreated = now - s.app.createdDaysAgo * DAY;
+        await ctx.db.insert("membershipApplications", {
+          serviceType: "careplus",
+          kind: "service",
+          memberId,
+          partnerId: pDoc?._id,
+          partnerName: s.partner,
+          applicantName: s.name,
+          phone: s.phone,
+          serviceName: s.app.serviceName,
+          preferredDate: addDaysKst(s.app.preferredDaysOffset),
+          title: s.app.serviceName,
+          message: s.app.message,
+          status: s.app.status,
+          memberSnapshot: {
+            loginId: s.loginId,
+            name: s.name,
+            phone: s.phone,
+            email: "",
+            partnerName: s.partner,
+            productName: PRODUCT,
+            enrolledAt,
+            serviceScope: SCOPE,
+            serviceStartDate,
+            serviceEndDate,
+            status: s.status,
+            careTargetType: s.careTargetType,
+            careTargetRelation: s.careTargetRelation,
+            careTargetName: s.careTargetName,
+            careTargetPhone: s.careTargetPhone,
+            familyRelation: s.familyRelation,
+            familyName: s.familyName,
+            familyPhone: s.familyPhone,
+          },
+          adminReply: s.app.reply || undefined,
+          repliedAt: s.app.reply ? appCreated + 3600000 : undefined,
+          createdAt: appCreated,
+          updatedAt: appCreated,
+        });
+        insertedApps++;
+      }
+
+      if (s.usage) {
+        const usageTs = now - s.usage.usageDaysAgo * DAY;
+        await ctx.db.insert("membershipServiceUsages", {
+          serviceType: "careplus",
+          memberId,
+          memberName: s.name,
+          memberPhone: s.phone,
+          partnerId: pDoc?._id,
+          partnerName: s.partner,
+          serviceName: s.usage.serviceName,
+          usageDate: addDaysKst(-s.usage.usageDaysAgo),
+          usageCount: s.usage.usageCount,
+          note: s.usage.note,
+          createdAt: usageTs,
+          updatedAt: usageTs,
+        });
+        insertedUsages++;
+      }
+    }
+
+    return {
+      normalizedMembers,
+      normalizedApps,
+      insertedMembers,
+      insertedApps,
+      insertedUsages,
+    };
   },
 });
 
@@ -2202,9 +3200,9 @@ export const getNavBadges = query({
             (a.partnerId === actor.partner._id || a.partnerName === actor.partner.name)
         );
       }
-      const pendingService = apps.filter((a) => a.kind === "service" && a.status === "접수").length;
-      const pendingPartner = apps.filter((a) => a.kind === "partner" && a.status === "접수").length;
-      const pendingInquiry = apps.filter((a) => a.kind === "inquiry" && a.status === "접수").length;
+      const pendingService = apps.filter((a) => a.kind === "service" && normalizeAppStatusKo(a.status) === "신청중").length;
+      const pendingPartner = apps.filter((a) => a.kind === "partner" && normalizeAppStatusKo(a.status) === "신청중").length;
+      const pendingInquiry = apps.filter((a) => a.kind === "inquiry" && normalizeAppStatusKo(a.status) === "신청중").length;
       return {
         newMembers: mems.filter((m) => m.createdAt >= cutoff24h).length,
         pendingTotal: pendingService + pendingPartner + pendingInquiry,

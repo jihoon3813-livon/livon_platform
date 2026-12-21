@@ -79,9 +79,22 @@
     window.location.href = actionStr;
   }
 
+  function isEmbedModal() {
+    try {
+      return new URLSearchParams(location.search).get("embed") === "modal";
+    } catch {
+      return false;
+    }
+  }
+
   function applyTopBar(topBar, slug) {
     const barEl = document.getElementById("top-promo-bar");
     if (!barEl || !topBar) return;
+
+    if (isEmbedModal()) {
+      barEl.hidden = true;
+      return;
+    }
 
     const hideKey = "livon_hide_topbar_" + slug;
     if (!topBar.enabled || isHiddenToday(hideKey)) {
@@ -691,7 +704,9 @@
         // Keep built-in HTML defaults if offline
       }
     }
-    recordPageVisit(slug);
+    if (!isEmbedModal()) {
+      recordPageVisit(slug);
+    }
   }
 
   if (document.readyState === "loading") {

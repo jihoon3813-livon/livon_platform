@@ -46,7 +46,39 @@ $$('[data-mode]').forEach(b=>b.onclick=()=>{
  press('[data-mode]',b);const device=b.dataset.mode==='device';
  $('#deviceView').hidden=!device;$('#roomView').hidden=device;
 });
-const product=$('#consultProduct'),consult=$('#consultDialog'),care=$('#careDialog'),specDialog=$('#productSpecDialog');
+const product=$('#consultProduct'),consult=$('#consultDialog'),care=$('#careDialog'),specDialog=$('#productSpecDialog'),smartcareDetailDialog=$('#smartcareDetailDialog'),smartcareDetailFrame=$('#smartcareDetailFrame'),smartcareDetailLoading=$('#smartcareDetailLoading');
+const openSmartcareDetailBtn=$('#openSmartcareDetailBtn');
+if(openSmartcareDetailBtn&&smartcareDetailDialog){
+ openSmartcareDetailBtn.onclick=()=>{
+  menu(false);
+  if(smartcareDetailFrame&&!smartcareDetailFrame.getAttribute('src')){
+   if(smartcareDetailLoading)smartcareDetailLoading.classList.remove('is-hidden');
+   smartcareDetailFrame.addEventListener('load',()=>{
+    if(smartcareDetailLoading)smartcareDetailLoading.classList.add('is-hidden');
+   },{once:true});
+   smartcareDetailFrame.setAttribute('src','/smartcare.html?embed=modal');
+  }
+  smartcareDetailDialog.showModal();
+ };
+ smartcareDetailDialog.addEventListener('close',()=>{
+  try{
+   if(smartcareDetailFrame&&smartcareDetailFrame.contentWindow){
+    smartcareDetailFrame.contentWindow.postMessage({type:'livon:resetMedia'},location.origin);
+   }
+  }catch{}
+ });
+}
+window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||!e.data)return;
+ if(e.data.type==='livon:openConsult'){
+  if(smartcareDetailDialog&&smartcareDetailDialog.open)smartcareDetailDialog.close();
+  currentTopic=e.data.topic||'설치 가능 여부';
+  const fr=$('.form-row');if(fr)fr.hidden=false;
+  if(consultDone&&!consultDone.hidden){consultDone.hidden=true;consultForm.hidden=false}
+  if(consultError)showError('');
+  consult.showModal();consult.scrollTop=0;
+ }
+});
 let currentTopic='설치 가능 여부';
 let catalogProducts=[
  {name:'LG가전',model:'LG가전',summary:'매일 쓰는 가전을 바꿀 때',fallbackArt:'art0',specs:[{label:'구분',value:'LG전자 생활·주방·헬스케어 가전'},{label:'약정',value:'60개월 렌탈 · 만기 후 고객 소유'}]},

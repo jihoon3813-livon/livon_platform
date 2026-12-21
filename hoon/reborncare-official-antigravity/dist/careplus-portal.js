@@ -9,6 +9,144 @@
   let portalInfo = { partners: [], catalog: [], settings: {} };
   let myPageData = null;
   let activeMyPageTab = "overview"; // "overview" | "usage" | "inquiry" | "profile"
+  let activeUsageFilter = "all"; // "all" | "care" | "other"
+  let selectedAccountId = ""; // Currently active membershipMembers._id
+  let activeHistoryScope = "selected"; // "selected" | "all"
+
+  function getAccountsList() {
+    if (!myPageData?.authenticated) return [];
+    if (Array.isArray(myPageData.accounts) && myPageData.accounts.length > 0) {
+      return myPageData.accounts;
+    }
+    return [
+      {
+        member: myPageData.member,
+        usages: myPageData.usages || [],
+        applications: myPageData.applications || [],
+        inquiries: myPageData.inquiries || [],
+        totalUsageCount: (myPageData.usages || []).reduce((s, u) => s + Number(u.usageCount || 1), 0),
+        buckets: null,
+      },
+    ];
+  }
+
+  function getActiveAccount() {
+    const accounts = getAccountsList();
+    if (!accounts.length) return null;
+    const found = accounts.find((a) => String(a.member._id) === String(selectedAccountId));
+    if (found) return found;
+    selectedAccountId = String(accounts[0].member._id);
+    return accounts[0];
+  }
+
+  function normalizePortalAppStatus(st) {
+    if (st === "완료") return "완료";
+    if (st === "진행중" || st === "확인중" || st === "보류") return "진행중";
+    if (st === "취소") return "취소";
+    return "신청중";
+  }
+
+  function portalAppStatusPill(st) {
+    const norm = normalizePortalAppStatus(st);
+    const cls =
+      norm === "완료"
+        ? "is-completed"
+        : norm === "진행중"
+          ? "is-in_progress"
+          : norm === "취소"
+            ? "is-cancelled"
+            : "is-applying";
+    return `<span class="lp-status-pill ${cls}">${esc(norm)}</span>`;
+  }
+
+  function targetLabelText(member) {
+    const type = member?.careTargetType || "본인";
+    const rel = type === "직계가족" ? member?.careTargetRelation || "가족" : "본인";
+    const name = member?.careTargetName || member?.name || "-";
+    return { rel, isFamily: type === "직계가족", name, phone: member?.careTargetPhone || member?.phone || "" };
+  }
+
+  function derivePortalBuckets(acc) {
+    if (acc?.buckets && acc.buckets.care && acc.buckets.normal && acc.buckets.family) {
+      return acc.buckets;
+    }
+    const labelMap = { applying: "신청중", in_progress: "진행중", completed: "완료", cancelled: "취소", empty: "비어있음" };
+    const rank = { empty: 0, cancelled: 1, applying: 2, in_progress: 3, completed: 4 };
+    const buckets = {
+      care: { state: "empty", label: "비어있음", count: 0 },
+      normal: { state: "empty", label: "비어있음", count: 0 },
+      family: { state: "empty", label: "비어있음", count: 0 },
+    };
+    const classify = (n) => (String(n || "").includes("간병") ? "care" : String(n || "").includes("가족") ? "family" : "normal");
+    const promote = (k, next) => {
+      if (rank[next] > rank[buckets[k].state]) {
+        buckets[k].state = next;
+        buckets[k].label = labelMap[next];
+      }
+    };
+    for (const a of acc?.applications || []) {
+      const k = classify(a.serviceName || a.title);
+      buckets[k].count++;
+      const norm = normalizePortalAppStatus(a.status);
+      promote(k, norm === "완료" ? "completed" : norm === "진행중" ? "in_progress" : norm === "취소" ? "cancelled" : "applying");
+    }
+    for (const u of acc?.usages || []) {
+      const k = classify(u.serviceName);
+      if (buckets[k].count === 0 && Number(u.usageCount || 1) > 0) promote(k, "completed");
+    }
+    return buckets;
+  }
+
+  function renderPortalSlotGrid(acc) {
+    const b = derivePortalBuckets(acc);
+    const meta = [
+      { key: "care", label: "간병" },
+      { key: "normal", label: "평상시" },
+      { key: "family", label: "가족" },
+    ];
+    return `
+      <div class="lp-mp-slot-grid">
+        ${meta
+          .map(({ key, label }) => {
+            const info = b[key] || { state: "empty", label: "비어있음" };
+            return `<div class="lp-mp-slot-pill is-${esc(info.state)}"><span class="slot-name">${esc(label)}</span><span class="slot-state">${esc(info.label)}</span></div>`;
+          })
+          .join("")}
+      </div>
+    `;
+  }
+
+  function isCareService(itemOrName) {
+    const cat = typeof itemOrName === "object" ? String(itemOrName?.category || "") : "";
+    const name = typeof itemOrName === "object" ? String(itemOrName?.name || "") : String(itemOrName || "");
+    return cat.replace(/\s+/g, "").includes("간병") || name.replace(/\s+/g, "").includes("간병");
+  }
+
+  function getActiveCatalog() {
+    const source = myPageData?.catalog?.length ? myPageData.catalog : portalInfo.catalog;
+    if (source?.length) return source;
+    return [
+      { name: "전문 간병인 지원", category: "간병 지원", description: "LivOn Care 직영 전문 간병인 배정 및 돌봄 지원", defaultLimit: "" },
+      { name: "평상시 건강관리", category: "건강관리", description: "전문 의료진 1:1 건강상담, 병원·명의 안내 및 예약 대행", defaultLimit: "" },
+      { name: "가족 건강관리", category: "건강관리", description: "가족 건강검진 우대 예약 및 심리·영양 상담 지원", defaultLimit: "" },
+    ];
+  }
+
+  function splitCatalogServices(catalog = getActiveCatalog()) {
+    const careServices = [];
+    const otherServices = [];
+    for (const s of catalog) {
+      if (isCareService(s)) careServices.push(s);
+      else otherServices.push(s);
+    }
+    return { careServices, otherServices };
+  }
+
+  function serviceCategoryBadgeHtml(name) {
+    return isCareService(name)
+      ? `<span class="lp-svc-cat-badge is-care">간병</span>`
+      : `<span class="lp-svc-cat-badge is-other">건강관리</span>`;
+  }
 
   function esc(val) {
     return String(val ?? "")
@@ -338,21 +476,84 @@
     });
   }
 
-  // ── 2-1. 서비스 이용하기 팝업 (마이페이지 내부용) ──
-  async function openServiceUse(preselectServiceName = "") {
+  // ── 2-1. 서비스 이용하기 팝업 (간병 서비스 독립 / 나머지 서비스 분류) ──
+  async function openServiceUse(preselectServiceName = "", preferredGroup = "", preselectMemberId = "") {
     await loadPortalInfo();
     if (memberToken && !myPageData) await refreshMyPageData();
 
-    const m = myPageData?.authenticated ? myPageData.member : null;
-    const services = portalInfo.catalog?.length
-      ? portalInfo.catalog
-      : [{ name: "전문 간병인 지원" }, { name: "평상시 건강관리" }, { name: "가족 건강관리" }, { name: "주요질병 치료지원" }];
+    const accounts = getAccountsList();
+    let chosenMemberId = preselectMemberId || selectedAccountId || (accounts[0]?.member?._id ? String(accounts[0].member._id) : "");
+    let activeAcc =
+      accounts.find((a) => String(a.member._id) === String(chosenMemberId)) || accounts[0] || null;
+    if (activeAcc) chosenMemberId = String(activeAcc.member._id);
+    const m = activeAcc?.member || null;
+    const { careServices, otherServices } = splitCatalogServices();
+
+    const hasCare = careServices.length > 0;
+    const hasOther = otherServices.length > 0;
+
+    let activeGroup = preferredGroup;
+    if (!activeGroup && preselectServiceName) {
+      if (careServices.some((s) => s.name === preselectServiceName)) activeGroup = "care";
+      else if (otherServices.some((s) => s.name === preselectServiceName)) activeGroup = "other";
+    }
+    if (activeGroup === "care" && !hasCare) activeGroup = "other";
+    if (activeGroup === "other" && !hasOther) activeGroup = "care";
+    if (!activeGroup) activeGroup = hasCare ? "care" : "other";
+
+    let selectedServiceName = preselectServiceName;
+    const validInGroup = (group) => (group === "care" ? careServices : otherServices);
+    if (!validInGroup(activeGroup).some((s) => s.name === selectedServiceName)) {
+      selectedServiceName = validInGroup(activeGroup)[0]?.name || "";
+    }
+
+    const renderServiceOptionsHtml = (group, selectedName) => {
+      const list = validInGroup(group);
+      if (group === "care") {
+        return `
+          <div class="lp-svc-panel-care">
+            ${list
+              .map(
+                (s) => `
+                <button type="button" class="lp-svc-option is-care ${selectedName === s.name ? "is-selected" : ""}" data-svc-option="${esc(s.name)}">
+                  <div class="lp-svc-option-main">
+                    <strong>${esc(s.name)}</strong>
+                    ${s.description ? `<small>${esc(s.description)}</small>` : `<small>LivOn Care 전문 간병인이 직접 배정되는 독립 핵심 서비스입니다.</small>`}
+                  </div>
+                  ${s.defaultLimit ? `<span class="lp-svc-limit-pill is-care">${esc(s.defaultLimit)}</span>` : ""}
+                </button>`
+              )
+              .join("")}
+          </div>
+        `;
+      }
+      return `
+        <div class="lp-svc-panel-other">
+          ${list
+            .map(
+              (s) => `
+              <button type="button" class="lp-svc-option ${selectedName === s.name ? "is-selected" : ""}" data-svc-option="${esc(s.name)}">
+                <div class="lp-svc-option-main">
+                  <strong>${esc(s.name)}</strong>
+                  ${s.description ? `<small>${esc(s.description)}</small>` : ""}
+                </div>
+                ${s.defaultLimit ? `<span class="lp-svc-limit-pill">${esc(s.defaultLimit)}</span>` : ""}
+              </button>`
+            )
+            .join("")}
+        </div>
+      `;
+    };
+
+    const otherPreviewText = otherServices.length
+      ? otherServices.map((s) => s.name).join(" · ")
+      : "등록된 항목 없음";
 
     openModal(`
       <div class="lp-modal-head">
         <span class="lp-modal-eyebrow">USE MEMBERSHIP SERVICE</span>
         <h3>서비스 이용하기</h3>
-        <p>${m ? `${esc(m.name)}님 (${esc(m.partnerName)})의 멤버십으로 서비스를 바로 신청합니다.` : "제휴 멤버십 회원 정보를 입력해 서비스를 신청하거나, 로그인 후 마이페이지에서 이용 현황을 확인하세요."}</p>
+        <p>${m ? `${esc(m.name)}님 (${esc(m.partnerName)})의 멤버십으로 서비스를 신청합니다. 간병 서비스와 건강관리 서비스를 구분해 선택해 주세요.` : "제휴 멤버십 회원 정보를 입력해 서비스를 신청하거나, 로그인 후 마이페이지에서 이용 현황을 확인하세요."}</p>
         <button type="button" class="lp-close" aria-label="닫기">×</button>
       </div>
       <div class="lp-modal-body">
@@ -365,6 +566,44 @@
             : ""
         }
         <form id="lpServiceUseForm" class="lp-form">
+          <input type="hidden" name="memberId" id="lpSelectedMemberId" value="${esc(chosenMemberId)}" />
+          ${
+            m && accounts.length > 1
+              ? `<div class="lp-field">
+                  <label>신청할 가입 구좌(회원번호) 선택 * <small style="font-weight:500;color:#64766c">(총 ${accounts.length}구좌 보유)</small></label>
+                  <div class="lp-modal-acc-list" id="lpModalAccountList">
+                    ${accounts
+                      .map((acc) => {
+                        const accM = acc.member;
+                        const t = targetLabelText(accM);
+                        const isSel = String(accM._id) === String(chosenMemberId);
+                        return `
+                          <button type="button" class="lp-modal-acc-opt ${isSel ? "is-selected" : ""}" data-modal-acc-id="${esc(accM._id)}">
+                            <div class="lp-mp-acc-top">
+                              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                                <span class="lp-mp-acc-no">${esc(accM.loginId)}</span>
+                                <span class="lp-mp-acc-rel ${t.isFamily ? "is-family" : ""}">${esc(t.rel)}</span>
+                                <strong style="font-size:13px;color:#1c352d">${esc(t.name)}</strong>
+                              </div>
+                              ${statusBadgeHtml(accM.status)}
+                            </div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                              <small style="color:#63756c;font-size:11.5px">${esc(accM.partnerName)} · ${esc(accM.productName)}</small>
+                            </div>
+                            ${renderPortalSlotGrid(acc)}
+                          </button>
+                        `;
+                      })
+                      .join("")}
+                  </div>
+                </div>`
+              : m
+                ? `<div class="lp-modal-acc-banner">
+                    <span>신청 구좌: <strong class="lp-mp-acc-no" style="margin-left:4px">${esc(m.loginId)}</strong></span>
+                    <span>대상자: <strong>${esc(targetLabelText(m).rel)} · ${esc(targetLabelText(m).name)}</strong></span>
+                  </div>`
+                : ""
+          }
           <div class="lp-row-2">
             <div class="lp-field">
               <label>신청자(회원) 이름 *</label>
@@ -378,7 +617,7 @@
           <div class="lp-row-2">
             <div class="lp-field">
               <label>소속 제휴사</label>
-              <input name="partnerName" value="${esc(m?.partnerName || "")}" placeholder="예: 교보다솜케어 / 보험사명" ${m ? "readonly" : ""} />
+              <input name="partnerName" id="lpServicePartnerInput" value="${esc(m?.partnerName || "")}" placeholder="예: 교보다솜케어 / 보험사명" ${m ? "readonly" : ""} />
             </div>
             <div class="lp-field">
               <label>희망 이용일</label>
@@ -386,25 +625,113 @@
             </div>
           </div>
           <div class="lp-field">
-            <label>신청 서비스 선택 *</label>
-            <select name="serviceName" required>
-              ${services
-                .map(
-                  (s) =>
-                    `<option value="${esc(s.name)}" ${preselectServiceName === s.name ? "selected" : ""}>${esc(s.name)}${s.defaultLimit ? ` (${esc(s.defaultLimit)})` : ""}</option>`
-                )
-                .join("")}
-            </select>
+            <label>신청 서비스 분류 *</label>
+            <input type="hidden" name="serviceName" id="lpSelectedServiceName" value="${esc(selectedServiceName)}" />
+            ${
+              hasCare && hasOther
+                ? `<div class="lp-svc-group-tabs" role="tablist" aria-label="서비스 분류 선택">
+                    <button type="button" role="tab" class="lp-svc-group-tab is-care ${activeGroup === "care" ? "is-active" : ""}" data-svc-group="care" aria-selected="${activeGroup === "care"}">
+                      <span class="lp-svc-group-kicker">INDEPENDENT · 간병</span>
+                      <strong>간병 서비스</strong>
+                      <span>전문 간병인 지원 단독 신청</span>
+                    </button>
+                    <button type="button" role="tab" class="lp-svc-group-tab is-other ${activeGroup === "other" ? "is-active" : ""}" data-svc-group="other" aria-selected="${activeGroup === "other"}">
+                      <span class="lp-svc-group-kicker">HEALTHCARE · 기타</span>
+                      <strong>건강관리 서비스</strong>
+                      <span>${esc(otherPreviewText)}</span>
+                    </button>
+                  </div>`
+                : ""
+            }
+            <div id="lpServiceOptionsWrap" style="margin-top:6px">
+              ${renderServiceOptionsHtml(activeGroup, selectedServiceName)}
+            </div>
           </div>
           <div class="lp-field">
             <label>이용 요청 사항 *</label>
-            <textarea name="message" required placeholder="대상자 상황, 지역, 희망 일정 등 서비스 이용에 필요한 내용을 남겨주세요."></textarea>
+            <textarea name="message" required placeholder="${activeGroup === "care" ? "입원/재가 여부, 병원·지역, 희망 일정, 대상자 상태 등을 남겨주세요." : "대상자 상황, 희망 상담/예약 일정 등 요청 내용을 남겨주세요."}"></textarea>
           </div>
           <div id="lpServiceUseMsg"></div>
-          <button type="submit" class="lp-btn-primary">서비스 이용 신청하기</button>
+          <button type="submit" class="lp-btn-primary" id="lpServiceSubmitBtn" style="background:${activeGroup === "care" ? "#cf5486" : "#213e36"}">${activeGroup === "care" ? "간병 서비스 신청하기" : "건강관리 서비스 신청하기"}</button>
         </form>
       </div>
     `);
+
+    const hiddenServiceInput = document.getElementById("lpSelectedServiceName");
+    const hiddenMemberInput = document.getElementById("lpSelectedMemberId");
+    const partnerInput = document.getElementById("lpServicePartnerInput");
+    const optionsWrap = document.getElementById("lpServiceOptionsWrap");
+    const submitBtn = document.getElementById("lpServiceSubmitBtn");
+    const msgTextarea = document.querySelector("#lpServiceUseForm textarea[name='message']");
+
+    const syncSubmitBtnLabel = () => {
+      if (!submitBtn) return;
+      const prefix = activeAcc?.member?.loginId ? `[${activeAcc.member.loginId}] ` : "";
+      submitBtn.textContent = `${prefix}${activeGroup === "care" ? "간병 서비스 신청하기" : "건강관리 서비스 신청하기"}`;
+      submitBtn.style.background = activeGroup === "care" ? "#cf5486" : "#213e36";
+    };
+
+    document.querySelectorAll("[data-modal-acc-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextId = btn.dataset.modalAccId;
+        const found = accounts.find((a) => String(a.member._id) === String(nextId));
+        if (!found) return;
+        activeAcc = found;
+        chosenMemberId = String(found.member._id);
+        selectedAccountId = chosenMemberId;
+        if (hiddenMemberInput) hiddenMemberInput.value = chosenMemberId;
+        if (partnerInput) partnerInput.value = found.member.partnerName || "";
+        document.querySelectorAll("[data-modal-acc-id]").forEach((el) => {
+          el.classList.toggle("is-selected", el === btn);
+        });
+        syncSubmitBtnLabel();
+      });
+    });
+
+    const bindOptionClicks = () => {
+      optionsWrap?.querySelectorAll("[data-svc-option]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedServiceName = btn.dataset.svcOption;
+          if (hiddenServiceInput) hiddenServiceInput.value = selectedServiceName;
+          optionsWrap.querySelectorAll("[data-svc-option]").forEach((el) => {
+            el.classList.toggle("is-selected", el === btn);
+          });
+        });
+      });
+    };
+
+    const syncGroupUI = () => {
+      document.querySelectorAll("[data-svc-group]").forEach((tab) => {
+        const isActive = tab.dataset.svcGroup === activeGroup;
+        tab.classList.toggle("is-active", isActive);
+        tab.setAttribute("aria-selected", String(isActive));
+      });
+      if (optionsWrap) {
+        optionsWrap.innerHTML = renderServiceOptionsHtml(activeGroup, selectedServiceName);
+      }
+      if (hiddenServiceInput) hiddenServiceInput.value = selectedServiceName;
+      syncSubmitBtnLabel();
+      if (msgTextarea) {
+        msgTextarea.placeholder =
+          activeGroup === "care"
+            ? "입원/재가 여부, 병원·지역, 희망 일정, 대상자 상태 등을 남겨주세요."
+            : "대상자 상황, 희망 상담/예약 일정 등 요청 내용을 남겨주세요.";
+      }
+      bindOptionClicks();
+    };
+
+    document.querySelectorAll("[data-svc-group]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const nextGroup = tab.dataset.svcGroup;
+        if (nextGroup === activeGroup) return;
+        activeGroup = nextGroup;
+        selectedServiceName = validInGroup(activeGroup)[0]?.name || "";
+        syncGroupUI();
+      });
+    });
+
+    bindOptionClicks();
+    syncSubmitBtnLabel();
 
     document.getElementById("lpSwitchToLoginBtn")?.addEventListener("click", () => {
       openAuth("login");
@@ -419,9 +746,11 @@
       msgEl.innerHTML = "";
       try {
         const fd = new FormData(form);
+        const submitMemberId = String(fd.get("memberId") || "").trim();
         await cm("memberships:submitServiceApplication", {
-          serviceType: myPageData?.member?.serviceType || SERVICE_TYPE,
+          serviceType: activeAcc?.member?.serviceType || myPageData?.member?.serviceType || SERVICE_TYPE,
           memberToken: memberToken || undefined,
+          memberId: memberToken && submitMemberId ? submitMemberId : undefined,
           applicantName: String(fd.get("applicantName") || ""),
           phone: String(fd.get("phone") || ""),
           partnerName: String(fd.get("partnerName") || ""),
@@ -431,6 +760,7 @@
         });
         msgEl.innerHTML = `<div class="lp-alert lp-alert-success">서비스 이용 신청이 접수되었습니다. 담당 매니저가 빠르게 안내해 드리겠습니다.</div>`;
         if (memberToken) {
+          if (submitMemberId) selectedAccountId = submitMemberId;
           await refreshMyPageData();
           setTimeout(() => {
             closeModal();
@@ -504,6 +834,8 @@
           serviceType: SERVICE_TYPE,
         });
         memberToken = res.token;
+        selectedAccountId = "";
+        activeHistoryScope = "selected";
         localStorage.setItem(TOKEN_KEY, memberToken);
         await refreshMyPageData();
         closeModal();
@@ -565,8 +897,101 @@
 
   function renderMyPage() {
     if (!myPageData?.authenticated) return;
-    const { member, usages, applications, inquiries } = myPageData;
+    const accounts = getAccountsList();
+    const activeAcc = getActiveAccount();
+    if (!activeAcc) return;
+    const member = activeAcc.member;
+    const usages = activeAcc.usages || [];
+    const applications = activeAcc.applications || [];
+    const inquiries = activeAcc.inquiries || [];
     const totalUsageCount = usages.reduce((sum, u) => sum + Number(u.usageCount || 1), 0);
+    const allUsagesFlat = accounts
+      .flatMap((acc) =>
+        (acc.usages || []).map((u) => ({
+          ...u,
+          _loginId: acc.member.loginId,
+          _targetText: `${targetLabelText(acc.member).rel} · ${targetLabelText(acc.member).name}`,
+        }))
+      )
+      .sort((a, b) => (b.usageDate || "").localeCompare(a.usageDate || "") || b.createdAt - a.createdAt);
+    const allAppsFlat = accounts
+      .flatMap((acc) =>
+        (acc.applications || []).map((a) => ({
+          ...a,
+          _loginId: acc.member.loginId,
+          _targetText: `${targetLabelText(acc.member).rel} · ${targetLabelText(acc.member).name}`,
+        }))
+      )
+      .sort((a, b) => b.createdAt - a.createdAt);
+    const allInquiriesFlat = accounts
+      .flatMap((acc) =>
+        (acc.inquiries || []).map((q) => ({
+          ...q,
+          _loginId: acc.member.loginId,
+          _targetText: `${targetLabelText(acc.member).rel} · ${targetLabelText(acc.member).name}`,
+        }))
+      )
+      .sort((a, b) => b.createdAt - a.createdAt);
+
+    const hasMultiAccounts = accounts.length > 1;
+    const activeTarget = targetLabelText(member);
+    const { careServices, otherServices } = splitCatalogServices();
+    const primaryCare = careServices[0];
+
+    const filterByGroup = (list, getName) => {
+      if (activeUsageFilter === "care") return list.filter((item) => isCareService(getName(item)));
+      if (activeUsageFilter === "other") return list.filter((item) => !isCareService(getName(item)));
+      return list;
+    };
+
+    const showAllHistory = hasMultiAccounts && activeHistoryScope === "all";
+    const usageSource = showAllHistory ? allUsagesFlat : usages;
+    const appsSource = showAllHistory ? allAppsFlat : applications;
+    const filteredUsages = filterByGroup(usageSource, (u) => u.serviceName);
+    const filteredApps = filterByGroup(appsSource, (a) => a.serviceName || a.title);
+
+    const accountSwitcherHtml =
+      accounts.length > 0
+        ? `<section class="lp-mp-accounts-bar" aria-label="가입 구좌 목록">
+            <div class="lp-mp-accounts-head">
+              <div>
+                <h3>내 가입 구좌 <span class="lp-mp-accounts-count">총 ${accounts.length}구좌</span></h3>
+                <small>${hasMultiAccounts ? "각 구좌(회원번호)를 클릭해 상품 정보, 대상자, 이용 현황을 확인하고 해당 구좌로 신청하세요." : "가입하신 구좌(회원번호)의 상세 정보와 서비스 신청 현황입니다."}</small>
+              </div>
+              ${
+                hasMultiAccounts
+                  ? `<span class="lp-mp-active-account-chip">현재 선택: <span class="mono">${esc(member.loginId)}</span> · ${esc(activeTarget.rel)} (${esc(activeTarget.name)})</span>`
+                  : ""
+              }
+            </div>
+            <div class="lp-mp-accounts-grid">
+              ${accounts
+                .map((acc) => {
+                  const am = acc.member;
+                  const t = targetLabelText(am);
+                  const isAct = String(am._id) === String(member._id);
+                  return `
+                    <button type="button" class="lp-mp-acc-card ${isAct ? "is-active" : ""}" data-select-account="${esc(am._id)}">
+                      <div class="lp-mp-acc-top">
+                        <span class="lp-mp-acc-no">${esc(am.loginId)}</span>
+                        <div style="display:flex;align-items:center;gap:6px">
+                          ${isAct && hasMultiAccounts ? `<span class="lp-mp-acc-selected-tag">선택됨</span>` : ""}
+                          ${statusBadgeHtml(am.status)}
+                        </div>
+                      </div>
+                      <div class="lp-mp-acc-target">
+                        <span class="lp-mp-acc-rel ${t.isFamily ? "is-family" : ""}">${esc(t.rel)}</span>
+                        <span>${esc(t.name)}</span>
+                      </div>
+                      <div class="lp-mp-acc-meta">${esc(am.partnerName)} · ${esc(am.productName)}<br>적용기간: ${esc(am.serviceStartDate || "-")} ~ ${esc(am.serviceEndDate || "-")}</div>
+                      ${renderPortalSlotGrid(acc)}
+                    </button>
+                  `;
+                })
+                .join("")}
+            </div>
+          </section>`
+        : "";
 
     let tabBodyHtml = "";
 
@@ -591,12 +1016,62 @@
             </section>
 
             <section class="lp-panel">
+              <div class="lp-panel-head" style="flex-wrap:wrap;gap:8px">
+                <div>
+                  <h3>서비스 신청하기</h3>
+                  <small>현재 선택된 구좌 기준으로 간병 서비스와 건강관리 서비스를 신청합니다.</small>
+                </div>
+                <span class="lp-mp-active-account-chip"><span class="mono">${esc(member.loginId)}</span> · ${esc(activeTarget.rel)} (${esc(activeTarget.name)})</span>
+              </div>
+              <div class="lp-mp-apply-grid">
+                ${
+                  careServices.length
+                    ? `<div class="lp-mp-apply-card is-care">
+                        <div>
+                          <span class="lp-mp-apply-eyebrow">CAREGIVER · 독립 신청</span>
+                          <h4>${esc(primaryCare?.name || "전문 간병인 지원")}</h4>
+                          <p>${esc(primaryCare?.description || "LivOn Care 직영 전문 간병인 배정 및 돌봄 지원 서비스입니다.")}</p>
+                          ${primaryCare?.defaultLimit ? `<div style="margin-top:10px"><span class="lp-svc-limit-pill is-care">${esc(primaryCare.defaultLimit)}</span></div>` : ""}
+                        </div>
+                        <button type="button" class="lp-btn-care" data-open-svc-group="care" data-open-svc-name="${esc(primaryCare?.name || "")}">간병 서비스 신청 ↗</button>
+                      </div>`
+                    : ""
+                }
+                ${
+                  otherServices.length
+                    ? `<div class="lp-mp-apply-card is-other">
+                        <div>
+                          <span class="lp-mp-apply-eyebrow">HEALTHCARE · 건강관리</span>
+                          <h4>건강관리 서비스</h4>
+                          <p>간병 외 멤버십 건강관리 혜택을 항목별로 선택해 신청하세요.</p>
+                          <div class="lp-mp-other-list">
+                            ${otherServices
+                              .map(
+                                (s) => `<button type="button" class="lp-mp-other-item" data-open-svc-group="other" data-open-svc-name="${esc(s.name)}">
+                                  <strong>${esc(s.name)}</strong>
+                                  <small>${esc(s.defaultLimit || "신청하기")} →</small>
+                                </button>`
+                              )
+                              .join("")}
+                          </div>
+                        </div>
+                        <button type="button" class="lp-btn-other" data-open-svc-group="other">건강관리 서비스 신청 →</button>
+                      </div>`
+                    : ""
+                }
+              </div>
+            </section>
+
+            <section class="lp-panel">
               <div class="lp-panel-head">
                 <div>
                   <h3>03 · 서비스 이용 현황</h3>
                   <small>어드민에서 관리·승인된 회원님의 서비스 이용 내역입니다.</small>
                 </div>
-                <button type="button" class="lp-btn-secondary" id="lpMpQuickUseBtn">+ 서비스 이용 신청</button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  ${careServices.length ? `<button type="button" class="lp-btn-care" style="padding:7px 13px;font-size:12px" data-open-svc-group="care">+ 간병 신청</button>` : ""}
+                  ${otherServices.length ? `<button type="button" class="lp-btn-secondary" style="padding:7px 13px;font-size:12px" data-open-svc-group="other">+ 건강관리 신청</button>` : ""}
+                </div>
               </div>
               ${renderUsageTable(usages)}
             </section>
@@ -636,49 +1111,70 @@
     } else if (activeMyPageTab === "usage") {
       tabBodyHtml = `
         <section class="lp-panel">
-          <div class="lp-panel-head">
+          <div class="lp-panel-head" style="flex-wrap:wrap">
             <div>
               <h3>서비스 이용 현황 (확정 이력)</h3>
-              <small>신청 서비스명 · 이용 일자 · 이용 횟수 · 비고</small>
+              <small>${showAllHistory ? `보유 전체 ${accounts.length}구좌의 이용 내역입니다.` : `${esc(member.loginId)} (${esc(activeTarget.rel)} · ${esc(activeTarget.name)}) 구좌의 이용 내역입니다.`}</small>
             </div>
-            <button type="button" class="lp-btn-secondary" id="lpMpQuickUseBtn">+ 새 서비스 신청</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              ${
+                hasMultiAccounts
+                  ? `<div class="lp-mp-filter-pills" role="group" aria-label="구좌 조회 범위">
+                      <button type="button" class="lp-mp-filter-pill ${activeHistoryScope === "selected" ? "is-active" : ""}" data-history-scope="selected">${esc(member.loginId)}만</button>
+                      <button type="button" class="lp-mp-filter-pill ${activeHistoryScope === "all" ? "is-active" : ""}" data-history-scope="all">전체 구좌 (${accounts.length})</button>
+                    </div>`
+                  : ""
+              }
+              <div class="lp-mp-filter-pills" role="group" aria-label="이용 내역 분류 필터">
+                <button type="button" class="lp-mp-filter-pill ${activeUsageFilter === "all" ? "is-active" : ""}" data-usage-filter="all">전체</button>
+                <button type="button" class="lp-mp-filter-pill is-care ${activeUsageFilter === "care" ? "is-active" : ""}" data-usage-filter="care">간병 서비스</button>
+                <button type="button" class="lp-mp-filter-pill ${activeUsageFilter === "other" ? "is-active" : ""}" data-usage-filter="other">건강관리 서비스</button>
+              </div>
+              ${careServices.length ? `<button type="button" class="lp-btn-care" style="padding:7px 13px;font-size:12px" data-open-svc-group="care">+ 간병 신청</button>` : ""}
+              ${otherServices.length ? `<button type="button" class="lp-btn-secondary" style="padding:7px 13px;font-size:12px" data-open-svc-group="other">+ 건강관리 신청</button>` : ""}
+            </div>
           </div>
-          ${renderUsageTable(usages)}
+          ${renderUsageTable(filteredUsages, showAllHistory)}
         </section>
 
         <section class="lp-panel">
           <div class="lp-panel-head">
-            <h3>나의 서비스 신청 접수 내역 (${applications.length}건)</h3>
+            <h3>나의 서비스 신청 접수 내역 (${filteredApps.length}건)</h3>
           </div>
           ${
-            applications.length
+            filteredApps.length
               ? `<div class="lp-table-wrap"><table class="lp-table">
-                  <thead><tr><th>신청 서비스명</th><th>희망 이용일</th><th>신청 내용</th><th>진행 상태</th><th>접수일</th></tr></thead>
+                  <thead><tr>${showAllHistory ? "<th>회원번호 / 대상자</th>" : ""}<th>신청 서비스명</th><th>희망 이용일</th><th>신청 내용</th><th>진행 상태</th><th>접수일</th></tr></thead>
                   <tbody>
-                    ${applications
+                    ${filteredApps
                       .map(
                         (a) => `<tr>
-                          <td><strong>${esc(a.serviceName || a.title)}</strong></td>
+                          ${showAllHistory ? `<td><span class="lp-mp-acc-scope-tag">${esc(a._loginId || member.loginId)}</span><div style="font-size:11.5px;color:#64766c;margin-top:2px">${esc(a._targetText || "")}</div></td>` : ""}
+                          <td>${serviceCategoryBadgeHtml(a.serviceName || a.title)}<strong>${esc(a.serviceName || a.title)}</strong></td>
                           <td>${esc(a.preferredDate || "-")}</td>
                           <td>${esc(a.message)}</td>
-                          <td><span class="lp-status-pill ${a.status === "완료" ? "is-done" : "is-wait"}">${esc(a.status)}</span></td>
+                          <td>${portalAppStatusPill(a.status)}</td>
                           <td>${formatDateTime(a.createdAt)}</td>
                         </tr>`
                       )
                       .join("")}
                   </tbody>
                 </table></div>`
-              : `<div class="lp-empty">아직 신청하신 서비스 접수 내역이 없습니다.</div>`
+              : `<div class="lp-empty">${activeUsageFilter === "all" ? "아직 신청하신 서비스 접수 내역이 없습니다." : "해당 분류의 신청 접수 내역이 없습니다."}</div>`
           }
         </section>
       `;
     } else if (activeMyPageTab === "inquiry") {
+      const shownInquiries = hasMultiAccounts ? allInquiriesFlat : inquiries;
       tabBodyHtml = `
         <div class="lp-mp-grid-2">
           <section class="lp-panel">
-            <div class="lp-panel-head">
-              <h3>1:1 문의하기</h3>
-              <small>멤버십 이용·혜택 관련 궁금한 점을 남겨주세요.</small>
+            <div class="lp-panel-head" style="flex-wrap:wrap;gap:8px">
+              <div>
+                <h3>1:1 문의하기</h3>
+                <small>선택된 구좌(${esc(member.loginId)}) 기준으로 문의가 접수됩니다.</small>
+              </div>
+              ${hasMultiAccounts ? `<span class="lp-mp-acc-scope-tag">${esc(member.loginId)}</span>` : ""}
             </div>
             <form id="lpInquiryForm" class="lp-form">
               <div class="lp-field">
@@ -696,17 +1192,20 @@
 
           <section class="lp-panel">
             <div class="lp-panel-head">
-              <h3>나의 1:1 문의 내역 (${inquiries.length}건)</h3>
+              <h3>나의 1:1 문의 내역 (${shownInquiries.length}건)</h3>
             </div>
             ${
-              inquiries.length
+              shownInquiries.length
                 ? `<div class="lp-inquiry-list">
-                    ${inquiries
+                    ${shownInquiries
                       .map(
                         (q) => `<div class="lp-inquiry-item">
                           <div class="lp-inquiry-top">
-                            <strong>${esc(q.title || "1:1 문의")}</strong>
-                            <span class="lp-status-pill ${q.status === "완료" ? "is-done" : "is-wait"}">${esc(q.status)}</span>
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                              ${hasMultiAccounts && q._loginId ? `<span class="lp-mp-acc-scope-tag">${esc(q._loginId)}</span>` : ""}
+                              <strong>${esc(q.title || "1:1 문의")}</strong>
+                            </div>
+                            ${portalAppStatusPill(q.status)}
                           </div>
                           <p style="margin:0;font-size:13px;color:#3c5248;white-space:pre-line">${esc(q.message)}</p>
                           <small style="color:#819288;font-size:11px">접수: ${formatDateTime(q.createdAt)}</small>
@@ -799,12 +1298,14 @@
           <div class="lp-mp-hero-left">
             <div class="lp-mp-hero-badges">
               <span class="lp-badge lp-badge-partner">제휴사 · ${esc(member.partnerName)}</span>
+              <span class="lp-badge lp-badge-partner">보유 구좌 총 ${accounts.length}개</span>
               ${statusBadgeHtml(member.status)}
             </div>
             <h2>${esc(member.name)}님, 평온한 일상을 함께합니다.</h2>
-            <p>가입하신 제휴 멤버십 혜택과 서비스 이용 내역, 1:1 전담 문의를 한곳에서 간편하게 관리하세요.</p>
+            <p>${hasMultiAccounts ? `총 ${accounts.length}개 가입 구좌를 각각 확인하고, 각 구좌(회원번호)별로 서비스를 신청·관리하실 수 있습니다.` : "가입하신 제휴 멤버십 혜택과 서비스 이용 내역, 1:1 전담 문의를 한곳에서 간편하게 관리하세요."}</p>
             <div class="lp-mp-hero-cta">
-              <button type="button" class="lp-mp-cta-pink" id="lpHeroUseBtn">서비스 이용하기 ↗</button>
+              ${careServices.length ? `<button type="button" class="lp-mp-cta-pink" data-open-svc-group="care">간병 서비스 신청 ↗</button>` : `<button type="button" class="lp-mp-cta-pink" id="lpHeroUseBtn">서비스 이용하기 ↗</button>`}
+              ${otherServices.length ? `<button type="button" class="lp-mp-cta-glass" data-open-svc-group="other">건강관리 서비스 신청</button>` : ""}
               <button type="button" class="lp-mp-cta-glass" data-mp-goto="inquiry">1:1 문의하기</button>
             </div>
           </div>
@@ -814,7 +1315,7 @@
               <span>${esc(member.loginId)}</span>
             </div>
             <div class="lp-mp-pass-title">${esc(member.productName)}</div>
-            <div class="lp-mp-pass-scope">${esc(member.serviceScope)}</div>
+            <div class="lp-mp-pass-scope">${esc(member.serviceScope)} · 대상자: ${esc(activeTarget.rel)} (${esc(activeTarget.name)})</div>
             <div class="lp-mp-pass-meta">
               <div><small>적용일</small><strong>${esc(member.serviceStartDate || "-")}</strong></div>
               <div><small>종료일</small><strong>${esc(member.serviceEndDate || "-")}</strong></div>
@@ -825,14 +1326,37 @@
       </section>
 
       <div class="lp-mp-workspace">
+        ${accountSwitcherHtml}
         ${tabBodyHtml}
       </div>
     `;
 
     document.getElementById("lpMpBackBtn")?.addEventListener("click", closeMyPage);
     document.getElementById("lpMpLogoutBtn")?.addEventListener("click", logout);
-    document.getElementById("lpHeroUseBtn")?.addEventListener("click", () => openServiceUse());
-    document.getElementById("lpMpQuickUseBtn")?.addEventListener("click", () => openServiceUse());
+    document.getElementById("lpHeroUseBtn")?.addEventListener("click", () => openServiceUse("", "", member._id));
+    myPageOverlay.querySelectorAll("[data-select-account]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedAccountId = btn.dataset.selectAccount || "";
+        renderMyPage();
+      });
+    });
+    myPageOverlay.querySelectorAll("[data-history-scope]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeHistoryScope = btn.dataset.historyScope || "selected";
+        renderMyPage();
+      });
+    });
+    myPageOverlay.querySelectorAll("[data-open-svc-group]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openServiceUse(btn.dataset.openSvcName || "", btn.dataset.openSvcGroup || "", member._id);
+      });
+    });
+    myPageOverlay.querySelectorAll("[data-usage-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeUsageFilter = btn.dataset.usageFilter || "all";
+        renderMyPage();
+      });
+    });
 
     myPageOverlay.querySelectorAll("[data-mp-tab], [data-mp-goto]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -853,6 +1377,7 @@
           const fd = new FormData(inqForm);
           await cm("memberships:submitMemberInquiry", {
             memberToken,
+            memberId: member._id,
             title: String(fd.get("title") || ""),
             message: String(fd.get("message") || ""),
           });
@@ -913,15 +1438,16 @@
     }
   }
 
-  function renderUsageTable(usages) {
+  function renderUsageTable(usages, showAccountCol = false) {
     if (!usages || usages.length === 0) {
-      return `<div class="lp-empty">등록된 서비스 이용 현황이 아직 없습니다. 상단의 '서비스 이용하기' 버튼으로 서비스를 신청해 보세요.</div>`;
+      return `<div class="lp-empty">등록된 서비스 이용 현황이 아직 없습니다. 위 '간병 서비스 신청' 또는 '건강관리 서비스 신청' 버튼으로 서비스를 신청해 보세요.</div>`;
     }
     return `
       <div class="lp-table-wrap">
         <table class="lp-table">
           <thead>
             <tr>
+              ${showAccountCol ? "<th>회원번호 / 대상자</th>" : ""}
               <th>신청 서비스명</th>
               <th>이용 일자</th>
               <th>이용 횟수</th>
@@ -932,7 +1458,8 @@
             ${usages
               .map(
                 (u) => `<tr>
-                  <td><strong>${esc(u.serviceName)}</strong></td>
+                  ${showAccountCol ? `<td><span class="lp-mp-acc-scope-tag">${esc(u._loginId || "-")}</span><div style="font-size:11.5px;color:#64766c;margin-top:2px">${esc(u._targetText || "")}</div></td>` : ""}
+                  <td>${serviceCategoryBadgeHtml(u.serviceName)}<strong>${esc(u.serviceName)}</strong></td>
                   <td>${esc(u.usageDate || "-")}</td>
                   <td>${esc(u.usageCount ?? 1)}회</td>
                   <td>${esc(u.note || "-")}</td>
@@ -948,6 +1475,8 @@
   async function logout() {
     const oldToken = memberToken;
     memberToken = "";
+    selectedAccountId = "";
+    activeHistoryScope = "selected";
     localStorage.removeItem(TOKEN_KEY);
     myPageData = null;
     closeMyPage();
