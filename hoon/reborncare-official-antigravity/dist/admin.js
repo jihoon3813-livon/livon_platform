@@ -398,6 +398,12 @@
   document.getElementById("closeSidebarMobile")?.addEventListener("click", () => {
     document.getElementById("adminSidebar")?.classList.remove("is-open");
   });
+  document.getElementById("adminLogoLink")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById("adminSidebar")?.classList.remove("is-open");
+    switchView("overview");
+  });
+
   document.getElementById("refreshCurrentBtn")?.addEventListener("click", () => {
     switchView(currentView);
   });

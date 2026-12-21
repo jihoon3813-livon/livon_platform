@@ -209,6 +209,12 @@
   document.getElementById("closeSidebarMobile")?.addEventListener("click", () => {
     document.getElementById("partnerSidebar")?.classList.remove("is-open");
   });
+  document.getElementById("partnerLogoLink")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById("partnerSidebar")?.classList.remove("is-open");
+    const firstAllowed = currentPartner?.allowedServices?.[0];
+    switchView(firstAllowed ? `${firstAllowed}:members` : "partner:settings");
+  });
   document.getElementById("refreshCurrentBtn")?.addEventListener("click", () => {
     if (currentView) switchView(currentView);
   });
