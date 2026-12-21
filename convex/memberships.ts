@@ -3218,3 +3218,557 @@ export const getNavBadges = query({
     };
   },
 });
+
+export const seedCareplusDiverseSampleMembers = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const DAY = 86400000;
+    const PRODUCT = "케어PLUS 3 (LITE)";
+    const SCOPE = "전문 간병인 지원 + 건강관리 2종";
+
+    // Look up existing CarePlus partners by name
+    const allPartners = await ctx.db.query("partners").collect();
+    const partnerByName = new Map<string, any>();
+    for (const p of allPartners) {
+      partnerByName.set(p.name, p);
+    }
+
+    type SampleApp = {
+      serviceName: "전문 간병인 지원" | "평상시 건강관리" | "가족 건강관리";
+      preferredDaysOffset: number;
+      status: "신청중" | "진행중" | "확인중" | "보류" | "완료" | "취소";
+      message: string;
+      reply?: string;
+      createdDaysAgo: number;
+    };
+    type SampleUsage = {
+      serviceName: "전문 간병인 지원" | "평상시 건강관리" | "가족 건강관리";
+      usageDaysAgo: number;
+      usageCount: number;
+      note: string;
+    };
+    type SampleInquiry = {
+      title: string;
+      message: string;
+      status: "접수" | "진행중" | "완료";
+      reply?: string;
+      createdDaysAgo: number;
+    };
+    type SampleAccount = {
+      loginId: string;
+      name: string;
+      phone: string;
+      email: string;
+      address: string;
+      partner: string;
+      status: "유효" | "중지" | "종료";
+      createdDaysAgo: number;
+      enrolledDaysAgo: number;
+      startDaysOffset: number;
+      endDaysOffset: number;
+      careTargetType: "본인" | "직계가족";
+      careTargetRelation: string;
+      careTargetName: string;
+      careTargetPhone: string;
+      familyRelation: string;
+      familyName: string;
+      familyPhone: string;
+      memo: string;
+      apps?: SampleApp[];
+      usages?: SampleUsage[];
+      inquiry?: SampleInquiry;
+    };
+
+    const sampleAccounts: SampleAccount[] = [
+      // 1. 송지민 — 3구좌 (유효/유효/유효) · 교보다솜케어 · 당일 · 3슬롯 풀채움(완료+진행중+신청중) + 미신청 구좌 + 1:1문의(접수)
+      {
+        loginId: "CP-2610-01", name: "송지민", phone: "010-5101-1001", email: "jm.song@example.com",
+        address: "서울시 송파구 올림픽로 300", partner: "교보다솜케어", status: "유효",
+        createdDaysAgo: 0, enrolledDaysAgo: 120, startDaysOffset: -60, endDaysOffset: 670,
+        careTargetType: "본인", careTargetRelation: "본인", careTargetName: "송지민", careTargetPhone: "010-5101-1001",
+        familyRelation: "배우자", familyName: "김태호", familyPhone: "010-5101-9001",
+        memo: "샘플#1 · 3구좌(1/3 본인) · 간병완료·평상시진행중·가족신청중 3슬롯 전환 테스트",
+        apps: [
+          {
+            serviceName: "전문 간병인 지원", preferredDaysOffset: -5, status: "완료",
+            message: "서울아산병원 정형외과 입원 중 3일간 전문 간병인 지원 요청드립니다.",
+            reply: "전담 간병인 배정 및 3일 돌봄 정상 종료되었습니다.", createdDaysAgo: 6,
+          },
+          {
+            serviceName: "평상시 건강관리", preferredDaysOffset: 1, status: "진행중",
+            message: "퇴원 후 재활운동 및 혈압 관리 관련 의료진 1:1 상담 진행 중입니다.",
+            reply: "담당 간호사 1차 상담 완료, 재활병원 추천 리스트 정리 중입니다.", createdDaysAgo: 2,
+          },
+          {
+            serviceName: "가족 건강관리", preferredDaysOffset: 7, status: "신청중",
+            message: "배우자 종합건강검진 우대 예약 및 수면내시경 포함 패키지 문의합니다.",
+            createdDaysAgo: 0,
+          },
+        ],
+        usages: [
+          { serviceName: "전문 간병인 지원", usageDaysAgo: 2, usageCount: 3, note: "서울아산병원 입원 간병 3일 완료" },
+        ],
+        inquiry: {
+          title: "추가 간병 연장 시 제휴 할인 적용 여부 문의",
+          message: "기본 3일 이용 후 자택 회복기에도 추가 간병을 신청하면 우대 단가가 적용되나요?",
+          status: "접수",
+          createdDaysAgo: 0,
+        },
+      },
+      {
+        loginId: "CP-2610-02", name: "송지민", phone: "010-5101-1001", email: "jm.song@example.com",
+        address: "서울시 송파구 올림픽로 300", partner: "교보다솜케어", status: "유효",
+        createdDaysAgo: 0, enrolledDaysAgo: 120, startDaysOffset: -60, endDaysOffset: 670,
+        careTargetType: "직계가족", careTargetRelation: "모", careTargetName: "이정숙", careTargetPhone: "010-5101-2001",
+        familyRelation: "배우자", familyName: "김태호", familyPhone: "010-5101-9001",
+        memo: "샘플#1 · 3구좌(2/3 모친) · 간병 신청중",
+        apps: [
+          {
+            serviceName: "전문 간병인 지원", preferredDaysOffset: 5, status: "신청중",
+            message: "어머님 백내장 및 무릎 시술 입원 예정으로 3일 간병인 지원 신청합니다.",
+            createdDaysAgo: 0,
+          },
+        ],
+      },
+      {
+        loginId: "CP-2610-03", name: "송지민", phone: "010-5101-1001", email: "jm.song@example.com",
+        address: "서울시 송파구 올림픽로 300", partner: "교보다솜케어", status: "유효",
+        createdDaysAgo: 0, enrolledDaysAgo: 120, startDaysOffset: -60, endDaysOffset: 670,
+        careTargetType: "직계가족", careTargetRelation: "부", careTargetName: "송병철", careTargetPhone: "010-5101-3001",
+        familyRelation: "배우자", familyName: "김태호", familyPhone: "010-5101-9001",
+        memo: "샘플#1 · 3구좌(3/3 부친) · 미신청(비어있음)",
+      },
+
+      // 2. 오준혁 — 2구좌 (유효/유효) · 효원상조 · 당일 · 진행중+완료 혼합 + 1:1문의(완료)
+      {
+        loginId: "CP-2611-01", name: "오준혁", phone: "010-5102-1002", email: "jh.oh@example.com",
+        address: "경기도 성남시 분당구 판교역로 160", partner: "효원상조", status: "유효",
+        createdDaysAgo: 0, enrolledDaysAgo: 95, startDaysOffset: -45, endDaysOffset: 685,
+        careTargetType: "본인", careTargetRelation: "본인", careTargetName: "오준혁", careTargetPhone: "010-5102-1002",
+        familyRelation: "배우자", familyName: "최지은", familyPhone: "010-5102-2002",
+        memo: "샘플#2 · 2구좌(1/2 본인) · 효원상조 · 간병진행중·평상시완료",
+        apps: [
+          {
+            serviceName: "전문 간병인 지원", preferredDaysOffset: 2, status: "진행중",
+            message: "분당서울대병원 척추 시술 입원 예정, 야간 포함 3일 간병인 배정 요청합니다.",
+            reply: "전담 간병인 2명 후보 확인 완료, 최종 시간 조율 중입니다.", createdDaysAgo: 1,
+          },
+          {
+            serviceName: "평상시 건강관리", preferredDaysOffset: -8, status: "완료",
+            message: "만성 허리통증 관련 전문의 명의 안내 및 예약 대행 신청합니다.",
+            reply: "분당서울대병원 척추센터 진료 예약 확정 안내드렸습니다.", createdDaysAgo: 9,
+          },
+        ],
+        usages: [
+          { serviceName: "평상시 건강관리", usageDaysAgo: 8, usageCount: 1, note: "명의 안내 및 진료 예약 대행 완료" },
+        ],
+        inquiry: {
+          title: "효원상조 제휴 회원 가족 등록 변경 문의",
+          message: "간병 대상자를 본인에서 부모님으로 변경하는 절차를 알고 싶습니다.",
+          status: "완료",
+          reply: "효원상조 고객센터 또는 본사 어드민을 통해 직계가족 관계 증빙 확인 후 변경 가능합니다.",
+          createdDaysAgo: 3,
+        },
+      },
+      {
+        loginId: "CP-2611-02", name: "오준혁", phone: "010-5102-1002", email: "jh.oh@example.com",
+        address: "경기도 성남시 분당구 판교역로 160", partner: "효원상조", status: "유효",
+        createdDaysAgo: 0, enrolledDaysAgo: 95, startDaysOffset: -45, endDaysOffset: 685,
+        careTargetType: "직계가족", careTargetRelation: "배우자", careTargetName: "최지은", careTargetPhone: "010-5102-2002",
+        familyRelation: "자녀", familyName: "오민서", familyPhone: "010-5102-9002",
+        memo: "샘플#2 · 2구좌(2/2 배우자) · 효원상조 · 가족건강 신청중",
+        apps: [
+          {
+            serviceName: "가족 건강관리", preferredDaysOffset: 10, status: "신청중",
+            message: "배우자 여성 정밀 건강검진 우대 예약 및 영양 상담 신청합니다.",
+            createdDaysAgo: 0,
+          },
+        ],
+      },
+
+      // 3. 배수아 — 2구좌 (유효/중지) · 한화생명 케어 · 전일 · 유효+중지 혼합 & 완료+취소 + 1:1문의(진행중)
+      {
+        loginId: "CP-2612-01", name: "배수아", phone: "010-5103-1003", email: "sa.bae@example.com",
+        address: "인천시 연수구 송도과학로 32", partner: "한화생명 케어", status: "유효",
+        createdDaysAgo: 1, enrolledDaysAgo: 150, startDaysOffset: -90, endDaysOffset: 640,
+        careTargetType: "직계가족", careTargetRelation: "모", careTargetName: "정미경", careTargetPhone: "010-5103-2003",
+        familyRelation: "부", familyName: "배성호", familyPhone: "010-5103-3003",
+        memo: "샘플#3 · 2구좌(1/2 모친, 유효) · 간병·가족 완료",
+        apps: [
+          {
+            serviceName: "전문 간병인 지원", preferredDaysOffset: -12, status: "완료",
+            message: "인하대병원 입원 중 모친 간병 3일 지원 요청드립니다.",
+            reply: "전담 간병인 3일 배정 완료 및 보호자 일일 리포트 발송되었습니다.", createdDaysAgo: 15,
+          },
+          {
+            serviceName: "가족 건강관리", preferredDaysOffset: -4, status: "완료",
+            message: "모친 퇴원 후 심리·영양 회복 상담 신청합니다.",
+            reply: "임상영양사 1:1 전화 상담 및 식단 가이드 발송 완료되었습니다.", createdDaysAgo: 6,
+          },
+        ],
+        usages: [
+          { serviceName: "전문 간병인 지원", usageDaysAgo: 10, usageCount: 3, note: "인하대병원 입원 간병 3일 완료" },
+          { serviceName: "가족 건강관리", usageDaysAgo: 4, usageCount: 1, note: "영양·회복 상담 1회 완료" },
+        ],
+        inquiry: {
+          title: "AI 간병일지 리포트 이전 내역 재발송 요청",
+          message: "지난달 모친 입원 당시 수신한 간병일지 링크가 만료되어 재발송 부탁드립니다.",
+          status: "진행중",
+          reply: "담당 팀에서 이전 리포트 내역 확인 중이며 당일 중 문자 재발송 예정입니다.",
+          createdDaysAgo: 1,
+        },
+      },
+      {
+        loginId: "CP-2612-02", name: "배수아", phone: "010-5103-1003", email: "sa.bae@example.com",
+        address: "인천시 연수구 송도과학로 32", partner: "한화생명 케어", status: "중지",
+        createdDaysAgo: 1, enrolledDaysAgo: 150, startDaysOffset: -90, endDaysOffset: 640,
+        careTargetType: "직계가족", careTargetRelation: "부", careTargetName: "배성호", careTargetPhone: "010-5103-3003",
+        familyRelation: "배우자", familyName: "김도영", familyPhone: "010-5103-9003",
+        memo: "샘플#3 · 2구좌(2/2 부친, 중지) · 간병 취소",
+        apps: [
+          {
+            serviceName: "전문 간병인 지원", preferredDaysOffset: -18, status: "취소",
+            message: "부친 시술 일정이 다음 분기로 연기되어 신청 취소 요청합니다.",
+            reply: "수술 연기 사유 확인 후 취소 처리 완료되었습니다.", createdDaysAgo: 20,
+          },
+        ],
+      },
+
+      // 4. 임도윤 — 1구좌 (유효) · 삼성화재 라이프 · 당월(3일전) · 3슬롯 모두 신청중
+      {
+        loginId: "CP-2613-01", name: "임도윤", phone: "010-5104-1004", email: "dy.lim@example.com",
+        address: "부산시 해운대구 센텀중앙로 97", partner: "삼성화재 라이프", status: "유효",
+        createdDaysAgo: 3, enrolledDaysAgo: 40, startDaysOffset: -20, endDaysOffset: 710,
+        careTargetType: "본인", careTargetRelation: "본인", careTargetName: "임도윤", careTargetPhone: "010-5104-1004",
+        familyRelation: "배우자", familyName: "서하린", familyPhone: "010-5104-9004",
+        memo: "샘플#4 · 1구좌(본인) · 3개 서비스 모두 신청중(신규 접수)",
+        apps: [
+          {
+            serviceName: "전문 간병인 지원", preferredDaysOffset: 6, status: "신청중",
+            message: "해운대백병원 담석 수술 예정으로 3일 간병인 배정 신청합니다.",
+            createdDaysAgo: 1,
+          },
+          {
+            serviceName: "평상시 건강관리", preferredDaysOffset: 3, status: "신청중",
+            message: "수술 전 복용약 중단 여부 등 의료진 사전 상담 희망합니다.",
+            createdDaysAgo: 2,
+          },
+          {
+            serviceName: "가족 건강관리", preferredDaysOffset: 14, status: "신청중",
+            message: "부모님(부산 거주) 동반 건강검진 우대 예약 문의합니다.",
+            createdDaysAgo: 3,
+          },
+        ],
+      },
+
+      // 5. 신예린 — 1구좌 (유효) · 효원상조 · 당월(10일전) · 3슬롯 모두 진행중(원본상태 진행중/확인중/보류 혼합)
+      {
+        loginId: "CP-2614-01", name: "신예린", phone: "010-5105-1005", email: "yr.shin@example.com",
+        address: "대전시 유성구 대학로 99", partner: "효원상조", status: "유효",
+        createdDaysAgo: 10, enrolledDaysAgo: 75, startDaysOffset: -50, endDaysOffset: 680,
+        careTargetType: "직계가족", careTargetRelation: "자녀", careTargetName: "신하준", careTargetPhone: "010-5105-2005",
+        familyRelation: "배우자", familyName: "박준영", familyPhone: "010-5105-9005",
+        memo: "샘플#5 · 1구좌(자녀) · 효원상조 · 진행중/확인중/보류 원본상태 혼합",
+        apps: [
+          {
+            serviceName: "전문 간병인 지원", preferredDaysOffset: 4, status: "진행중",
+            message: "충남대병원 소아 입원 돌봄 지원 가능 여부 확인 및 배정 요청합니다.",
+            reply: "소아 전담 경험 간병인 일정 매칭 진행 중입니다.", createdDaysAgo: 2,
+          },
+          {
+            serviceName: "평상시 건강관리", preferredDaysOffset: 2, status: "확인중",
+            message: "소아 알레르기·호흡기 전문의 상담 및 예약 대행 문의드립니다.",
+            reply: "전문 의료진 확인 후 회신 예정입니다.", createdDaysAgo: 4,
+          },
+          {
+            serviceName: "가족 건강관리", preferredDaysOffset: 21, status: "보류",
+            message: "자녀 퇴원 후 가족 심리상담 일정 잡으려 합니다.",
+            reply: "입퇴원 일정 확정 시 재연락하기로 보류 처리되었습니다.", createdDaysAgo: 8,
+          },
+        ],
+      },
+
+      // 6. 권태우 — 1구좌 (유효) · 교보다솜케어 · 전월(35일전) · 3슬롯 모두 완료 + 이용내역 3건
+      {
+        loginId: "CP-2615-01", name: "권태우", phone: "010-5106-1006", email: "tw.kwon@example.com",
+        address: "대구시 수성구 달구벌대로 2450", partner: "교보다솜케어", status: "유효",
+        createdDaysAgo: 35, enrolledDaysAgo: 220, startDaysOffset: -180, endDaysOffset: 550,
+        careTargetType: "본인", careTargetRelation: "본인", careTargetName: "권태우", careTargetPhone: "010-5106-1006",
+        familyRelation: "자녀", familyName: "권수진", familyPhone: "010-5106-9006",
+        memo: "샘플#6 · 1구좌(본인) · 전 서비스 완료 + 이용내역 3건",
+        apps: [
+          {
+            serviceName: "전문 간병인 지원", preferredDaysOffset: -30, status: "완료",
+            message: "경북대병원 입원 간병 3일 신청합니다.",
+            reply: "3일 간병 배정 및 돌봄 종료 확인되었습니다.", createdDaysAgo: 32,
+          },
+          {
+            serviceName: "평상시 건강관리", preferredDaysOffset: -22, status: "완료",
+            message: "당뇨·고지혈증 복약 상담 및 영양 가이드 요청합니다.",
+            reply: "전담 간호사 상담 및 관리 가이드 전달 완료되었습니다.", createdDaysAgo: 24,
+          },
+          {
+            serviceName: "가족 건강관리", preferredDaysOffset: -14, status: "완료",
+            message: "딸과 함께 종합건강검진 우대 예약 신청했습니다.",
+            reply: "수성구 협약 검진센터 2인 예약 완료되었습니다.", createdDaysAgo: 18,
+          },
+        ],
+        usages: [
+          { serviceName: "전문 간병인 지원", usageDaysAgo: 28, usageCount: 3, note: "경북대병원 입원 간병 3일 완료" },
+          { serviceName: "평상시 건강관리", usageDaysAgo: 21, usageCount: 2, note: "복약·만성질환 상담 2회 완료" },
+          { serviceName: "가족 건강관리", usageDaysAgo: 14, usageCount: 1, note: "협약 검진센터 2인 예약 완료" },
+        ],
+      },
+
+      // 7. 황서영 — 1구좌 (유효) · 한화생명 케어 · 3개월 내(70일전) · 순수 미신청(비어있음)
+      {
+        loginId: "CP-2616-01", name: "황서영", phone: "010-5107-1007", email: "sy.hwang@example.com",
+        address: "광주시 서구 상무중앙로 7", partner: "한화생명 케어", status: "유효",
+        createdDaysAgo: 70, enrolledDaysAgo: 110, startDaysOffset: -70, endDaysOffset: 660,
+        careTargetType: "직계가족", careTargetRelation: "모", careTargetName: "오금자", careTargetPhone: "010-5107-2007",
+        familyRelation: "배우자", familyName: "이민기", familyPhone: "010-5107-9007",
+        memo: "샘플#7 · 1구좌(모친) · 순수 미신청(비어있음) 대기 회원",
+      },
+
+      // 8. 문현준 — 2구좌 (유효/종료) · 삼성화재 라이프 · 6개월 내(130일전) · 신청서 없이 이용내역만 존재(자동 완료 승격 검증!) + 종료구좌 취소
+      {
+        loginId: "CP-2617-01", name: "문현준", phone: "010-5108-1008", email: "hj.moon@example.com",
+        address: "경기도 수원시 영통구 광교중앙로 140", partner: "삼성화재 라이프", status: "유효",
+        createdDaysAgo: 130, enrolledDaysAgo: 260, startDaysOffset: -130, endDaysOffset: 600,
+        careTargetType: "본인", careTargetRelation: "본인", careTargetName: "문현준", careTargetPhone: "010-5108-1008",
+        familyRelation: "배우자", familyName: "강지연", familyPhone: "010-5108-2008",
+        memo: "샘플#8 · 2구좌(1/2 본인, 유효) · 신청서 없이 이용내역만 존재(자동 완료 승격 케이스)",
+        usages: [
+          { serviceName: "평상시 건강관리", usageDaysAgo: 55, usageCount: 1, note: "전화 콜센터 접수 · 건강상담 1회 완료" },
+        ],
+      },
+      {
+        loginId: "CP-2617-02", name: "문현준", phone: "010-5108-1008", email: "hj.moon@example.com",
+        address: "경기도 수원시 영통구 광교중앙로 140", partner: "삼성화재 라이프", status: "종료",
+        createdDaysAgo: 130, enrolledDaysAgo: 450, startDaysOffset: -395, endDaysOffset: -30,
+        careTargetType: "직계가족", careTargetRelation: "배우자", careTargetName: "강지연", careTargetPhone: "010-5108-2008",
+        familyRelation: "자녀", familyName: "문도훈", familyPhone: "010-5108-9008",
+        memo: "샘플#8 · 2구좌(2/2 배우자, 만기 종료) · 과거 간병 취소",
+        apps: [
+          {
+            serviceName: "전문 간병인 지원", preferredDaysOffset: -95, status: "취소",
+            message: "가족 직접 간병으로 전환하여 배정 요청 취소합니다.",
+            reply: "취소 확인 완료되었습니다.", createdDaysAgo: 100,
+          },
+        ],
+      },
+
+      // 9. 조은비 — 1구좌 (중지) · 효원상조 · 6개월 내(160일전) · 중지 + 전체 취소
+      {
+        loginId: "CP-2618-01", name: "조은비", phone: "010-5109-1009", email: "eb.cho@example.com",
+        address: "서울시 마포구 월드컵북로 396", partner: "효원상조", status: "중지",
+        createdDaysAgo: 160, enrolledDaysAgo: 200, startDaysOffset: -160, endDaysOffset: 570,
+        careTargetType: "직계가족", careTargetRelation: "부", careTargetName: "조영철", careTargetPhone: "010-5109-2009",
+        familyRelation: "모", familyName: "한순옥", familyPhone: "010-5109-9009",
+        memo: "샘플#9 · 1구좌(부친, 중지) · 효원상조 · 간병·평상시 전체 취소",
+        apps: [
+          {
+            serviceName: "전문 간병인 지원", preferredDaysOffset: -60, status: "취소",
+            message: "해외 출장 일정 변경으로 입원 및 간병 일정 취소합니다.",
+            reply: "취소 처리 완료되었습니다.", createdDaysAgo: 65,
+          },
+          {
+            serviceName: "평상시 건강관리", preferredDaysOffset: -45, status: "취소",
+            message: "납입 일시중지 기간 중으로 상담 예약 취소합니다.",
+            reply: "계약 재개 후 재신청 안내드렸습니다.", createdDaysAgo: 48,
+          },
+        ],
+      },
+
+      // 10. 노성민 — 1구좌 (종료) · 교보다솜케어 · 1년 내(280일전) · 만기 종료 + 과거 완료 이력
+      {
+        loginId: "CP-2619-01", name: "노성민", phone: "010-5110-1010", email: "sm.roh@example.com",
+        address: "서울시 강서구 마곡중앙6로 63", partner: "교보다솜케어", status: "종료",
+        createdDaysAgo: 280, enrolledDaysAgo: 420, startDaysOffset: -385, endDaysOffset: -20,
+        careTargetType: "본인", careTargetRelation: "본인", careTargetName: "노성민", careTargetPhone: "010-5110-1010",
+        familyRelation: "배우자", familyName: "유지혜", familyPhone: "010-5110-9010",
+        memo: "샘플#10 · 1구좌(본인, 만기 종료) · 과거 간병·가족 완료 이력 보유",
+        apps: [
+          {
+            serviceName: "전문 간병인 지원", preferredDaysOffset: -210, status: "완료",
+            message: "이대서울병원 입원 간병 3일 신청합니다.",
+            reply: "전문 간병인 3일 지원 완료되었습니다.", createdDaysAgo: 215,
+          },
+          {
+            serviceName: "가족 건강관리", preferredDaysOffset: -150, status: "완료",
+            message: "배우자 검진 우대 예약 요청드립니다.",
+            reply: "협약 센터 예약 및 안내 완료되었습니다.", createdDaysAgo: 155,
+          },
+        ],
+        usages: [
+          { serviceName: "전문 간병인 지원", usageDaysAgo: 207, usageCount: 3, note: "이대서울병원 입원 간병 3일 완료" },
+          { serviceName: "가족 건강관리", usageDaysAgo: 150, usageCount: 1, note: "검진 우대 예약 1회 완료" },
+        ],
+      },
+    ];
+
+    let insertedMembers = 0;
+    let skippedMembers = 0;
+    let insertedApps = 0;
+    let insertedInquiries = 0;
+    let insertedUsages = 0;
+
+    for (const s of sampleAccounts) {
+      const existing = await ctx.db
+        .query("membershipMembers")
+        .withIndex("by_loginId", (q) => q.eq("loginId", s.loginId))
+        .first();
+      if (existing) {
+        skippedMembers++;
+        continue;
+      }
+
+      const pDoc = partnerByName.get(s.partner);
+      const enrolledAt = addDaysKst(-s.enrolledDaysAgo);
+      const serviceStartDate = addDaysKst(s.startDaysOffset);
+      const serviceEndDate = addDaysKst(s.endDaysOffset);
+      const createdAt = now - s.createdDaysAgo * DAY;
+
+      const memberId = await ctx.db.insert("membershipMembers", {
+        serviceType: "careplus",
+        partnerId: pDoc?._id,
+        partnerName: s.partner,
+        loginId: s.loginId,
+        password: s.phone.replace(/\D/g, "").slice(-4) || "1234",
+        name: s.name,
+        phone: s.phone,
+        email: s.email,
+        address: s.address,
+        productName: PRODUCT,
+        enrolledAt,
+        serviceScope: SCOPE,
+        serviceStartDate,
+        serviceEndDate,
+        status: s.status,
+        careTargetType: s.careTargetType,
+        careTargetRelation: s.careTargetRelation,
+        careTargetName: s.careTargetName,
+        careTargetPhone: s.careTargetPhone,
+        familyRelation: s.familyRelation,
+        familyName: s.familyName,
+        familyPhone: s.familyPhone,
+        memo: s.memo,
+        sessions: [],
+        createdAt,
+        updatedAt: createdAt,
+      });
+      insertedMembers++;
+
+      await ctx.db.insert("membershipMemberHistory", {
+        serviceType: "careplus",
+        action: "등록",
+        memberId,
+        loginId: s.loginId,
+        memberName: s.name,
+        partnerId: pDoc?._id,
+        partnerName: s.partner,
+        actorRole: "admin",
+        actorName: "본사 관리자",
+        summary: `샘플 회원 등록 (${PRODUCT}, ${s.status})`,
+        createdAt,
+      });
+
+      const snapshot = {
+        loginId: s.loginId,
+        name: s.name,
+        phone: s.phone,
+        email: s.email,
+        partnerName: s.partner,
+        productName: PRODUCT,
+        enrolledAt,
+        serviceScope: SCOPE,
+        serviceStartDate,
+        serviceEndDate,
+        status: s.status,
+        careTargetType: s.careTargetType,
+        careTargetRelation: s.careTargetRelation,
+        careTargetName: s.careTargetName,
+        careTargetPhone: s.careTargetPhone,
+        familyRelation: s.familyRelation,
+        familyName: s.familyName,
+        familyPhone: s.familyPhone,
+      };
+
+      for (const app of s.apps || []) {
+        const appCreated = now - app.createdDaysAgo * DAY;
+        await ctx.db.insert("membershipApplications", {
+          serviceType: "careplus",
+          kind: "service",
+          memberId,
+          partnerId: pDoc?._id,
+          partnerName: s.partner,
+          applicantName: s.name,
+          phone: s.phone,
+          email: s.email,
+          serviceName: app.serviceName,
+          preferredDate: addDaysKst(app.preferredDaysOffset),
+          title: app.serviceName,
+          message: app.message,
+          status: app.status,
+          memberSnapshot: snapshot,
+          adminReply: app.reply,
+          repliedAt: app.reply ? appCreated + 3600000 : undefined,
+          createdAt: appCreated,
+          updatedAt: appCreated,
+        });
+        insertedApps++;
+      }
+
+      for (const usage of s.usages || []) {
+        const usageTs = now - usage.usageDaysAgo * DAY;
+        await ctx.db.insert("membershipServiceUsages", {
+          serviceType: "careplus",
+          memberId,
+          memberName: s.name,
+          memberPhone: s.phone,
+          partnerId: pDoc?._id,
+          partnerName: s.partner,
+          serviceName: usage.serviceName,
+          usageDate: addDaysKst(-usage.usageDaysAgo),
+          usageCount: usage.usageCount,
+          note: usage.note,
+          createdAt: usageTs,
+          updatedAt: usageTs,
+        });
+        insertedUsages++;
+      }
+
+      if (s.inquiry) {
+        const inqCreated = now - s.inquiry.createdDaysAgo * DAY;
+        await ctx.db.insert("membershipApplications", {
+          serviceType: "careplus",
+          kind: "inquiry",
+          memberId,
+          partnerId: pDoc?._id,
+          partnerName: s.partner,
+          applicantName: s.name,
+          phone: s.phone,
+          email: s.email,
+          title: s.inquiry.title,
+          message: s.inquiry.message,
+          status: s.inquiry.status,
+          memberSnapshot: snapshot,
+          adminReply: s.inquiry.reply,
+          repliedAt: s.inquiry.reply ? inqCreated + 3600000 : undefined,
+          createdAt: inqCreated,
+          updatedAt: inqCreated,
+        });
+        insertedInquiries++;
+      }
+    }
+
+    return {
+      insertedMembers,
+      skippedMembers,
+      insertedApps,
+      insertedInquiries,
+      insertedUsages,
+    };
+  },
+});
