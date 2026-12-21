@@ -2855,6 +2855,7 @@
           }
         }
         const activeApp = bucketAppMap[activeSlot] || matchedApps[0];
+        const anchorApp = matchedApps[0];
         rows.push({
           ...activeApp,
           _rowKey: rowKey,
@@ -2863,23 +2864,25 @@
           _filledBucketCount: filledBuckets.length,
           _accountAppCount: allAccountApps.length,
           _matchedAppCount: matchedApps.length,
-          _latestCreatedAt: allAccountApps[0]?.createdAt || activeApp.createdAt,
+          _sortAnchor: anchorApp,
+          _latestCreatedAt: allAccountApps[0]?.createdAt || anchorApp.createdAt || activeApp.createdAt,
         });
       }
       return rows;
     };
 
     const getAppSortValue = (a, key) => {
+      const anchor = a._sortAnchor || a;
       switch (key) {
-        case "memberLoginId": return a.memberLoginId || "";
-        case "applicantName": return `${appSubTab === "partner" ? a.company || a.applicantName : a.applicantName || ""} ${a.phone || ""}`;
-        case "partnerName": return a.partnerName || "";
-        case "serviceName": return a.serviceName || a.title || "";
-        case "preferredDate": return a.preferredDate || "";
-        case "accountCount": return a.personSummary?.totalAccounts || 1;
-        case "status": return a.status || "";
+        case "memberLoginId": return anchor.memberLoginId || a.memberLoginId || "";
+        case "applicantName": return `${appSubTab === "partner" ? anchor.company || anchor.applicantName : anchor.applicantName || ""} ${anchor.phone || ""}`;
+        case "partnerName": return anchor.partnerName || a.partnerName || "";
+        case "serviceName": return anchor.serviceName || anchor.title || "";
+        case "preferredDate": return anchor.preferredDate || "";
+        case "accountCount": return anchor.personSummary?.totalAccounts || a.personSummary?.totalAccounts || 1;
+        case "status": return anchor.status || "";
         case "createdAt":
-        default: return a.createdAt || 0;
+        default: return a._latestCreatedAt || anchor.createdAt || a.createdAt || 0;
       }
     };
 
@@ -2945,7 +2948,8 @@
               getAppSortValue(a, appFilterState.sortKey),
               getAppSortValue(b, appFilterState.sortKey),
               appFilterState.sortDir
-            ) || b.createdAt - a.createdAt
+            ) || (b._latestCreatedAt || b.createdAt || 0) - (a._latestCreatedAt || a.createdAt || 0) ||
+            String((a._sortAnchor || a).memberLoginId || "").localeCompare(String((b._sortAnchor || b).memberLoginId || ""))
         );
         const rep = gItems[0];
         const ps = rep.personSummary || null;
@@ -3788,7 +3792,8 @@
             getAppSortValue(a, appFilterState.sortKey),
             getAppSortValue(b, appFilterState.sortKey),
             appFilterState.sortDir
-          ) || b.createdAt - a.createdAt
+          ) || (b._latestCreatedAt || b.createdAt || 0) - (a._latestCreatedAt || a.createdAt || 0) ||
+          String((a._sortAnchor || a).memberLoginId || "").localeCompare(String((b._sortAnchor || b).memberLoginId || ""))
       );
 
       const visibleGroups = isGrouped
