@@ -149,6 +149,8 @@ async function buildTrackingMeta(
     landingName = "라이프케어";
   } else if (slug === "care-plus") {
     landingName = "케어플러스";
+  } else if (slug === "care-152") {
+    landingName = "전국 간병비 정찰제 (152,000원)";
   }
   if (slug !== "main") {
     const lp = await ctx.db

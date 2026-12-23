@@ -669,6 +669,13 @@ const DEFAULT_BASE_LANDINGS = [
     description: "보호자가 자유롭게 질문하고 원할 때만 전화 상담을 남기는 AI 간병 상담 랜딩페이지입니다.",
   },
   {
+    slug: "care-152",
+    name: "전국 간병비 정찰제 (152,000원)",
+    category: "리본케어",
+    baseUrl: "/care-152/",
+    description: "병원·재택 동일가 하루 152,000원 한시 특가 프로모션 랜딩페이지입니다.",
+  },
+  {
     slug: "smartcare60",
     name: "리본 AI홈케어 60",
     category: "AI홈케어 60",

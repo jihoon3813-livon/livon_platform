@@ -3932,13 +3932,15 @@
 
   async function renderLandingsManager(container) {
     let res = await cq("admin:listLandingPages", { token: adminToken });
-    if ((!res.basePages || res.basePages.length === 0) && !baseLandingsSeededOnce) {
+    if (!baseLandingsSeededOnce) {
       baseLandingsSeededOnce = true;
       try {
-        await cm("admin:ensureDefaultBaseLandings", { token: adminToken });
-        res = await cq("admin:listLandingPages", { token: adminToken });
+        const seedOut = await cm("admin:ensureDefaultBaseLandings", { token: adminToken });
+        if (seedOut?.inserted > 0) {
+          res = await cq("admin:listLandingPages", { token: adminToken });
+        }
       } catch {
-        // ignore and show empty state with sync button
+        // ignore and show current state with manual sync button
       }
     }
     landingsCache = res;
