@@ -1,5 +1,6 @@
-import { internalMutation, mutation, MutationCtx, query, QueryCtx } from "./_generated/server";
+import { action, internalMutation, internalQuery, mutation, MutationCtx, query, QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { getKstDateParts } from "./defaults";
 
 async function assertAdminToken(ctx: QueryCtx | MutationCtx, token: string) {
@@ -138,7 +139,7 @@ export const getPublicActiveKnowledge = query({
       .collect();
     return rows
       .sort((a, b) => b.priority - a.priority || b.updatedAt - a.updatedAt)
-      .slice(0, 40)
+      .slice(0, 100)
       .map((r) => ({
         category: r.category,
         title: r.title,
@@ -321,6 +322,23 @@ export const toggleKnowledge = mutation({
     await assertAdminToken(ctx, args.token);
     await ctx.db.patch(args.id, { isActive: args.isActive, updatedAt: Date.now() });
     return { ok: true };
+  },
+});
+
+export const setAllKnowledgeActive = mutation({
+  args: { token: v.string(), isActive: v.boolean() },
+  handler: async (ctx, args) => {
+    await assertAdminToken(ctx, args.token);
+    const items = await ctx.db.query("careChatKnowledge").collect();
+    const now = Date.now();
+    let updated = 0;
+    for (const item of items) {
+      if (item.isActive !== args.isActive) {
+        await ctx.db.patch(item._id, { isActive: args.isActive, updatedAt: now });
+        updated++;
+      }
+    }
+    return { ok: true, updated };
   },
 });
 
@@ -639,5 +657,318 @@ export const deleteSlackCandidate = mutation({
     await assertAdminToken(ctx, args.token);
     await ctx.db.delete(args.id);
     return { ok: true };
+  },
+});
+
+// ── OpenAI API Config (key never returned to browser) & Usage Telemetry ──
+
+const ALLOWED_AI_MODELS = ["gpt-4.1-mini", "gpt-4.1-nano", "gpt-4.1", "gpt-4o-mini"];
+
+// Approximate USD per 1M tokens for reference dashboard estimates only
+const MODEL_PRICING_PER_1M: Record<string, { input: number; output: number }> = {
+  "gpt-4.1-mini": { input: 0.4, output: 1.6 },
+  "gpt-4.1-nano": { input: 0.1, output: 0.4 },
+  "gpt-4.1": { input: 2.0, output: 8.0 },
+  "gpt-4o-mini": { input: 0.15, output: 0.6 },
+};
+
+function estimateCostUsd(model: string, inputTokens: number, outputTokens: number): number {
+  const rate = MODEL_PRICING_PER_1M[model] || MODEL_PRICING_PER_1M["gpt-4.1-mini"];
+  const cost = (inputTokens * rate.input + outputTokens * rate.output) / 1_000_000;
+  return Math.round(cost * 1_000_000) / 1_000_000;
+}
+
+function maskApiKey(key?: string): string {
+  const k = String(key || "").trim();
+  if (!k) return "";
+  if (k.length <= 10) return "****";
+  return `${k.slice(0, 7)}…${k.slice(-4)}`;
+}
+
+async function getStoredAiConfig(ctx: QueryCtx | MutationCtx) {
+  const doc = await ctx.db
+    .query("siteSettings")
+    .withIndex("by_key", (q) => q.eq("key", "careChatAiConfig"))
+    .first();
+  const data = (doc?.data || {}) as any;
+  return {
+    doc,
+    apiKey: String(data.apiKey || "").trim(),
+    model: ALLOWED_AI_MODELS.includes(data.model) ? String(data.model) : "gpt-4.1-mini",
+    chatEnabled: data.chatEnabled !== false,
+    kbDraftEnabled: data.kbDraftEnabled !== false,
+    monthlyTokenBudget: Math.max(10_000, Number(data.monthlyTokenBudget || 2_000_000)),
+    updatedAt: doc?.updatedAt || 0,
+  };
+}
+
+export const getAiConfigAndUsage = query({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    await assertAdminToken(ctx, args.token);
+    const cfg = await getStoredAiConfig(ctx);
+    const { dateKey: todayKey } = getKstDateParts();
+    const monthKey = todayKey.slice(0, 7);
+
+    const monthLogs = await ctx.db
+      .query("careChatAiUsageLogs")
+      .withIndex("by_monthKey", (q) => q.eq("monthKey", monthKey))
+      .collect();
+
+    let todayCalls = 0;
+    let todayTokens = 0;
+    let todayCostUsd = 0;
+    let monthCalls = 0;
+    let monthInputTokens = 0;
+    let monthOutputTokens = 0;
+    let monthTokens = 0;
+    let monthCostUsd = 0;
+
+    const bySource: Record<string, { calls: number; tokens: number; costUsd: number }> = {
+      chat: { calls: 0, tokens: 0, costUsd: 0 },
+      kb_draft: { calls: 0, tokens: 0, costUsd: 0 },
+      test: { calls: 0, tokens: 0, costUsd: 0 },
+    };
+    const byStatus: Record<string, number> = { ok: 0, error: 0, timeout: 0, rate_limited: 0 };
+    const dailyMap: Record<string, { date: string; calls: number; tokens: number; costUsd: number }> = {};
+
+    for (let i = 13; i >= 0; i--) {
+      const { dateKey } = getKstDateParts(Date.now() - i * 86_400_000);
+      dailyMap[dateKey] = { date: dateKey, calls: 0, tokens: 0, costUsd: 0 };
+    }
+
+    for (const l of monthLogs) {
+      monthCalls++;
+      monthInputTokens += l.inputTokens;
+      monthOutputTokens += l.outputTokens;
+      monthTokens += l.totalTokens;
+      monthCostUsd += l.estimatedCostUsd;
+
+      if (l.dateKey === todayKey) {
+        todayCalls++;
+        todayTokens += l.totalTokens;
+        todayCostUsd += l.estimatedCostUsd;
+      }
+
+      const sk = bySource[l.source] ? l.source : "chat";
+      bySource[sk].calls++;
+      bySource[sk].tokens += l.totalTokens;
+      bySource[sk].costUsd += l.estimatedCostUsd;
+
+      const st = l.status in byStatus ? l.status : "error";
+      byStatus[st]++;
+
+      if (dailyMap[l.dateKey]) {
+        dailyMap[l.dateKey].calls++;
+        dailyMap[l.dateKey].tokens += l.totalTokens;
+        dailyMap[l.dateKey].costUsd += l.estimatedCostUsd;
+      }
+    }
+
+    return {
+      config: {
+        hasStoredKey: Boolean(cfg.apiKey),
+        keyPreview: maskApiKey(cfg.apiKey), // NEVER return raw apiKey!
+        model: cfg.model,
+        allowedModels: ALLOWED_AI_MODELS,
+        chatEnabled: cfg.chatEnabled,
+        kbDraftEnabled: cfg.kbDraftEnabled,
+        monthlyTokenBudget: cfg.monthlyTokenBudget,
+        updatedAt: cfg.updatedAt,
+      },
+      usage: {
+        todayKey,
+        monthKey,
+        todayCalls,
+        todayTokens,
+        todayCostUsd: Math.round(todayCostUsd * 10000) / 10000,
+        monthCalls,
+        monthInputTokens,
+        monthOutputTokens,
+        monthTokens,
+        monthCostUsd: Math.round(monthCostUsd * 10000) / 10000,
+        budgetPct: Math.min(999, Math.round((monthTokens / cfg.monthlyTokenBudget) * 1000) / 10),
+        bySource,
+        byStatus,
+        dailySeries: Object.values(dailyMap).sort((a, b) => a.date.localeCompare(b.date)),
+      },
+    };
+  },
+});
+
+export const saveAiConfig = mutation({
+  args: {
+    token: v.string(),
+    apiKey: v.optional(v.string()), // omit/empty keeps existing stored key
+    clearApiKey: v.optional(v.boolean()),
+    model: v.string(),
+    chatEnabled: v.boolean(),
+    kbDraftEnabled: v.boolean(),
+    monthlyTokenBudget: v.number(),
+  },
+  handler: async (ctx, args) => {
+    await assertAdminToken(ctx, args.token);
+    const current = await getStoredAiConfig(ctx);
+
+    let nextKey = current.apiKey;
+    if (args.clearApiKey) {
+      nextKey = "";
+    } else if (args.apiKey !== undefined && args.apiKey.trim()) {
+      const candidate = args.apiKey.trim();
+      if (!/^sk-[A-Za-z0-9_-]{12,}$/.test(candidate)) {
+        throw new Error("올바른 OpenAI API 키 형식이 아닙니다. (sk- 로 시작)");
+      }
+      nextKey = candidate;
+    }
+
+    const nextModel = ALLOWED_AI_MODELS.includes(args.model) ? args.model : "gpt-4.1-mini";
+    const nextBudget = Math.min(100_000_000, Math.max(10_000, Math.round(args.monthlyTokenBudget || 2_000_000)));
+    const nextData = {
+      apiKey: nextKey,
+      model: nextModel,
+      chatEnabled: args.chatEnabled,
+      kbDraftEnabled: args.kbDraftEnabled,
+      monthlyTokenBudget: nextBudget,
+    };
+
+    if (current.doc) {
+      await ctx.db.patch(current.doc._id, { data: nextData, updatedAt: Date.now() });
+    } else {
+      await ctx.db.insert("siteSettings", {
+        key: "careChatAiConfig",
+        data: nextData,
+        updatedAt: Date.now(),
+      });
+    }
+
+    return {
+      ok: true,
+      hasStoredKey: Boolean(nextKey),
+      keyPreview: maskApiKey(nextKey),
+      model: nextModel,
+    };
+  },
+});
+
+export const getAiConfigInternalForAction = internalQuery({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    await assertAdminToken(ctx, args.token);
+    const cfg = await getStoredAiConfig(ctx);
+    return {
+      apiKey: cfg.apiKey,
+      model: cfg.model,
+    };
+  },
+});
+
+export const recordAiUsageInternal = internalMutation({
+  args: {
+    source: v.string(),
+    model: v.string(),
+    inputTokens: v.number(),
+    outputTokens: v.number(),
+    totalTokens: v.number(),
+    status: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const safeSource = ["chat", "kb_draft", "test"].includes(args.source) ? args.source : "chat";
+    const safeStatus = ["ok", "error", "timeout", "rate_limited"].includes(args.status) ? args.status : "error";
+    const safeModel = ALLOWED_AI_MODELS.includes(args.model) ? args.model : String(args.model || "gpt-4.1-mini").slice(0, 40);
+    const inTok = Math.max(0, Math.min(1_000_000, Math.round(Number(args.inputTokens || 0))));
+    const outTok = Math.max(0, Math.min(1_000_000, Math.round(Number(args.outputTokens || 0))));
+    const totTok = Math.max(inTok + outTok, Math.min(2_000_000, Math.round(Number(args.totalTokens || 0))));
+    const now = Date.now();
+    const { dateKey } = getKstDateParts(now);
+
+    await ctx.db.insert("careChatAiUsageLogs", {
+      dateKey,
+      monthKey: dateKey.slice(0, 7),
+      source: safeSource,
+      model: safeModel,
+      inputTokens: inTok,
+      outputTokens: outTok,
+      totalTokens: totTok,
+      estimatedCostUsd: estimateCostUsd(safeModel, inTok, outTok),
+      status: safeStatus,
+      createdAt: now,
+    });
+    return { ok: true };
+  },
+});
+
+/**
+ * 어드민에서 저장한 OpenAI API 키를 서버 측(Convex Action)에서 안전하게 1회 연결 테스트한다.
+ * 실제 키는 브라우저로 절대 되돌려보내지 않으며, 소량의 토큰 사용량만 careChatAiUsageLogs에 기록한다.
+ */
+export const testSavedAiKey = action({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    const cfg = await ctx.runQuery(internal.careChat.getAiConfigInternalForAction, { token: args.token });
+    const apiKey = cfg.apiKey || process.env.OPENAI_API_KEY?.trim() || "";
+    if (!apiKey) {
+      throw new Error("저장된 OpenAI API 키가 없습니다. 먼저 키를 입력하고 저장해 주세요.");
+    }
+    const model = cfg.model || "gpt-4.1-mini";
+    try {
+      const res = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({
+          model,
+          store: false,
+          input: "연결 확인용입니다. 'OK' 한 단어만 답하세요.",
+          max_output_tokens: 16,
+        }),
+      });
+      if (!res.ok) {
+        await ctx.runMutation(internal.careChat.recordAiUsageInternal, {
+          source: "test",
+          model,
+          inputTokens: 0,
+          outputTokens: 0,
+          totalTokens: 0,
+          status: res.status === 429 ? "rate_limited" : "error",
+        });
+        throw new Error(
+          res.status === 401
+            ? "OpenAI 인증 실패 (HTTP 401): API 키를 확인해 주세요."
+            : res.status === 429
+            ? "OpenAI 요청/결제 한도 초과 (HTTP 429)"
+            : `OpenAI 연결 오류 (HTTP ${res.status})`
+        );
+      }
+      const data: any = await res.json();
+      const usage = data?.usage || {};
+      const inTok = Number(usage.input_tokens || 0);
+      const outTok = Number(usage.output_tokens || 0);
+      const totTok = Number(usage.total_tokens || inTok + outTok);
+      await ctx.runMutation(internal.careChat.recordAiUsageInternal, {
+        source: "test",
+        model,
+        inputTokens: inTok,
+        outputTokens: outTok,
+        totalTokens: totTok,
+        status: "ok",
+      });
+      return { ok: true, model, totalTokens: totTok, usedSource: cfg.apiKey ? "admin" : "env" };
+    } catch (err: any) {
+      if (err?.name === "TimeoutError") {
+        await ctx.runMutation(internal.careChat.recordAiUsageInternal, {
+          source: "test",
+          model,
+          inputTokens: 0,
+          outputTokens: 0,
+          totalTokens: 0,
+          status: "timeout",
+        });
+        throw new Error("OpenAI 응답 시간 초과 (15초)");
+      }
+      throw err;
+    }
   },
 });

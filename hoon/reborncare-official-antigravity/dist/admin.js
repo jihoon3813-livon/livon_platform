@@ -4559,17 +4559,18 @@
   // ═══════════════════════════════════════════════════════
   // 6.5. CARE-CHAT KNOWLEDGE BASE, FEEDBACK & SLACK CURATION
   // ═══════════════════════════════════════════════════════
-  let careChatTab = "kb"; // "kb" | "feedback" | "slack"
+  let careChatTab = "kb"; // "kb" | "feedback" | "slack" | "ai"
   let careChatKbCat = "all";
   let careChatKbSearch = "";
   let careChatSeededOnce = false;
   const CARECHAT_CATS = ["비용/견적", "보험/특약", "배정/일정", "병원/재택", "간병인/교육", "AI간병일지", "정책/금지"];
 
   async function renderCareChatKnowledgeManager(container) {
-    let [kbItems, fbStats, slackRes] = await Promise.all([
+    let [kbItems, fbStats, slackRes, aiRes] = await Promise.all([
       cq("careChat:listKnowledge", { token: adminToken }),
       cq("careChat:getFeedbackStats", { token: adminToken }),
       cq("careChat:listSlackCandidates", { token: adminToken }),
+      cq("careChat:getAiConfigAndUsage", { token: adminToken }).catch(() => null),
     ]);
 
     if (kbItems.length === 0 && !careChatSeededOnce) {
@@ -4614,6 +4615,9 @@
         <button type="button" class="status-pill ${careChatTab === "slack" ? "is-active" : ""}" data-cc-tab="slack">
           <span>슬랙 상담 전사 연동 (검수 대기)</span><b>${pendingSlack}</b>
         </button>
+        <button type="button" class="status-pill ${careChatTab === "ai" ? "is-active" : ""}" data-cc-tab="ai">
+          <span>AI 설정 · 사용량</span><b>${aiRes?.config?.hasStoredKey ? "연결됨" : "미설정"}</b>
+        </button>
       </div>
 
       <div id="careChatTabBody"></div>
@@ -4629,7 +4633,8 @@
     const body = container.querySelector("#careChatTabBody");
     if (careChatTab === "kb") paintCareChatKbTab(body, kbItems, container);
     else if (careChatTab === "feedback") paintCareChatFeedbackTab(body, fbStats);
-    else paintCareChatSlackTab(body, slackRes, container);
+    else if (careChatTab === "slack") paintCareChatSlackTab(body, slackRes, container);
+    else paintCareChatAiTab(body, aiRes, container);
   }
 
   function paintCareChatKbTab(body, kbItems, rootContainer) {
@@ -4644,6 +4649,21 @@
     });
 
     body.innerHTML = `
+      <div class="card" style="background:linear-gradient(145deg,#ffffff 0%,#f5fafb 100%);border-color:#cfe2e6">
+        <div class="card-head" style="margin-bottom:10px">
+          <div>
+            <h3>편한 글로 새 지식 추가 → FAQ 자동 정리</h3>
+            <p>운영 변경사항이나 안내할 내용을 편하게 적으면 <b>카테고리·제목·질문 키워드·표준 답변</b>으로 자동 정리해 드립니다. (서버 AI 연결 시 AI 정리, 미연결 시 로컬 자동 정리)</p>
+          </div>
+        </div>
+        <textarea id="ccQuickNoteInput" rows="3" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;resize:vertical" placeholder="예: 이번 달 설 연휴에도 주말처럼 온라인 접수는 24시간 받고, 전화는 평일 9~6시만 연결돼요. 배정은 연휴 끝나고 순차 확인합니다."></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">
+          <small id="ccQuickNoteHint" style="color:var(--muted)">개인정보(연락처·성명·병실·주소)는 저장 전 자동 검사됩니다.</small>
+          <button type="button" class="btn btn-primary btn-sm" id="ccQuickConvertBtn">FAQ로 자동 정리 ✨</button>
+        </div>
+        <div id="ccQuickDraftBox" hidden style="margin-top:14px;padding-top:14px;border-top:1px dashed #b9d1d6"></div>
+      </div>
+
       <div class="card">
         <div class="card-head">
           <div>
@@ -4652,6 +4672,7 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button type="button" class="btn btn-secondary btn-sm" id="ccSeedKbBtn">기본 정책 불러오기</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="ccActivateAllKbBtn" ${kbItems.some((x) => !x.isActive) ? "" : "disabled"}>전체 활성 (${kbItems.filter((x) => !x.isActive).length})</button>
             <button type="button" class="btn btn-secondary btn-sm" id="ccBulkKbBtn">일반 FAQ 일괄 등록</button>
             <button type="button" class="btn btn-primary btn-sm" id="ccAddKbBtn">+ 지식 항목 등록</button>
           </div>
@@ -4724,8 +4745,160 @@
         showToast(err.message, "error");
       }
     });
+    body.querySelector("#ccActivateAllKbBtn")?.addEventListener("click", async () => {
+      const inactiveCount = kbItems.filter((x) => !x.isActive).length;
+      if (!inactiveCount) return;
+      if (!confirm(`현재 중지 상태인 지식 ${inactiveCount}건을 모두 활성으로 전환하시겠습니까?`)) return;
+      try {
+        const out = await cm("careChat:setAllKnowledgeActive", { token: adminToken, isActive: true });
+        showToast(`지식 ${out.updated}건을 활성으로 전환했습니다.`, "success");
+        await renderCareChatKnowledgeManager(rootContainer);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
     body.querySelector("#ccAddKbBtn")?.addEventListener("click", () => openCareChatKbModal(null, rootContainer));
     body.querySelector("#ccBulkKbBtn")?.addEventListener("click", () => openCareChatBulkKbModal(rootContainer));
+
+    const buildLocalFaqDraft = (raw) => {
+      const text = String(raw || "").normalize("NFKC").trim();
+      const s = text.replace(/\s+/g, "");
+      let category = "정책/금지";
+      if (/보험|특약|삼성화재|현대해상|청구|입원일당/.test(s)) category = "보험/특약";
+      else if (/비용|얼마|요금|가격|추가|할증|결제|견적/.test(s)) category = "비용/견적";
+      else if (/주말|공휴일|연휴|설|추석|야간|주간|시간|배정|연장|취소|일정|접수/.test(s)) category = "배정/일정";
+      else if (/간병일지|리포트|모바일|기록/.test(s)) category = "AI간병일지";
+      else if (/요양보호사|교육|한국어|소통|등록|구직|협회/.test(s)) category = "간병인/교육";
+      else if (/재택|가정|퇴원|병원|중증|휠체어|격리|감염/.test(s)) category = "병원/재택";
+
+      const dict = [
+        "보험", "특약", "청구", "서류", "현대해상", "삼성화재", "비용", "요금", "추가비용", "할증",
+        "주말", "공휴일", "연휴", "설", "추석", "야간", "주간", "24시간", "온라인", "접수", "배정",
+        "일정", "취소", "연장", "병원", "재택", "퇴원", "중증", "격리", "간병인", "요양보호사",
+        "한국어", "교육", "등록", "간병일지", "모바일", "가족", "전화", "고객센터",
+      ];
+      const kws = dict.filter((k) => text.includes(k)).slice(0, 6);
+      const firstSent = text.split(/[.!?\n]/).map((x) => x.trim()).filter(Boolean)[0] || text;
+      const title = firstSent.length > 38 ? firstSent.slice(0, 37) + "…" : firstSent;
+      const polite = text
+        .replace(/돼요(?=[.\s]|$)/g, "됩니다")
+        .replace(/받아요(?=[.\s]|$)/g, "받습니다")
+        .replace(/있어요(?=[.\s]|$)/g, "있습니다")
+        .replace(/없어요(?=[.\s]|$)/g, "없습니다")
+        .replace(/해요(?=[.\s]|$)/g, "합니다")
+        .replace(/드려요(?=[.\s]|$)/g, "드립니다")
+        .replace(/주세요(?=[.\s]|$)/g, "주시기 바랍니다")
+        .replace(/([가-힣])요(?=[.\s]|$)/g, "$1니다");
+      const approvedAnswer = /[.!?]$/.test(polite) ? polite : polite + ".";
+      return {
+        category,
+        title,
+        questionPatterns: kws.join(", ") || title.slice(0, 20),
+        approvedAnswer,
+        priority: 80,
+      };
+    };
+
+    const quickConvertBtn = body.querySelector("#ccQuickConvertBtn");
+    const quickDraftBox = body.querySelector("#ccQuickDraftBox");
+    quickConvertBtn?.addEventListener("click", async () => {
+      const note = (body.querySelector("#ccQuickNoteInput")?.value || "").trim();
+      if (note.length < 6) {
+        showToast("조금 더 구체적으로 6자 이상 적어 주세요.", "error");
+        return;
+      }
+      const preFlags = detectClientPiiAndRisk(note);
+      const hasPrePii = preFlags.some((f) => ["연락처", "주민번호", "이메일", "주소·병실", "이름"].includes(f));
+      if (hasPrePii) {
+        showToast(`개인정보 의심 항목(${preFlags.join(", ")})이 포함되어 있습니다. 지운 뒤 다시 시도해 주세요.`, "error");
+        return;
+      }
+
+      quickConvertBtn.disabled = true;
+      quickConvertBtn.textContent = "정리 중…";
+      let draft = null;
+      let mode = "local";
+      try {
+        const resp = await fetch("/api/kb-draft", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ note }),
+        });
+        const data = await resp.json().catch(() => null);
+        if (resp.ok && data?.ok && data.draft) {
+          draft = data.draft;
+          mode = "ai";
+        }
+      } catch {}
+      if (!draft) {
+        draft = buildLocalFaqDraft(note);
+        mode = "local";
+      }
+      quickConvertBtn.disabled = false;
+      quickConvertBtn.textContent = "FAQ로 자동 정리 ✨";
+
+      const riskFlags = detectClientPiiAndRisk(`${draft.title} ${draft.questionPatterns} ${draft.approvedAnswer}`);
+      quickDraftBox.hidden = false;
+      quickDraftBox.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="badge status-completed">${mode === "ai" ? "AI 자동 정리 완료" : "로컬 자동 정리 완료"}</span>
+            ${riskFlags.length ? `<span class="badge status-hold">검수 주의: ${escapeHtml(riskFlags.join(", "))}</span>` : `<span class="lp-cat-pill">PII 없음</span>`}
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="ccQuickCloseDraft">닫기</button>
+        </div>
+        <div class="field-row">
+          <label class="field"><span>카테고리</span>
+            <select id="ccQdCat">${CARECHAT_CATS.map((c) => `<option value="${escapeHtml(c)}" ${draft.category === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}</select>
+          </label>
+          <label class="field"><span>우선순위</span>
+            <input type="number" id="ccQdPrio" min="1" max="100" value="${draft.priority}">
+          </label>
+        </div>
+        <label class="field"><span>FAQ 제목</span><input type="text" id="ccQdTitle" value="${escapeHtml(draft.title)}"></label>
+        <label class="field"><span>질문 키워드 (쉼표 구분)</span><input type="text" id="ccQdPatterns" value="${escapeHtml(draft.questionPatterns)}"></label>
+        <label class="field"><span>표준 답변 (자유롭게 다듬을 수 있어요)</span><textarea id="ccQdAnswer" rows="3">${escapeHtml(draft.approvedAnswer)}</textarea></label>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer">
+            <input type="checkbox" id="ccQdActive" checked>
+            <span>저장 즉시 <b>활성</b> (챗봇에 바로 반영)</span>
+          </label>
+          <button type="button" class="btn btn-primary btn-sm" id="ccQdSaveBtn">지식베이스에 반영하기</button>
+        </div>
+      `;
+
+      quickDraftBox.querySelector("#ccQuickCloseDraft")?.addEventListener("click", () => {
+        quickDraftBox.hidden = true;
+      });
+      quickDraftBox.querySelector("#ccQdSaveBtn")?.addEventListener("click", async () => {
+        const title = quickDraftBox.querySelector("#ccQdTitle").value.trim();
+        const patterns = quickDraftBox.querySelector("#ccQdPatterns").value.trim();
+        const answer = quickDraftBox.querySelector("#ccQdAnswer").value.trim();
+        const flags = detectClientPiiAndRisk(`${title} ${patterns} ${answer}`);
+        const hasPii = flags.some((f) => ["연락처", "주민번호", "이메일", "주소·병실", "이름"].includes(f));
+        if (hasPii) {
+          showToast(`개인정보 의심 항목(${flags.join(", ")})을 먼저 수정해 주세요.`, "error");
+          return;
+        }
+        try {
+          await cm("careChat:saveKnowledge", {
+            token: adminToken,
+            category: quickDraftBox.querySelector("#ccQdCat").value,
+            priority: Number(quickDraftBox.querySelector("#ccQdPrio").value || 80),
+            title,
+            questionPatterns: patterns,
+            approvedAnswer: answer,
+            sourceType: "manual",
+            sourceLabel: mode === "ai" ? "빠른 메모(AI 정리)" : "빠른 메모(자동 정리)",
+            isActive: quickDraftBox.querySelector("#ccQdActive").checked,
+          });
+          showToast("새 지식이 FAQ에 반영되었습니다!", "success");
+          await renderCareChatKnowledgeManager(rootContainer);
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
     body.querySelectorAll("[data-cc-cat]").forEach((b) => b.addEventListener("click", () => {
       careChatKbCat = b.dataset.ccCat;
       paintCareChatKbTab(body, kbItems, rootContainer);
@@ -5217,6 +5390,282 @@
         await renderCareChatKnowledgeManager(rootContainer);
       } catch (err) { showToast(err.message, "error"); }
     }));
+  }
+
+  function paintCareChatAiTab(body, aiRes, rootContainer) {
+    if (!aiRes || !aiRes.config || !aiRes.usage) {
+      body.innerHTML = `
+        <div class="lp-info-banner">
+          <span class="lp-info-icon" style="background:var(--amber)">!</span>
+          <div>
+            <b>AI 설정·사용량 API를 불러오지 못했습니다.</b><br>
+            개발 서버(Convex DEV)에 최신 스키마·함수가 반영되었는지 확인한 뒤 다시 새로고침해 주세요.
+          </div>
+        </div>
+        <div class="card" style="text-align:center;padding:32px">
+          <button type="button" class="btn btn-primary" id="ccAiRetryBtn">다시 불러오기</button>
+        </div>
+      `;
+      body.querySelector("#ccAiRetryBtn")?.addEventListener("click", () => {
+        renderCareChatKnowledgeManager(rootContainer);
+      });
+      return;
+    }
+
+    const cfg = aiRes.config;
+    const u = aiRes.usage;
+    const models = Array.isArray(cfg.allowedModels) && cfg.allowedModels.length
+      ? cfg.allowedModels
+      : ["gpt-4.1-mini", "gpt-4.1-nano", "gpt-4.1", "gpt-4o-mini"];
+    const fmtNum = (n) => Number(n || 0).toLocaleString("ko-KR");
+    const fmtUsd = (n) => `$${Number(n || 0).toFixed(4)}`;
+    const budgetBarWidth = Math.min(100, Math.max(0, Number(u.budgetPct || 0)));
+    const budgetBarColor = u.budgetPct >= 90 ? "var(--rose)" : u.budgetPct >= 70 ? "var(--amber)" : "var(--teal, #0f766e)";
+    const dailySeries = Array.isArray(u.dailySeries) ? u.dailySeries : [];
+    const maxDailyTokens = Math.max(1, ...dailySeries.map((d) => Number(d.tokens || 0)));
+    const srcLabels = { chat: "케어챗 응답", kb_draft: "FAQ 자동 정리", test: "연결 테스트" };
+    const statusLabels = { ok: "정상", rate_limited: "한도초과(429)", timeout: "시간초과", error: "오류" };
+    const updatedLabel = cfg.updatedAt
+      ? new Date(cfg.updatedAt).toLocaleString("ko-KR")
+      : "저장 이력 없음";
+
+    body.innerHTML = `
+      <div class="lp-info-banner">
+        <span class="lp-info-icon" style="background:${cfg.hasStoredKey ? "var(--green)" : "var(--amber)"}">${cfg.hasStoredKey ? "✓" : "!"}</span>
+        <div>
+          <b>OpenAI API 키 보안 및 연결 안내</b><br>
+          저장된 키는 Convex 서버에만 보관되며 <b>브라우저로 원문이 절대 다시 전송되지 않습니다</b>(마스킹 미리보기만 표시).
+          아래 <b>연결 테스트</b>는 저장된 키를 서버 측(Convex Action)에서 1회 호출해 확인하고 토큰 사용량을 기록합니다.
+          운영/Vercel 실시간 <code>/api/chat</code> · <code>/api/kb-draft</code> 응답에는 보안을 위해 서버 환경변수(<code>OPENAI_API_KEY</code>) 사용을 권장합니다.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>OpenAI API 설정</h3>
+            <p>마지막 저장: ${escapeHtml(updatedLabel)}</p>
+          </div>
+          <span class="badge ${cfg.hasStoredKey ? "status-completed" : "status-pending"}">
+            ${cfg.hasStoredKey ? `어드민 키 저장됨 (${escapeHtml(cfg.keyPreview)})` : "어드민 키 미설정"}
+          </span>
+        </div>
+
+        <form id="ccAiConfigForm">
+          <div class="field-row">
+            <label class="field" style="flex:2">
+              <span>OpenAI API 키 ${cfg.hasStoredKey ? "(변경할 때만 새로 입력 · 빈 칸이면 기존 키 유지)" : "(sk- 로 시작)"}</span>
+              <input type="password" id="ccAiKeyInput" autocomplete="off" spellcheck="false" placeholder="${cfg.hasStoredKey ? `현재 저장됨: ${escapeHtml(cfg.keyPreview)} (변경 시에만 입력)` : "sk-proj-..."}">
+            </label>
+            <label class="field" style="flex:1">
+              <span>사용 모델</span>
+              <select id="ccAiModelSelect">
+                ${models.map((m) => `<option value="${escapeHtml(m)}" ${cfg.model === m ? "selected" : ""}>${escapeHtml(m)}</option>`).join("")}
+              </select>
+            </label>
+          </div>
+
+          <div class="field-row">
+            <label class="field" style="flex:1">
+              <span>월간 토큰 예산 (알림 기준)</span>
+              <input type="number" id="ccAiBudgetInput" min="10000" max="100000000" step="10000" value="${Number(cfg.monthlyTokenBudget || 2000000)}">
+            </label>
+            <div class="field" style="flex:2;justify-content:center">
+              <span>기능별 AI 사용 스위치</span>
+              <div style="display:flex;gap:18px;flex-wrap:wrap;padding-top:8px">
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+                  <input type="checkbox" id="ccAiChatEnabled" ${cfg.chatEnabled ? "checked" : ""}>
+                  케어챗 AI 응답 활성화
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+                  <input type="checkbox" id="ccAiKbDraftEnabled" ${cfg.kbDraftEnabled ? "checked" : ""}>
+                  편한 글 → FAQ AI 정리 활성화
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px">
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${cfg.hasStoredKey ? `<button type="button" class="btn btn-danger btn-sm" id="ccAiClearKeyBtn">저장된 키 삭제</button>` : ""}
+              <button type="button" class="btn btn-secondary" id="ccAiTestBtn">연결 테스트</button>
+            </div>
+            <button type="submit" class="btn btn-primary" id="ccAiSaveBtn">설정 저장</button>
+          </div>
+          <div id="ccAiTestResult" style="margin-top:10px;font-size:12.5px"></div>
+        </form>
+      </div>
+
+      <div class="lp-kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px">
+        <div class="lp-kpi-card">
+          <small>오늘 호출 (${escapeHtml(u.todayKey)})</small>
+          <strong>${fmtNum(u.todayCalls)}회</strong>
+        </div>
+        <div class="lp-kpi-card">
+          <small>오늘 토큰</small>
+          <strong class="is-teal">${fmtNum(u.todayTokens)}</strong>
+        </div>
+        <div class="lp-kpi-card">
+          <small>이번 달 누적 토큰 (${escapeHtml(u.monthKey)})</small>
+          <strong>${fmtNum(u.monthTokens)}</strong>
+        </div>
+        <div class="lp-kpi-card">
+          <small>이번 달 예상 비용 (참고)</small>
+          <strong class="is-accent">${fmtUsd(u.monthCostUsd)}</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>월간 토큰 예산 현황</h3>
+            <p>${fmtNum(u.monthTokens)} / ${fmtNum(cfg.monthlyTokenBudget)} 토큰 사용 (${u.budgetPct}%) · 입력 ${fmtNum(u.monthInputTokens)} / 출력 ${fmtNum(u.monthOutputTokens)}</p>
+          </div>
+          <a class="btn btn-secondary btn-sm" href="https://platform.openai.com/usage" target="_blank" rel="noopener noreferrer">OpenAI 공식 사용량 ↗</a>
+        </div>
+        <div style="height:12px;border-radius:999px;background:#eef3f4;overflow:hidden">
+          <div style="height:100%;width:${budgetBarWidth}%;background:${budgetBarColor};transition:width .25s ease"></div>
+        </div>
+        <small style="display:block;color:var(--muted);margin-top:8px">
+          ※ 예상 비용은 모델 단가 기준 참고치이며, 실제 청구는 OpenAI 공식 대시보드에서 확인하세요. 사용량 로그에는 질문·답변 원문이나 개인정보 없이 수치만 저장됩니다.
+        </small>
+      </div>
+
+      <div class="field-row">
+        <div class="card" style="flex:1">
+          <div class="card-head"><div><h3>기능별 이번 달 사용량</h3><p>총 ${fmtNum(u.monthCalls)}회 호출</p></div></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>기능</th><th>호출</th><th>토큰</th><th>예상 비용</th></tr></thead>
+              <tbody>
+                ${["chat", "kb_draft", "test"]
+                  .map((k) => {
+                    const row = u.bySource?.[k] || { calls: 0, tokens: 0, costUsd: 0 };
+                    return `<tr><td><b>${escapeHtml(srcLabels[k])}</b></td><td>${fmtNum(row.calls)}회</td><td>${fmtNum(row.tokens)}</td><td>${fmtUsd(row.costUsd)}</td></tr>`;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="flex:1">
+          <div class="card-head"><div><h3>응답 상태 분포</h3><p>이번 달 호출 결과</p></div></div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+            ${["ok", "rate_limited", "timeout", "error"]
+              .map((st) => {
+                const cnt = Number(u.byStatus?.[st] || 0);
+                const color = st === "ok" ? "var(--teal, #0f766e)" : cnt > 0 ? "var(--rose)" : "var(--muted)";
+                return `<div style="padding:12px;border:1px solid var(--line,#e2e8f0);border-radius:10px;background:#fafcfc">
+                  <small style="color:var(--muted);display:block">${escapeHtml(statusLabels[st])}</small>
+                  <b style="font-size:18px;color:${color}">${fmtNum(cnt)}건</b>
+                </div>`;
+              })
+              .join("")}
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>최근 14일 일별 토큰 사용량</h3>
+            <p>일별 합산 토큰 추이 (최대 ${fmtNum(maxDailyTokens === 1 && dailySeries.every((d) => !d.tokens) ? 0 : maxDailyTokens)} 토큰)</p>
+          </div>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:6px;height:140px;padding:8px 4px 2px;border-bottom:1px solid var(--line,#e2e8f0)">
+          ${dailySeries
+            .map((d) => {
+              const tok = Number(d.tokens || 0);
+              const pct = tok > 0 ? Math.max(4, Math.round((tok / maxDailyTokens) * 100)) : 0;
+              const shortDate = String(d.date || "").slice(5);
+              return `<div title="${escapeHtml(d.date)}: ${fmtNum(tok)} 토큰 / ${fmtNum(d.calls)}회 / ${fmtUsd(d.costUsd)}" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px">
+                <div style="width:100%;max-width:34px;height:${pct}%;min-height:${tok > 0 ? 4 : 2}px;border-radius:6px 6px 0 0;background:${tok > 0 ? "var(--teal, #0f766e)" : "#e9eff0"}"></div>
+              </div>`;
+            })
+            .join("")}
+        </div>
+        <div style="display:flex;gap:6px;padding:6px 4px 0">
+          ${dailySeries
+            .map((d) => `<div style="flex:1;text-align:center;font-size:10px;color:var(--muted)">${escapeHtml(String(d.date || "").slice(8))}</div>`)
+            .join("")}
+        </div>
+      </div>
+    `;
+
+    const form = body.querySelector("#ccAiConfigForm");
+    const resultEl = body.querySelector("#ccAiTestResult");
+    const saveBtn = body.querySelector("#ccAiSaveBtn");
+    const testBtn = body.querySelector("#ccAiTestBtn");
+    const clearBtn = body.querySelector("#ccAiClearKeyBtn");
+
+    form?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rawKey = body.querySelector("#ccAiKeyInput").value.trim();
+      if (rawKey && !/^sk-[A-Za-z0-9_-]{12,}$/.test(rawKey)) {
+        showToast("올바른 OpenAI API 키 형식이 아닙니다. (sk- 로 시작)", "error");
+        return;
+      }
+      saveBtn.disabled = true;
+      try {
+        const res = await cm("careChat:saveAiConfig", {
+          token: adminToken,
+          ...(rawKey ? { apiKey: rawKey } : {}),
+          model: body.querySelector("#ccAiModelSelect").value,
+          chatEnabled: body.querySelector("#ccAiChatEnabled").checked,
+          kbDraftEnabled: body.querySelector("#ccAiKbDraftEnabled").checked,
+          monthlyTokenBudget: Number(body.querySelector("#ccAiBudgetInput").value || 2000000),
+        });
+        body.querySelector("#ccAiKeyInput").value = "";
+        showToast(`AI 설정이 저장되었습니다. (${res.model})`, "success");
+        await renderCareChatKnowledgeManager(rootContainer);
+      } catch (err) {
+        saveBtn.disabled = false;
+        showToast(err.message || "설정 저장 중 오류가 발생했습니다.", "error");
+      }
+    });
+
+    clearBtn?.addEventListener("click", async () => {
+      if (!confirm("저장된 OpenAI API 키를 삭제하시겠습니까?")) return;
+      clearBtn.disabled = true;
+      try {
+        await cm("careChat:saveAiConfig", {
+          token: adminToken,
+          clearApiKey: true,
+          model: body.querySelector("#ccAiModelSelect").value,
+          chatEnabled: body.querySelector("#ccAiChatEnabled").checked,
+          kbDraftEnabled: body.querySelector("#ccAiKbDraftEnabled").checked,
+          monthlyTokenBudget: Number(body.querySelector("#ccAiBudgetInput").value || 2000000),
+        });
+        showToast("저장된 OpenAI API 키를 삭제했습니다.");
+        await renderCareChatKnowledgeManager(rootContainer);
+      } catch (err) {
+        clearBtn.disabled = false;
+        showToast(err.message || "키 삭제 중 오류가 발생했습니다.", "error");
+      }
+    });
+
+    testBtn?.addEventListener("click", async () => {
+      testBtn.disabled = true;
+      resultEl.style.color = "var(--muted)";
+      resultEl.textContent = "서버에서 OpenAI API 연결을 테스트하고 있습니다…";
+      try {
+        const out = await ca("careChat:testSavedAiKey", { token: adminToken });
+        const srcText = out.usedSource === "admin" ? "어드민 저장 키" : "서버 환경변수";
+        showToast(`OpenAI 연결 성공 (${out.model}, ${out.totalTokens} 토큰)`, "success");
+        await renderCareChatKnowledgeManager(rootContainer);
+        const freshResult = rootContainer.querySelector("#ccAiTestResult");
+        if (freshResult) {
+          freshResult.style.color = "var(--teal, #0f766e)";
+          freshResult.textContent = `✓ 연결 성공 — ${srcText} · 모델: ${out.model} · 테스트 토큰: ${out.totalTokens} (사용량 대시보드 반영 완료)`;
+        }
+      } catch (err) {
+        testBtn.disabled = false;
+        resultEl.style.color = "var(--rose)";
+        resultEl.textContent = `✗ ${err.message || "연결 테스트에 실패했습니다."}`;
+        showToast(err.message || "연결 테스트 실패", "error");
+      }
+    });
   }
 
   // ═══════════════════════════════════════════════════════

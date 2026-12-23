@@ -35,26 +35,99 @@ function safeReply(content){
   const compact = a.normalize('NFKC').replace(/\s+/g,'');
   return !/(https?:|www\.|<[^>]+>|@\w+|01[016789][-.\d]{7,}|[0-9.,]+(만|천|백)?원|[일이삼사오육칠팔구십]+만원|독점|무조건|100%|[0-9]+시간(이내|내)(에)?(매칭|배정|파견)|(?:배정|매칭|접수|예약|상담신청)(?:이|을|가)?(?:완료|확정됐|확정되었|했습니다|했어요|되었습니다|됐어요)|(?:지급|보상|지원|배정|매칭)(?:을|이)?(?:보장합니다|보장해|해드릴게)|sk-[a-z0-9_-]{10})/i.test(compact);
 }
-let kbCache = { until: 0, text: '' };
-async function loadDynamicKnowledge(env, fetcher) {
+let kbCache = { until: 0, items: [] };
+async function loadDynamicKnowledgeItems(env, fetcher) {
   const kbUrl = env.LIVON_KB_URL?.trim();
-  if (!kbUrl || !/^https:\/\//i.test(kbUrl)) return '';
+  if (!kbUrl || !/^https:\/\//i.test(kbUrl)) return [];
   const now = Date.now();
-  if (kbCache.until > now) return kbCache.text;
+  if (kbCache.until > now) return kbCache.items;
   try {
     const res = await fetcher(kbUrl, { signal: AbortSignal.timeout(2500) });
-    if (!res.ok) return kbCache.text;
+    if (!res.ok) return kbCache.items;
     const data = await res.json();
-    const items = Array.isArray(data?.items) ? data.items.slice(0, 25) : [];
-    const lines = items
-      .map((it) => `- [${String(it.category || '').slice(0, 20)}] ${String(it.title || '').slice(0, 80)}: ${String(it.approvedAnswer || '').slice(0, 320)}`)
-      .filter((s) => s.length > 8);
-    const joined = lines.join('\n').slice(0, 3600);
-    kbCache = { until: now + 60000, text: joined };
-    return joined;
+    const items = Array.isArray(data?.items) ? data.items.slice(0, 100) : [];
+    kbCache = { until: now + 60000, items };
+    return items;
   } catch {
-    return kbCache.text;
+    return kbCache.items;
   }
+}
+
+export function selectRelevantKnowledge(items, userMessage = '', maxChars = 3600) {
+  if (!Array.isArray(items) || items.length === 0) return '';
+  const queryTokens = String(userMessage || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^가-힣a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length >= 2);
+
+  const scored = items.map((it, idx) => {
+    const hay = `${it.category || ''} ${it.title || ''} ${it.questionPatterns || ''} ${it.approvedAnswer || ''}`.toLowerCase();
+    let score = it.category === '정책/금지' ? 1000 : 0;
+    score += Math.max(0, 100 - idx); // preserve server priority order tiebreak
+    for (const tk of queryTokens) {
+      if (String(it.title || '').toLowerCase().includes(tk)) score += 25;
+      else if (String(it.questionPatterns || '').toLowerCase().includes(tk)) score += 20;
+      else if (hay.includes(tk)) score += 8;
+    }
+    return { it, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  const lines = [];
+  let len = 0;
+  for (const { it } of scored) {
+    const line = `- [${String(it.category || '').slice(0, 20)}] ${String(it.title || '').slice(0, 80)}: ${String(it.approvedAnswer || '').slice(0, 320)}`;
+    if (line.length <= 8) continue;
+    if (len + line.length + 1 > maxChars) continue;
+    lines.push(line);
+    len += line.length + 1;
+  }
+  return lines.join('\n');
+}
+
+function resolveUsageUrl(env) {
+  const explicit = env?.LIVON_USAGE_URL?.trim();
+  if (explicit && /^https:\/\//i.test(explicit)) return explicit;
+  const kbUrl = env?.LIVON_KB_URL?.trim();
+  if (kbUrl && /^https:\/\//i.test(kbUrl)) {
+    try {
+      return new URL('/api/care-chat-usage', kbUrl).toString();
+    } catch {
+      return '';
+    }
+  }
+  return '';
+}
+
+function reportAiUsage(env, fetcher, { source = 'chat', model = 'gpt-4.1-mini', usage = null, status = 'ok' }) {
+  const usageUrl = resolveUsageUrl(env);
+  if (!usageUrl) return;
+  const inTok = Math.max(0, Math.round(Number(usage?.input_tokens || 0)));
+  const outTok = Math.max(0, Math.round(Number(usage?.output_tokens || 0)));
+  const totTok = Math.max(inTok + outTok, Math.round(Number(usage?.total_tokens || 0)));
+  const headers = { 'Content-Type': 'application/json' };
+  const token = env?.LIVON_AI_USAGE_TOKEN?.trim();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  // Fire-and-forget numeric-only telemetry (never includes prompts, replies, or PII)
+  Promise.resolve()
+    .then(() =>
+      fetcher(usageUrl, {
+        method: 'POST',
+        headers,
+        signal: AbortSignal.timeout(3000),
+        body: JSON.stringify({
+          source,
+          model,
+          inputTokens: inTok,
+          outputTokens: outTok,
+          totalTokens: totTok,
+          status,
+        }),
+      })
+    )
+    .catch(() => {});
 }
 
 function buildRequest(data,env,kbText='') {
@@ -94,7 +167,8 @@ export async function handleChat(req,env={},fetcher=fetch,clientId='anonymous') 
   if(typeof message!=='string'||!message.trim()||message.length>400||typeof next!=='string'||!Object.hasOwn(followups,next)||
     !Array.isArray(history)||history.length>6||history.length%2||history.some((h,i)=>h?.role!==(i%2?'assistant':'user')||typeof h.text!=='string'||!h.text.trim()||h.text.length>(i%2?700:400)))return fail(400,'input');
   if([message,...history.map(h=>h.text)].some(s=>globalThis.careFilter(s))) return fail(422,'local_only');
-  const kbText = await loadDynamicKnowledge(env, fetcher);
+  const kbItems = await loadDynamicKnowledgeItems(env, fetcher);
+  const kbText = selectRelevantKnowledge(kbItems, message, 3600);
   const payload=buildRequest({message,history,next},env,kbText);
   if(data.noOffer===true) payload.instructions+='\n이미 신청했거나 전화를 거절했습니다. 직접 통화를 다시 요청하지 않는 한 연락처, 신청, 상담 버튼을 권유하지 말고 질문에만 답하세요.';
   try{
@@ -104,13 +178,25 @@ export async function handleChat(req,env={},fetcher=fetch,clientId='anonymous') 
       signal:typeof AbortSignal.any==='function'?AbortSignal.any([signal,req.signal]):signal,
       body:JSON.stringify(payload)
     });
-    if(!res.ok) return fail(res.status===429?429:502,'provider');
+    if(!res.ok){
+      reportAiUsage(env,fetcher,{source:'chat',model:payload.model,status:res.status===429?'rate_limited':'error'});
+      return fail(res.status===429?429:502,'provider');
+    }
     const result=await res.json();
+    reportAiUsage(env,fetcher,{
+      source:'chat',
+      model:payload.model,
+      usage:result?.usage,
+      status:result.status==='completed'?'ok':'error',
+    });
     if(result.status!=='completed')return fail(502,'incomplete');
     const content=result.output.filter(o=>o.type==='message').flatMap(o=>o.content||[]);
     if(content.some(c=>c.type==='refusal')) return fail(502,'refused');
     const reply=JSON.parse(content.filter(c=>c.type==='output_text').map(c=>c.text).join(''));
     if(!safeReply(reply)) return fail(502,'unverified');
     return json(200,{answer:reply.answer.trim(),intent:reply.intent});
-  }catch(err){return fail(err?.name==='TimeoutError'?504:502,'unavailable')}
+  }catch(err){
+    reportAiUsage(env,fetcher,{source:'chat',model:payload.model,status:err?.name==='TimeoutError'?'timeout':'error'});
+    return fail(err?.name==='TimeoutError'?504:502,'unavailable');
+  }
 }

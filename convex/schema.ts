@@ -604,4 +604,21 @@ export default defineSchema({
   })
     .index("by_status", ["status"])
     .index("by_createdAt", ["createdAt"]),
+
+  // Numeric-only OpenAI usage telemetry (never stores prompts, replies, or PII)
+  careChatAiUsageLogs: defineTable({
+    dateKey: v.string(), // YYYY-MM-DD (KST)
+    monthKey: v.string(), // YYYY-MM (KST)
+    source: v.string(), // "chat" | "kb_draft" | "test"
+    model: v.string(),
+    inputTokens: v.number(),
+    outputTokens: v.number(),
+    totalTokens: v.number(),
+    estimatedCostUsd: v.number(),
+    status: v.string(), // "ok" | "error" | "timeout" | "rate_limited"
+    createdAt: v.number(),
+  })
+    .index("by_dateKey", ["dateKey"])
+    .index("by_monthKey", ["monthKey"])
+    .index("by_createdAt", ["createdAt"]),
 });

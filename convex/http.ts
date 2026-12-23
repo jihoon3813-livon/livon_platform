@@ -254,4 +254,38 @@ http.route({
   }),
 });
 
+http.route({
+  path: "/api/care-chat-usage",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    try {
+      const body = await request.json().catch(() => ({}));
+      const expected = process.env.LIVON_AI_USAGE_TOKEN?.trim();
+      if (expected && request.headers.get("authorization") !== `Bearer ${expected}`) {
+        return new Response(JSON.stringify({ ok: false, error: "unauthorized" }), {
+          status: 401,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      await ctx.runMutation(internal.careChat.recordAiUsageInternal, {
+        source: String(body?.source || "chat"),
+        model: String(body?.model || "gpt-4.1-mini"),
+        inputTokens: Number(body?.inputTokens || 0),
+        outputTokens: Number(body?.outputTokens || 0),
+        totalTokens: Number(body?.totalTokens || 0),
+        status: String(body?.status || "ok"),
+      });
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+      });
+    } catch {
+      return new Response(JSON.stringify({ ok: false, error: "bad_request" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+  }),
+});
+
 export default http;

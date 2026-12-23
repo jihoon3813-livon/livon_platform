@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { lookupProductByModelName } from '../../../api/lookup-product.js';
 import { handleChat } from '../../../server/chat.mjs';
 import { handleLead } from '../../../server/lead.mjs';
+import { draftFaqFromNote } from '../../../api/kb-draft.js';
 
 const root = path.resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
 const port = Number(process.env.PORT || 4173);
@@ -36,6 +37,21 @@ const server = http.createServer(async (req, res) => {
   } catch {
     res.writeHead(400);
     res.end('Bad request');
+    return;
+  }
+
+  if (pathname === '/api/kb-draft' && req.method === 'POST') {
+    try {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+      const out = await draftFaqFromNote(parsed?.note, process.env, fetch);
+      res.writeHead(out.status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(out.body));
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'invalid_json' }));
+    }
     return;
   }
 
