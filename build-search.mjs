@@ -111,7 +111,12 @@ function prepare(page) {
   if (page.path === '/care') {
     const faq = '<details><summary>병원과 집에서 모두 간병을 신청할 수 있나요?<span>+</span></summary><p>병원 간병과 자택 간병 모두 상담할 수 있습니다. 희망 지역과 시작일을 알려주시면 담당자가 필요한 도움과 일정을 확인한 뒤 비용과 배정 가능 여부를 안내합니다.</p></details>' +
       '<details><summary>밤이나 주말에 신청하면 바로 배정되나요?<span>+</span></summary><p>온라인 간병 신청은 24시간 가능합니다. 신청 후 담당자가 일정과 지역을 확인하므로 접수만으로 배정이 확정되지는 않습니다.</p></details>';
-    if (!html.includes('밤이나 주말에 신청하면')) html = html.replace('<div class="faq-list">', '$&' + faq);
+    // The CMS replaces the first .faq-list after load. Keep the service
+    // questions in a sibling within the same responsive grid column.
+    if (!html.includes('밤이나 주말에 신청하면')) {
+      html = html.replace(/(<div class="faq-list">[\s\S]*?<\/div>)(\s*<\/section>)/,
+        (_, managed, end) => '<div>' + managed + '<div class="faq-list" style="border-top:0" id="care-questions">' + faq + '</div></div>' + end);
+    }
   }
   if (page.path === '/care-plus') {
     // React createRoot replaces this readable initial content on first render.
