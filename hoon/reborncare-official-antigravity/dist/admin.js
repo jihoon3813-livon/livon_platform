@@ -4652,6 +4652,7 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button type="button" class="btn btn-secondary btn-sm" id="ccSeedKbBtn">기본 정책 불러오기</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="ccBulkKbBtn">일반 FAQ 일괄 등록</button>
             <button type="button" class="btn btn-primary btn-sm" id="ccAddKbBtn">+ 지식 항목 등록</button>
           </div>
         </div>
@@ -4724,6 +4725,7 @@
       }
     });
     body.querySelector("#ccAddKbBtn")?.addEventListener("click", () => openCareChatKbModal(null, rootContainer));
+    body.querySelector("#ccBulkKbBtn")?.addEventListener("click", () => openCareChatBulkKbModal(rootContainer));
     body.querySelectorAll("[data-cc-cat]").forEach((b) => b.addEventListener("click", () => {
       careChatKbCat = b.dataset.ccCat;
       paintCareChatKbTab(body, kbItems, rootContainer);
@@ -4817,6 +4819,173 @@
         showToast(isEdit ? "지식 항목이 수정되었습니다." : "새 지식 항목이 등록되었습니다.", "success");
         await renderCareChatKnowledgeManager(rootContainer);
       } catch (err) { showToast(err.message, "error"); }
+    });
+  }
+
+  function detectClientPiiAndRisk(text) {
+    const s = String(text || "").normalize("NFKC");
+    const flags = [];
+    if (/(?:\+?82[-.\s]?|0)(?:1[016789]|2|[3-6][1-5])[-.\s)]?\d{3,4}[-.\s]?\d{4}|01[016789]\d{7,8}/.test(s)) flags.push("연락처");
+    if (/\d{6}[-.\s]?\d{7}/.test(s)) flags.push("주민번호");
+    if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(s)) flags.push("이메일");
+    if (/\d+\s*(?:병동|호실|동\s*\d+\s*호)|[가-힣]{2,10}(?:대로|로|길)\s*\d+/.test(s)) flags.push("주소·병실");
+    if (/(?:환자명|보호자명|성함|이름)\s*[:：]?\s*[가-힣]{2,4}/.test(s)) flags.push("이름");
+    if (/(?:무조건|100%|확정\s*배정|지급\s*보장|독점)/.test(s)) flags.push("확약·독점");
+    if (/(?:하루|1일|일당)\s*[0-9.,]+\s*(?:만|천)?\s*원|[0-9]+\s*만원/.test(s)) flags.push("숫자가격");
+    return flags;
+  }
+
+  function parseBulkFaqText(raw) {
+    const txt = String(raw || "").replace(/^\uFEFF/, "").trim();
+    if (!txt) return [];
+    if (txt.startsWith("[") || txt.startsWith("{")) {
+      const json = JSON.parse(txt);
+      const list = Array.isArray(json) ? json : Array.isArray(json.items) ? json.items : [json];
+      return list.map((it) => ({
+        category: String(it.category || "정책/금지").trim(),
+        title: String(it.title || it.suggestedTitle || "").trim(),
+        questionPatterns: String(it.questionPatterns || it.keywords || it.suggestedQuestion || "").trim(),
+        approvedAnswer: String(it.approvedAnswer || it.answer || it.suggestedAnswer || "").trim(),
+        priority: Number(it.priority || 70),
+      }));
+    }
+    // Simple RFC-4180 CSV / TSV line parser
+    const sep = txt.includes("\t") && !txt.includes(",") ? "\t" : ",";
+    const parseLine = (line) => {
+      const out = [];
+      let cur = "", q = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i], nx = line[i + 1];
+        if (q) {
+          if (ch === '"' && nx === '"') { cur += '"'; i++; }
+          else if (ch === '"') q = false;
+          else cur += ch;
+        } else if (ch === '"') q = true;
+        else if (ch === sep) { out.push(cur.trim()); cur = ""; }
+        else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    };
+    const lines = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return [];
+    const first = parseLine(lines[0]);
+    const isHeader = /카테고리|제목|답변|category|title/i.test(first.join(" "));
+    const startIdx = isHeader ? 1 : 0;
+    return lines.slice(startIdx).map((l) => {
+      const cols = parseLine(l);
+      return {
+        category: cols[0] || "정책/금지",
+        title: cols[1] || "",
+        questionPatterns: cols[2] || "",
+        approvedAnswer: cols[3] || "",
+        priority: Number(cols[4] || 70),
+      };
+    });
+  }
+
+  function openCareChatBulkKbModal(rootContainer) {
+    let parsedRows = [];
+    openModal(
+      "일반 FAQ 일괄 등록 (개인정보 자동 검사)",
+      `
+      <div class="lp-info-banner" style="margin-bottom:12px">
+        <span class="lp-info-icon" style="background:var(--blue)">i</span>
+        <div><b>통화로그 원문이 아닌, 일반화된 표준 FAQ만 등록하세요.</b><br>연락처·주민번호·이메일·주소·병실·이름 패턴이 감지된 행은 서버에서 자동 차단되며, 기본값은 <b>비활성(검토 대기)</b>으로 저장됩니다.</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <span style="font-size:12px;color:var(--muted)">JSON 배열 또는 CSV(<code>카테고리,제목,질문키워드,승인답변,우선순위</code>)</span>
+        <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+          .json / .csv 파일 불러오기
+          <input type="file" id="ccBulkFile" accept=".json,.csv,.tsv,.txt" hidden>
+        </label>
+      </div>
+      <textarea id="ccBulkRaw" rows="6" style="width:100%;font-family:monospace;font-size:12px" placeholder='[&#10;  {&#10;    "category": "보험/특약",&#10;    "title": "간병인지원 vs 간병인사용 보험 차이",&#10;    "questionPatterns": "지원보험, 사용보험, 청구 차이",&#10;    "approvedAnswer": "가입하신 보험이 간병인 지원형인지 사용형인지에 따라 신청·청구 절차가 달라지므로 해당 보험사 고객센터에서 먼저 확인해 주세요.",&#10;    "priority": 85&#10;  }&#10;]'></textarea>
+      <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin:10px 0;flex-wrap:wrap">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer">
+          <input type="checkbox" id="ccBulkInactive" checked>
+          <span>등록 시 <b>비활성(검토 대기)</b> 상태로 저장</span>
+        </label>
+        <button type="button" class="btn btn-secondary btn-sm" id="ccBulkPreviewBtn">미리보기 · 개인정보 검사</button>
+      </div>
+      <div id="ccBulkPreviewBox" style="margin-bottom:14px"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button type="button" class="btn btn-secondary" id="ccBulkCancel">취소</button>
+        <button type="button" class="btn btn-primary" id="ccBulkSubmit" disabled>검사 통과 항목 일괄 등록</button>
+      </div>
+      `
+    );
+
+    const previewBox = modalBodyEl.querySelector("#ccBulkPreviewBox");
+    const submitBtn = modalBodyEl.querySelector("#ccBulkSubmit");
+
+    const runPreview = () => {
+      try {
+        parsedRows = parseBulkFaqText(modalBodyEl.querySelector("#ccBulkRaw").value);
+      } catch (err) {
+        parsedRows = [];
+        submitBtn.disabled = true;
+        previewBox.innerHTML = `<div class="empty-box" style="color:var(--danger)">형식 오류: JSON 또는 CSV 문법을 확인해 주세요.</div>`;
+        return;
+      }
+      if (!parsedRows.length) {
+        submitBtn.disabled = true;
+        previewBox.innerHTML = `<div class="empty-box">인식된 FAQ 항목이 없습니다.</div>`;
+        return;
+      }
+      let safeCount = 0;
+      let piiBlockedCount = 0;
+      const rowsHtml = parsedRows.slice(0, 100).map((r, i) => {
+        const flags = detectClientPiiAndRisk(`${r.title} ${r.questionPatterns} ${r.approvedAnswer}`);
+        const hasPii = flags.some((f) => ["연락처", "주민번호", "이메일", "주소·병실", "이름"].includes(f));
+        const missing = !r.title || !r.approvedAnswer;
+        if (hasPii || missing) piiBlockedCount++;
+        else safeCount++;
+        const statusBadge = missing
+          ? `<span class="badge status-cancelled">필수누락</span>`
+          : hasPii
+          ? `<span class="badge status-cancelled">PII차단:${escapeHtml(flags.join(","))}</span>`
+          : flags.length
+          ? `<span class="badge status-hold">주의:${escapeHtml(flags.join(","))}</span>`
+          : `<span class="badge status-completed">통과</span>`;
+        return `<tr><td>${i + 1}</td><td>${statusBadge}</td><td><span class="lp-cat-pill">${escapeHtml(r.category)}</span></td><td><b>${escapeHtml(r.title || "-")}</b></td><td style="font-size:11.5px;max-width:260px">${escapeHtml((r.approvedAnswer || "-").slice(0, 90))}</td></tr>`;
+      }).join("");
+
+      previewBox.innerHTML = `
+        <p style="font-size:12.5px;margin:0 0 8px">총 <b>${parsedRows.length}건</b> 중 등록 가능 <b>${safeCount}건</b> · 차단(PII/누락) <b style="color:var(--danger)">${piiBlockedCount}건</b></p>
+        <div class="table-wrap" style="max-height:240px;overflow:auto">
+          <table class="data-table"><thead><tr><th>#</th><th>검사</th><th>카테고리</th><th>제목</th><th>답변 미리보기</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+        </div>`;
+      submitBtn.disabled = safeCount === 0;
+    };
+
+    modalBodyEl.querySelector("#ccBulkFile")?.addEventListener("change", async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      modalBodyEl.querySelector("#ccBulkRaw").value = (await f.text()).slice(0, 120000);
+      runPreview();
+    });
+    modalBodyEl.querySelector("#ccBulkPreviewBtn")?.addEventListener("click", runPreview);
+    modalBodyEl.querySelector("#ccBulkCancel")?.addEventListener("click", closeModal);
+    submitBtn?.addEventListener("click", async () => {
+      submitBtn.disabled = true;
+      try {
+        const res = await cm("careChat:bulkSaveKnowledge", {
+          token: adminToken,
+          sourceLabel: "일반 FAQ 일괄 등록",
+          defaultInactive: modalBodyEl.querySelector("#ccBulkInactive").checked,
+          items: parsedRows.slice(0, 100),
+        });
+        closeModal();
+        showToast(
+          `등록 ${res.inserted}건 · 중복스킵 ${res.skippedDuplicates}건 · PII차단 ${res.blockedPiiCount}건 (${res.savedInactive ? "비활성 대기" : "즉시 활성"})`,
+          "success"
+        );
+        await renderCareChatKnowledgeManager(rootContainer);
+      } catch (err) {
+        submitBtn.disabled = false;
+        showToast(err.message, "error");
+      }
     });
   }
 

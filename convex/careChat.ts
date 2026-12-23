@@ -333,6 +333,81 @@ export const deleteKnowledge = mutation({
   },
 });
 
+export const bulkSaveKnowledge = mutation({
+  args: {
+    token: v.string(),
+    sourceLabel: v.optional(v.string()),
+    defaultInactive: v.optional(v.boolean()),
+    items: v.array(
+      v.object({
+        category: v.string(),
+        title: v.string(),
+        questionPatterns: v.string(),
+        approvedAnswer: v.string(),
+        priority: v.optional(v.number()),
+      })
+    ),
+  },
+  handler: async (ctx, args) => {
+    await assertAdminToken(ctx, args.token);
+    const existing = await ctx.db.query("careChatKnowledge").collect();
+    const existingTitles = new Set(existing.map((r) => r.title.trim().toLowerCase()));
+    const now = Date.now();
+    const isActive = args.defaultInactive === false;
+    const sourceLabel = (args.sourceLabel || "일반 FAQ 일괄 등록").trim().slice(0, 80);
+
+    let inserted = 0;
+    let skippedDuplicates = 0;
+    let blockedPiiCount = 0;
+    let invalidCount = 0;
+
+    for (const raw of args.items.slice(0, 100)) {
+      const title = String(raw.title || "").trim().slice(0, 100);
+      const questionPatterns = String(raw.questionPatterns || "").trim().slice(0, 300);
+      const answerRaw = String(raw.approvedAnswer || "").trim();
+      if (!title || !answerRaw) {
+        invalidCount++;
+        continue;
+      }
+
+      // Reject any item containing detectable PII (never silently accept raw transcripts)
+      const piiCheck =
+        redactPiiText(title).count +
+        redactPiiText(questionPatterns).count +
+        redactPiiText(answerRaw).count;
+      if (piiCheck > 0) {
+        blockedPiiCount++;
+        continue;
+      }
+
+      const normTitle = title.toLowerCase();
+      if (existingTitles.has(normTitle)) {
+        skippedDuplicates++;
+        continue;
+      }
+
+      const category = ALLOWED_CATEGORIES.includes(raw.category) ? raw.category : "정책/금지";
+      await ctx.db.insert("careChatKnowledge", {
+        category,
+        title,
+        questionPatterns,
+        approvedAnswer: answerRaw.slice(0, 1200),
+        sourceType: "manual",
+        sourceLabel,
+        priority: Math.min(100, Math.max(1, Number(raw.priority || 70))),
+        isActive,
+        updatedBy: "관리자(일괄등록)",
+        createdAt: now,
+        updatedAt: now,
+      });
+      existingTitles.add(normTitle);
+      inserted++;
+    }
+
+    return { ok: true, inserted, skippedDuplicates, blockedPiiCount, invalidCount, savedInactive: !isActive };
+  },
+});
+
 // ── Admin Feedback Stats ──
 
 export const getFeedbackStats = query({
