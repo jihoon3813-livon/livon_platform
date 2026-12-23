@@ -16,6 +16,11 @@ const trackingMetaFields = {
   utmSource: v.optional(v.string()),
   utmMedium: v.optional(v.string()),
   utmCampaign: v.optional(v.string()),
+  adLinkCode: v.optional(v.string()),
+  adChannel: v.optional(v.string()),
+  adCampaign: v.optional(v.string()),
+  adType: v.optional(v.string()),
+  adPartnerName: v.optional(v.string()),
   ip: v.optional(v.string()),
   sessionId: v.optional(v.string()),
   priority: v.optional(v.string()),
@@ -35,6 +40,14 @@ export default defineSchema({
     productCode: v.optional(v.string()),
     productName: v.optional(v.string()),
     selectedOption: v.optional(v.string()),
+    // Care-chat callback metadata (no fabricated names; atomic idempotency via externalId)
+    externalId: v.optional(v.string()),
+    requestType: v.optional(v.string()), // "care_callback"
+    preferredWindow: v.optional(v.string()), // "any" | "am" | "pm"
+    consentVersion: v.optional(v.string()),
+    consentAcceptedAt: v.optional(v.string()),
+    creative: v.optional(v.string()), // "direct" | "weekend_feed" | ...
+    channelSource: v.optional(v.string()), // "web_chat" | "instagram_landing"
     status: v.string(),
     requestCode: v.string(),
     createdAt: v.number(),
@@ -42,8 +55,19 @@ export default defineSchema({
   })
     .index("by_phone", ["phone"])
     .index("by_requestCode", ["requestCode"])
+    .index("by_externalId", ["externalId"])
     .index("by_status", ["status"])
     .index("by_createdAt", ["createdAt"]),
+
+  careCallbackReceipts: defineTable({
+    externalId: v.string(),
+    payloadFingerprint: v.string(),
+    receiptId: v.string(),
+    careRequestId: v.id("careRequests"),
+    consentAcceptedAt: v.string(),
+    notificationStatus: v.string(), // "enqueued" | "skipped"
+    createdAt: v.number(),
+  }).index("by_externalId", ["externalId"]),
 
   careRegistrations: defineTable({
     receiverName: v.string(),
@@ -276,6 +300,19 @@ export default defineSchema({
     memo: v.optional(v.string()),
     isActive: v.boolean(),
     sourceSlug: v.optional(v.string()), // "main" or cloned slug
+    // KCC-style base landing & ad-channel link fields
+    pageKind: v.optional(v.string()), // "base" | "ad_link" | "custom_clone"
+    category: v.optional(v.string()), // 상품군/카테고리
+    baseUrl: v.optional(v.string()), // 예: "/", "/smartcare", "/smartcare60"
+    description: v.optional(v.string()), // 간단 소개
+    baseLandingId: v.optional(v.id("landingPages")),
+    baseLandingSlug: v.optional(v.string()),
+    adCode: v.optional(v.string()), // ?ch=xxxxx 단축 추적 코드
+    adChannel: v.optional(v.string()), // 광고채널명 (예: 인스타그램, 네이버 검색광고)
+    adCampaign: v.optional(v.string()), // 광고 캠페인/링크 구분명
+    adType: v.optional(v.string()), // 광고 유형/지면 (검색광고, 배너·피드 등)
+    partnerId: v.optional(v.id("partners")),
+    partnerName: v.optional(v.string()), // 귀속 파트너 ("직영" 또는 파트너명)
     metaTitle: v.optional(v.string()),
     metaDescription: v.optional(v.string()),
     heroOverride: v.optional(
@@ -330,6 +367,7 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_slug", ["slug"])
+    .index("by_adCode", ["adCode"])
     .index("by_createdAt", ["createdAt"]),
 
   visitorLogs: defineTable({
@@ -349,6 +387,11 @@ export default defineSchema({
     utmCampaign: v.optional(v.string()),
     utmTerm: v.optional(v.string()),
     utmContent: v.optional(v.string()),
+    adLinkCode: v.optional(v.string()),
+    adChannel: v.optional(v.string()),
+    adCampaign: v.optional(v.string()),
+    adType: v.optional(v.string()),
+    adPartnerName: v.optional(v.string()),
     deviceType: v.string(), // PC, Mobile, Tablet
     os: v.string(),
     browser: v.string(),
@@ -362,6 +405,7 @@ export default defineSchema({
     .index("by_dateKey", ["dateKey"])
     .index("by_timestamp", ["timestamp"])
     .index("by_landingSlug", ["landingSlug"])
+    .index("by_adLinkCode", ["adLinkCode"])
     .index("by_sessionId", ["sessionId"])
     .index("by_ip", ["ip"]),
 
@@ -515,4 +559,66 @@ export default defineSchema({
     allowSelfSignup: v.boolean(),
     updatedAt: v.number(),
   }).index("by_serviceType", ["serviceType"]),
+
+  // ── Care-Chat Knowledge Base, Anonymous Feedback & Slack Curation ──
+  careChatKnowledge: defineTable({
+    category: v.string(), // "비용/견적" | "보험/특약" | "배정/일정" | "병원/재택" | "간병인/교육" | "AI간병일지" | "정책/금지"
+    title: v.string(),
+    questionPatterns: v.string(), // 쉼표 구분 핵심 질문/키워드
+    approvedAnswer: v.string(), // 승인된 표준 답변 가이드 (개인정보·확약 금지)
+    sourceType: v.string(), // "manual" | "slack_curated"
+    sourceLabel: v.optional(v.string()), // 예: "#cs-상담전사 · 2026-12"
+    priority: v.number(),
+    isActive: v.boolean(),
+    updatedBy: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_isActive", ["isActive"])
+    .index("by_category", ["category"]),
+
+  careChatFeedback: defineTable({
+    dateKey: v.string(), // YYYY-MM-DD (KST)
+    rating: v.string(), // "up" | "down"
+    reasonTag: v.optional(v.string()), // allowlisted tag only (no free text)
+    intent: v.string(), // match | cost | diary | insurance | contact | general | medical
+    sourceMode: v.string(), // "ai" | "local"
+    creative: v.string(), // direct | weekend_feed | ...
+    adLinkCode: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_dateKey", ["dateKey"])
+    .index("by_rating", ["rating"]),
+
+  careChatSlackCandidates: defineTable({
+    category: v.string(),
+    suggestedTitle: v.string(),
+    suggestedQuestion: v.string(), // PII-masked only
+    suggestedAnswer: v.string(), // PII-masked only
+    redactedCount: v.number(),
+    sourceLabel: v.string(), // 예: "슬랙 JSON 업로드" | "슬랙 채널 웹훅"
+    status: v.string(), // "pending" | "approved" | "rejected"
+    promotedKnowledgeId: v.optional(v.id("careChatKnowledge")),
+    createdAt: v.number(),
+    reviewedAt: v.optional(v.number()),
+  })
+    .index("by_status", ["status"])
+    .index("by_createdAt", ["createdAt"]),
+
+  // Numeric-only OpenAI usage telemetry (never stores prompts, replies, or PII)
+  careChatAiUsageLogs: defineTable({
+    dateKey: v.string(), // YYYY-MM-DD (KST)
+    monthKey: v.string(), // YYYY-MM (KST)
+    source: v.string(), // "chat" | "kb_draft" | "test"
+    model: v.string(),
+    inputTokens: v.number(),
+    outputTokens: v.number(),
+    totalTokens: v.number(),
+    estimatedCostUsd: v.number(),
+    status: v.string(), // "ok" | "error" | "timeout" | "rate_limited"
+    createdAt: v.number(),
+  })
+    .index("by_dateKey", ["dateKey"])
+    .index("by_monthKey", ["monthKey"])
+    .index("by_createdAt", ["createdAt"]),
 });

@@ -138,25 +138,25 @@ export function classifyChannel(referrer: string, utmSource?: string, utmMedium?
   }
 
   const combined = `${src} ${domain}`;
-  if (combined.includes("naver") || combined.includes("search.naver") || combined.includes("blog.naver") || combined.includes("m.naver")) {
+  if (combined.includes("naver") || combined.includes("네이버") || combined.includes("search.naver") || combined.includes("blog.naver") || combined.includes("m.naver")) {
     return { channel: "naver", referrerDomain: domain || "naver.com" };
   }
-  if (combined.includes("google") || combined.includes("gclid")) {
+  if (combined.includes("google") || combined.includes("구글") || combined.includes("gclid")) {
     return { channel: "google", referrerDomain: domain || "google.com" };
   }
-  if (combined.includes("kakao") || combined.includes("daum.net") && src.includes("kakao") || combined.includes("kakaotalk")) {
+  if (combined.includes("kakao") || combined.includes("카카오") || (combined.includes("daum.net") && src.includes("kakao")) || combined.includes("kakaotalk")) {
     return { channel: "kakao", referrerDomain: domain || "kakao.com" };
   }
-  if (combined.includes("daum") || combined.includes("zum")) {
+  if (combined.includes("daum") || combined.includes("다음") || combined.includes("zum")) {
     return { channel: "daum", referrerDomain: domain || "daum.net" };
   }
-  if (combined.includes("instagram") || combined.includes("facebook") || combined.includes("fb.") || combined.includes("meta") || combined.includes("threads")) {
+  if (combined.includes("instagram") || combined.includes("인스타") || combined.includes("facebook") || combined.includes("페이스북") || combined.includes("fb.") || combined.includes("meta") || combined.includes("메타") || combined.includes("threads")) {
     return { channel: "social", referrerDomain: domain || "instagram/meta" };
   }
-  if (combined.includes("youtube") || combined.includes("youtu.be")) {
+  if (combined.includes("youtube") || combined.includes("유튜브") || combined.includes("youtu.be")) {
     return { channel: "youtube", referrerDomain: domain || "youtube.com" };
   }
-  if (combined.includes("karrot") || combined.includes("daangn")) {
+  if (combined.includes("karrot") || combined.includes("daangn") || combined.includes("당근")) {
     return { channel: "daangn", referrerDomain: domain || "daangn.com" };
   }
   if (src || med) {

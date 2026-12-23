@@ -44,6 +44,10 @@
           sessionStorage.setItem("livon_sid", sid);
           localStorage.setItem("livon_vid", vid);
           const p = new URLSearchParams(window.location.search);
+          const ch = (p.get("ch") || "").trim().toLowerCase();
+          if (ch) try { sessionStorage.setItem("livon_ad_code", ch); } catch {}
+          let savedCh = "";
+          try { savedCh = sessionStorage.getItem("livon_ad_code") || ""; } catch {}
           fetch(siteUrl + "/api/track", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -56,6 +60,7 @@
               utmSource: p.get("utm_source") || undefined,
               utmMedium: p.get("utm_medium") || undefined,
               utmCampaign: p.get("utm_campaign") || undefined,
+              adCode: ch || savedCh || undefined,
               userAgent: navigator.userAgent || "",
               screenSize: (window.screen?.width || 0) + "x" + (window.screen?.height || 0),
               language: navigator.language || ""

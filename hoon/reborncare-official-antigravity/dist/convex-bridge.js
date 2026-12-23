@@ -93,6 +93,7 @@
       utmCampaign: params.get("utm_campaign") || savedMeta.utmCampaign || "",
       utmTerm: params.get("utm_term") || savedMeta.utmTerm || "",
       utmContent: params.get("utm_content") || savedMeta.utmContent || "",
+      adCode: (params.get("ch") || savedMeta.adCode || "").trim().toLowerCase(),
     };
 
     try {
@@ -174,6 +175,7 @@
       utmCampaign: trackingState.utmCampaign || undefined,
       utmTerm: trackingState.utmTerm || undefined,
       utmContent: trackingState.utmContent || undefined,
+      adCode: trackingState.adCode || undefined,
       userAgent: navigator.userAgent || "",
       screenSize: `${window.screen?.width || 0}x${window.screen?.height || 0}`,
       language: navigator.language || "",
@@ -209,6 +211,7 @@
         utmCampaign: payload.utmCampaign,
         utmTerm: payload.utmTerm,
         utmContent: payload.utmContent,
+        adCode: payload.adCode,
         userAgent: payload.userAgent,
         screenSize: payload.screenSize,
         language: payload.language,
@@ -378,6 +381,7 @@
       utmSource: trackingState.utmSource || undefined,
       utmMedium: trackingState.utmMedium || undefined,
       utmCampaign: trackingState.utmCampaign || undefined,
+      adCode: trackingState.adCode || undefined,
       ip: trackingState.ip || undefined,
       sessionId: trackingState.sessionId || undefined,
     };

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110">
+<defs>
+ <linearGradient id="p" x1=".42" y1=".02" x2=".56" y2="1"><stop stop-color="#ffbdd2"/><stop offset=".37" stop-color="#ff8aae"/><stop offset=".74" stop-color="#ff739c"/><stop offset="1" stop-color="#e74f82"/></linearGradient>
+ <radialGradient id="h" cx=".42" cy=".33" r=".68"><stop stop-color="#ffb2c7"/><stop offset=".8" stop-color="#fd7ca0" stop-opacity=".2"/><stop offset="1" stop-color="#da376b" stop-opacity=".5"/></radialGradient>
+ <filter id="soft" x="-50%" y="-80%" width="200%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
+ <linearGradient id="star" x2=".1" y2="1"><stop stop-color="#ffdf90"/><stop offset="1" stop-color="#ffb448"/></linearGradient>
+ <path id="body" d="M74 94C67 92 32 67 28 46C21 13 56 4 73 23Q75 25 77 23C96 3 130 15 122 47C117 68 86 92 78 94Q76 95 74 94Z"/>
+ <path id="tw" d="M0 -12Q1.9 -2 9 0Q2 2 0 12Q-2 2 -9 0Q-2 -2 0 -12Z"/>
+</defs>
+<ellipse cx="76" cy="102" rx="24" ry="2.3" fill="#dc7595" opacity=".32" filter="url(#soft)"/>
+<use href="#body" fill="url(#p)"/><use href="#body" fill="url(#h)"/>
+<path d="M34 42Q38 7 72 26Q43 19 34 42M79 26Q108 2 119 34Q103 15 79 26" fill="#fff4f8" opacity=".7" filter="url(#soft)"/>
+<path d="M37 37Q39 29 48 26" fill="none" stroke="white" opacity=".8" stroke-width="4.6" stroke-linecap="round"/>
+<ellipse cx="54" cy="25" rx="2.4" ry="1.8" fill="white" opacity=".85"/>
+<ellipse cx="49" cy="59" rx="8" ry="4.5" fill="#fc5280" filter="url(#soft)"/><ellipse cx="101" cy="59" rx="8" ry="4.5" fill="#fc5280" filter="url(#soft)"/>
+<g fill="#602e41"><ellipse cx="56" cy="49" rx="3.7" ry="5.4"/><ellipse cx="94" cy="49" rx="3.7" ry="5.4"/></g>
+<path d="M68 55C71 62.4 79 62.4 82 55" fill="none" stroke="#602e41" stroke-width="3.3" stroke-linecap="round"/>
+<use href="#tw" fill="url(#star)" transform="translate(13 52) scale(1.15)"/><use href="#tw" fill="url(#star)" transform="translate(132 21) scale(1.12)"/><use href="#tw" fill="#ff9bbb" transform="translate(128 67) scale(.78)"/><circle cx="20" cy="24" r="3" fill="#ffb3c6"/><circle cx="145" cy="43" r="2.2" fill="#ffc46b"/></svg>

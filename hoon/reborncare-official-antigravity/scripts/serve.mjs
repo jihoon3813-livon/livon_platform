@@ -3,6 +3,9 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lookupProductByModelName } from '../../../api/lookup-product.js';
+import { handleChat } from '../../../server/chat.mjs';
+import { handleLead } from '../../../server/lead.mjs';
+import { draftFaqFromNote } from '../../../api/kb-draft.js';
 
 const root = path.resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
 const port = Number(process.env.PORT || 4173);
@@ -26,19 +29,64 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 const server = http.createServer(async (req, res) => {
-  if (!['GET', 'HEAD'].includes(req.method)) {
-    res.writeHead(405, { Allow: 'GET, HEAD' });
-    res.end();
-    return;
-  }
   let pathname;
   let reqUrl;
   try {
-    reqUrl = new URL(req.url, 'http://localhost');
+    reqUrl = new URL(req.url, `http://127.0.0.1:${port}`);
     pathname = decodeURIComponent(reqUrl.pathname);
   } catch {
     res.writeHead(400);
     res.end('Bad request');
+    return;
+  }
+
+  if (pathname === '/api/kb-draft' && req.method === 'POST') {
+    try {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+      const out = await draftFaqFromNote(parsed?.note, process.env, fetch);
+      res.writeHead(out.status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(out.body));
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'invalid_json' }));
+    }
+    return;
+  }
+
+  if (pathname === '/api/chat' || pathname === '/api/consultations') {
+    try {
+      const chunks = [];
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        for await (const chunk of req) chunks.push(chunk);
+      }
+      const headers = new Headers();
+      for (const [k, v] of Object.entries(req.headers || {})) {
+        if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : String(v));
+      }
+      const host = req.headers.host || `127.0.0.1:${port}`;
+      const webReq = new Request(`http://${host}${req.url}`, {
+        method: req.method,
+        headers,
+        body: req.method === 'GET' || req.method === 'HEAD' ? undefined : Buffer.concat(chunks),
+      });
+      const webRes = pathname === '/api/chat'
+        ? await handleChat(webReq, process.env, fetch, req.socket?.remoteAddress || 'local')
+        : await handleLead(webReq, process.env, fetch, req.socket?.remoteAddress || 'local');
+      res.statusCode = webRes.status;
+      webRes.headers.forEach((v, k) => res.setHeader(k, v));
+      res.end(Buffer.from(await webRes.arrayBuffer()));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: err.message || 'server_error' }));
+    }
+    return;
+  }
+
+  if (!['GET', 'HEAD'].includes(req.method)) {
+    res.writeHead(405, { Allow: 'GET, HEAD' });
+    res.end();
     return;
   }
 
@@ -73,6 +121,8 @@ const server = http.createServer(async (req, res) => {
     pathname = '/smartcare60/index.html';
   } else if (routePath === '/hyodo' || routePath === '/hyodo/') {
     pathname = '/hyodo/index.html';
+  } else if (routePath === '/care-chat' || routePath === '/care-chat/') {
+    pathname = '/care-chat/index.html';
   } else if (routePath === '/admin' || routePath === '/admin/') {
     pathname = '/admin.html';
   } else if (routePath === '/partner' || routePath === '/partner/') {

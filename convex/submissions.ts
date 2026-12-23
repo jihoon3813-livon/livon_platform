@@ -1,4 +1,4 @@
-import { internalAction, mutation, MutationCtx } from "./_generated/server";
+import { internalAction, internalMutation, mutation, MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { classifyChannel } from "./defaults";
@@ -116,6 +116,7 @@ const optionalTrackingArgs = {
   utmSource: v.optional(v.string()),
   utmMedium: v.optional(v.string()),
   utmCampaign: v.optional(v.string()),
+  adCode: v.optional(v.string()),
   ip: v.optional(v.string()),
   sessionId: v.optional(v.string()),
 };
@@ -128,6 +129,7 @@ async function buildTrackingMeta(
     utmSource?: string;
     utmMedium?: string;
     utmCampaign?: string;
+    adCode?: string;
     ip?: string;
     sessionId?: string;
   },
@@ -141,6 +143,12 @@ async function buildTrackingMeta(
     landingName = "리본 AI홈케어";
   } else if (slug === "smartcare60") {
     landingName = "리본 AI홈케어 60";
+  } else if (slug === "hyodo") {
+    landingName = "효도한팩";
+  } else if (slug === "lifecare") {
+    landingName = "라이프케어";
+  } else if (slug === "care-plus") {
+    landingName = "케어플러스";
   }
   if (slug !== "main") {
     const lp = await ctx.db
@@ -158,6 +166,12 @@ async function buildTrackingMeta(
     args.utmMedium
   ).channel;
 
+  let resolvedAdCode = (args.adCode || "").trim().toLowerCase();
+  let resolvedAdChannel = "";
+  let resolvedAdCampaign = "";
+  let resolvedAdType = "";
+  let resolvedAdPartnerName = "";
+
   if (args.sessionId) {
     const recentLogs = await ctx.db
       .query("visitorLogs")
@@ -170,12 +184,39 @@ async function buildTrackingMeta(
       if (!resolvedIp && latestLog.ip) resolvedIp = latestLog.ip;
       if (!resolvedRef && latestLog.referrer) resolvedRef = latestLog.referrer;
       if (latestLog.channel) resolvedChannel = latestLog.channel;
+      if (!resolvedAdCode && latestLog.adLinkCode) {
+        resolvedAdCode = latestLog.adLinkCode;
+      }
+      const adLog = recentLogs.find((l) => l.adLinkCode);
+      if (adLog) {
+        if (!resolvedAdCode && adLog.adLinkCode) resolvedAdCode = adLog.adLinkCode;
+        resolvedAdChannel = adLog.adChannel || resolvedAdChannel;
+        resolvedAdCampaign = adLog.adCampaign || resolvedAdCampaign;
+        resolvedAdType = adLog.adType || resolvedAdType;
+        resolvedAdPartnerName = adLog.adPartnerName || resolvedAdPartnerName;
+      }
 
       await ctx.db.patch(latestLog._id, {
         converted: true,
         conversionCode,
         conversionType,
       });
+    }
+  }
+
+  if (resolvedAdCode && !resolvedAdChannel) {
+    const adDoc = await ctx.db
+      .query("landingPages")
+      .withIndex("by_adCode", (q) => q.eq("adCode", resolvedAdCode))
+      .first();
+    if (adDoc) {
+      resolvedAdChannel = adDoc.adChannel || "";
+      resolvedAdCampaign = adDoc.adCampaign || adDoc.name || "";
+      resolvedAdType = adDoc.adType || "";
+      resolvedAdPartnerName = adDoc.partnerName || "직영";
+      if (adDoc.adChannel) {
+        resolvedChannel = classifyChannel("", adDoc.adChannel, adDoc.adType).channel;
+      }
     }
   }
 
@@ -187,6 +228,11 @@ async function buildTrackingMeta(
     utmSource: args.utmSource?.trim() || undefined,
     utmMedium: args.utmMedium?.trim() || undefined,
     utmCampaign: args.utmCampaign?.trim() || undefined,
+    adLinkCode: resolvedAdCode || undefined,
+    adChannel: resolvedAdChannel || undefined,
+    adCampaign: resolvedAdCampaign || undefined,
+    adType: resolvedAdType || undefined,
+    adPartnerName: resolvedAdPartnerName || undefined,
     ip: resolvedIp || undefined,
     sessionId: args.sessionId?.trim() || undefined,
     priority: "normal",
@@ -417,5 +463,134 @@ export const submitPartnerInquiry = mutation({
       message: args.message.trim(),
     });
     return { id, requestCode, status: "pending" };
+  },
+});
+
+const WINDOW_LABELS: Record<string, string> = {
+  any: "평일 중 언제든",
+  am: "평일 오전 9시~12시",
+  pm: "평일 오후 1시~6시",
+};
+
+export const upsertCareCallback = internalMutation({
+  args: {
+    externalId: v.string(),
+    channel: v.union(v.literal("web_chat"), v.literal("instagram_landing")),
+    creative: v.union(
+      v.literal("direct"),
+      v.literal("weekend_feed"),
+      v.literal("weekend_story"),
+      v.literal("diary_feed"),
+      v.literal("diary_story")
+    ),
+    phone: v.string(),
+    preferredWindow: v.union(v.literal("any"), v.literal("am"), v.literal("pm")),
+    consentVersion: v.string(),
+    consentAcceptedAt: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const cleanPhone = normalizePhone(args.phone);
+    if (!/^010[1-9]\d{7}$/.test(cleanPhone)) {
+      return { status: "invalid" as const, reason: "invalid_phone" };
+    }
+    if (args.consentVersion !== "callback-v1.0") {
+      return { status: "invalid" as const, reason: "invalid_consent_version" };
+    }
+
+    const fingerprint = JSON.stringify([
+      args.channel,
+      args.creative,
+      cleanPhone,
+      args.preferredWindow,
+      args.consentVersion,
+    ]);
+
+    const existingReceipt = await ctx.db
+      .query("careCallbackReceipts")
+      .withIndex("by_externalId", (q) => q.eq("externalId", args.externalId))
+      .first();
+
+    if (existingReceipt) {
+      if (existingReceipt.payloadFingerprint !== fingerprint) {
+        return { status: "conflict" as const, externalId: args.externalId };
+      }
+      return {
+        status: "duplicate" as const,
+        externalId: args.externalId,
+        receiptId: existingReceipt.receiptId,
+      };
+    }
+
+    const now = Date.now();
+    const receiptId = makeRequestCode("LC");
+    const windowLabel = WINDOW_LABELS[args.preferredWindow] || "평일 중 언제든";
+    const isIg = args.channel === "instagram_landing";
+
+    const careRequestId = await ctx.db.insert("careRequests", {
+      name: "", // Never fabricate a fake real name
+      phone: cleanPhone,
+      region: "전화 상담 요청",
+      preferredStartDate: windowLabel,
+      message: isIg
+        ? `[AI 간병 상담 · 인스타] 희망 통화: ${windowLabel} · 소재: ${args.creative}`
+        : `[AI 간병 상담 · 웹] 희망 통화: ${windowLabel}`,
+      productCode: "LIVON_CARE_CHAT",
+      productName: "리본케어 AI 간병 상담",
+      selectedOption: windowLabel,
+      externalId: args.externalId,
+      requestType: "care_callback",
+      preferredWindow: args.preferredWindow,
+      consentVersion: args.consentVersion,
+      consentAcceptedAt: args.consentAcceptedAt,
+      creative: args.creative,
+      channelSource: args.channel,
+      status: "pending",
+      requestCode: receiptId,
+      createdAt: now,
+      landingSlug: "care-chat",
+      landingName: "리본케어 AI 간병 상담",
+      channel: isIg ? "social" : "direct",
+      utmSource: isIg ? "instagram" : undefined,
+      utmMedium: isIg ? "paid_social" : undefined,
+      utmCampaign: isIg ? "livon_care_chat" : undefined,
+      adChannel: isIg ? "인스타그램 (AI상담)" : "웹 AI상담",
+      adCampaign: isIg ? args.creative : "direct",
+      priority: "normal",
+      updatedAt: now,
+      statusHistory: [
+        {
+          status: "pending",
+          note: `AI 간병 상담 콜백 접수 (${args.channel} / ${args.creative})`,
+          changedBy: "시스템",
+          changedAt: now,
+        },
+      ],
+    });
+
+    await ctx.db.insert("careCallbackReceipts", {
+      externalId: args.externalId,
+      payloadFingerprint: fingerprint,
+      receiptId,
+      careRequestId,
+      consentAcceptedAt: args.consentAcceptedAt,
+      notificationStatus: "enqueued",
+      createdAt: now,
+    });
+
+    // Enqueue notification once on created only (failure does not duplicate lead)
+    await ctx.scheduler.runAfter(0, internal.submissions.notifyDiscordWebhook, {
+      category: "간병 전화 상담",
+      code: receiptId,
+      name: "(미입력 · 전화 상담)",
+      phone: cleanPhone,
+      source: isIg ? `인스타 랜딩 (${args.creative})` : "웹 AI 상담",
+      option: windowLabel,
+    });
+
+    return {
+      status: "created" as const,
+      externalId: args.externalId,
+      receiptId,
+    };
   },
 });

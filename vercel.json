@@ -1,10 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "node build-search.mjs",
-  "headers": [
-    { "source": "/:product(care|membership|lifecare|care-plus|smartcare|smartcare60|hyodo)/s", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }] },
-    { "source": "/:prefix(l|lp)/:slug/s", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }] }
-  ],
   "outputDirectory": "hoon/reborncare-official-antigravity/dist",
   "rewrites": [
     { "source": "/care", "destination": "/membership.html" },
@@ -27,6 +23,8 @@
     { "source": "/hyodo/", "destination": "/hyodo/index.html" },
     { "source": "/hyodo/s", "destination": "/hyodo/index.html" },
     { "source": "/hyodo/s/", "destination": "/hyodo/index.html" },
+    { "source": "/care-chat", "destination": "/care-chat/index.html" },
+    { "source": "/care-chat/", "destination": "/care-chat/index.html" },
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/admin/", "destination": "/admin.html" },
     { "source": "/partner", "destination": "/partner.html" },
@@ -53,5 +51,27 @@
     { "source": "/lp/:slug", "destination": "/membership.html" },
     { "source": "/lp/:slug/s", "destination": "/membership.html" },
     { "source": "/lp/:slug/s/", "destination": "/membership.html" }
+  ],
+  "functions": {
+    "api/chat.js": { "maxDuration": 30 },
+    "api/consultations.js": { "maxDuration": 15 },
+    "api/kb-draft.js": { "maxDuration": 30 }
+  },
+  "headers": [
+    {
+      "source": "/:product(care|membership|lifecare|care-plus|smartcare|smartcare60|hyodo)/s",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
+    },
+    {
+      "source": "/:prefix(l|lp)/:slug/s",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
+    },
+    {
+      "source": "/care-chat/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    }
   ]
 }
