@@ -254,3 +254,11 @@ a.btn,a.outline{display:inline-flex;align-items:center;justify-content:center;li
 .inchat #adQuestion{display:none}
 @media(max-width:540px){.reply .promptHead strong{font-size:1rem}.callbackPrompt{padding:16px;border-radius:19px}.callbackPrompt p{font-size:.9rem}.callbackPrompt>div:last-child{gap:4px;justify-content:space-between}.callbackPrompt button.btn{padding:0 13px;font-size:.9rem}.callbackPrompt button.plain{font-size:.85rem}.legalRow{gap:5px}.legalRow .agree{font-size:.86rem}.legalRow .agree input{width:17px;height:17px}#legalMore{font-size:.82rem}.inchat #composer{z-index:1}#adQuestion{font-size:.87rem}}
 @media(max-width:360px){.callbackPrompt>div:last-child button{width:100%}.legalRow{flex-wrap:wrap}}
+
+.fbWrap{display:inline-flex;align-items:center;gap:5px;margin-left:8px}
+.fbBtn{width:auto!important;height:auto!important;padding:4px 9px!important;border-radius:999px!important;border:1px solid #e6dee1!important;background:#fff!important;color:#6c5c63!important;font-size:11.5px!important;font-weight:600!important;line-height:1.2;white-space:nowrap}
+.fbBtn:hover{border-color:#d96d9b!important;color:#c93d7c!important;background:#fff5f9!important}
+.fbDone{font-size:11.5px;color:#0a6b5b;font-weight:600}
+.fbReasons{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fbReasons button{padding:5px 10px;border-radius:999px;border:1px solid #e5d6dc;background:#fff9fb;color:#7a4259;font-size:11.5px;font-weight:600;cursor:pointer}
+.fbReasons button:hover{border-color:#d96d9b;background:#ffeef5;color:#b8316d}

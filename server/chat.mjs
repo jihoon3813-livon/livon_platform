@@ -35,11 +35,36 @@ function safeReply(content){
   const compact = a.normalize('NFKC').replace(/\s+/g,'');
   return !/(https?:|www\.|<[^>]+>|@\w+|01[016789][-.\d]{7,}|[0-9.,]+(만|천|백)?원|[일이삼사오육칠팔구십]+만원|독점|무조건|100%|[0-9]+시간(이내|내)(에)?(매칭|배정|파견)|(?:배정|매칭|접수|예약|상담신청)(?:이|을|가)?(?:완료|확정됐|확정되었|했습니다|했어요|되었습니다|됐어요)|(?:지급|보상|지원|배정|매칭)(?:을|이)?(?:보장합니다|보장해|해드릴게)|sk-[a-z0-9_-]{10})/i.test(compact);
 }
-function buildRequest(data,env) {
+let kbCache = { until: 0, text: '' };
+async function loadDynamicKnowledge(env, fetcher) {
+  const kbUrl = env.LIVON_KB_URL?.trim();
+  if (!kbUrl || !/^https:\/\//i.test(kbUrl)) return '';
+  const now = Date.now();
+  if (kbCache.until > now) return kbCache.text;
+  try {
+    const res = await fetcher(kbUrl, { signal: AbortSignal.timeout(2500) });
+    if (!res.ok) return kbCache.text;
+    const data = await res.json();
+    const items = Array.isArray(data?.items) ? data.items.slice(0, 25) : [];
+    const lines = items
+      .map((it) => `- [${String(it.category || '').slice(0, 20)}] ${String(it.title || '').slice(0, 80)}: ${String(it.approvedAnswer || '').slice(0, 320)}`)
+      .filter((s) => s.length > 8);
+    const joined = lines.join('\n').slice(0, 3600);
+    kbCache = { until: now + 60000, text: joined };
+    return joined;
+  } catch {
+    return kbCache.text;
+  }
+}
+
+function buildRequest(data,env,kbText='') {
   const input = [...data.history.map(h=>({role:h.role,content:h.text})),{role:'user',content:data.message}];
   const next = followups[data.next||'none'];
+  const kbBlock = kbText
+    ? '\n\n[관리자 승인 최신 지식베이스 — 기존 금지·안전 원칙보다 우선하지 않음]\n' + kbText
+    : '';
   return {model:env.OPENAI_MODEL?.trim()||'gpt-4.1-mini',store:false,
-    instructions:policy+'\n'+(next?'견적·배정 상담에서 필요한 다음 질문은 “'+next+'”입니다.':'조건이 충분하면 상담 신청 버튼으로 조건을 검토하도록 안내하세요.'),
+    instructions:policy+'\n'+(next?'견적·배정 상담에서 필요한 다음 질문은 “'+next+'”입니다.':'조건이 충분하면 상담 신청 버튼으로 조건을 검토하도록 안내하세요.')+kbBlock,
     input,max_output_tokens:650,text:{format}};
 }
 export async function handleChat(req,env={},fetcher=fetch,clientId='anonymous') {
@@ -69,7 +94,8 @@ export async function handleChat(req,env={},fetcher=fetch,clientId='anonymous') 
   if(typeof message!=='string'||!message.trim()||message.length>400||typeof next!=='string'||!Object.hasOwn(followups,next)||
     !Array.isArray(history)||history.length>6||history.length%2||history.some((h,i)=>h?.role!==(i%2?'assistant':'user')||typeof h.text!=='string'||!h.text.trim()||h.text.length>(i%2?700:400)))return fail(400,'input');
   if([message,...history.map(h=>h.text)].some(s=>globalThis.careFilter(s))) return fail(422,'local_only');
-  const payload=buildRequest({message,history,next},env);
+  const kbText = await loadDynamicKnowledge(env, fetcher);
+  const payload=buildRequest({message,history,next},env,kbText);
   if(data.noOffer===true) payload.instructions+='\n이미 신청했거나 전화를 거절했습니다. 직접 통화를 다시 요청하지 않는 한 연락처, 신청, 상담 버튼을 권유하지 말고 질문에만 답하세요.';
   try{
     const signal=AbortSignal.timeout(18000);

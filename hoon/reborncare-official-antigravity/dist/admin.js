@@ -84,6 +84,10 @@
       "랜딩 · 광고채널 관리",
       "기본 랜딩페이지를 등록·복제해 광고채널별 추적 링크(?ch=)를 발급하고 채널별 유입·전환 효율을 비교 분석합니다.",
     ],
+    "carechat:kb": [
+      "케어챗 지식관리 (FAQ · 피드백 · 슬랙 연동)",
+      "AI 간병 상담(/care-chat/)의 승인 지식베이스를 관리하고, 익명 답변 피드백 및 슬랙 상담 전사 검수 파이프라인을 운영합니다.",
+    ],
     footer: [
       "푸터 관리",
       "홈페이지 하단 고객케어센터, 사업자 법적 정보, 푸터 메뉴, 약관 및 어드민 바로가기를 관리합니다.",
@@ -454,6 +458,7 @@
       else if (view === "hero") await renderHeroManager(main);
       else if (view === "popups") await renderPopupsAndBanner(main);
       else if (view === "landings") await renderLandingsManager(main);
+      else if (view === "carechat:kb") await renderCareChatKnowledgeManager(main);
       else if (view === "footer") await renderFooterManager(main);
       else if (view === "smartcare") await renderSmartCareManager(main);
       else if (view === "security") renderSecurityManager(main);
@@ -4549,6 +4554,500 @@
         showToast(err.message, "error");
       }
     });
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // 6.5. CARE-CHAT KNOWLEDGE BASE, FEEDBACK & SLACK CURATION
+  // ═══════════════════════════════════════════════════════
+  let careChatTab = "kb"; // "kb" | "feedback" | "slack"
+  let careChatKbCat = "all";
+  let careChatKbSearch = "";
+  let careChatSeededOnce = false;
+  const CARECHAT_CATS = ["비용/견적", "보험/특약", "배정/일정", "병원/재택", "간병인/교육", "AI간병일지", "정책/금지"];
+
+  async function renderCareChatKnowledgeManager(container) {
+    let [kbItems, fbStats, slackRes] = await Promise.all([
+      cq("careChat:listKnowledge", { token: adminToken }),
+      cq("careChat:getFeedbackStats", { token: adminToken }),
+      cq("careChat:listSlackCandidates", { token: adminToken }),
+    ]);
+
+    if (kbItems.length === 0 && !careChatSeededOnce) {
+      careChatSeededOnce = true;
+      try {
+        await cm("careChat:seedDefaultKnowledge", { token: adminToken });
+        kbItems = await cq("careChat:listKnowledge", { token: adminToken });
+      } catch {}
+    }
+
+    const activeCount = kbItems.filter((x) => x.isActive).length;
+    const slackCount = kbItems.filter((x) => x.sourceType === "slack_curated").length;
+    const pendingSlack = slackRes.counts?.pending || 0;
+
+    container.innerHTML = `
+      <div class="lp-kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        <div class="lp-kpi-card">
+          <small>승인 지식베이스</small>
+          <strong class="is-teal">${activeCount} / ${kbItems.length}건</strong>
+        </div>
+        <div class="lp-kpi-card">
+          <small>슬랙 검수 반영 지식</small>
+          <strong>${slackCount}건</strong>
+        </div>
+        <div class="lp-kpi-card">
+          <small>익명 답변 만족도</small>
+          <strong class="is-accent">${fbStats.satisfactionRate === null ? "—" : `${fbStats.satisfactionRate}%`}</strong>
+        </div>
+        <div class="lp-kpi-card">
+          <small>슬랙 검수 대기</small>
+          <strong style="color:${pendingSlack ? "var(--amber)" : "var(--ink)"}">${pendingSlack}건</strong>
+        </div>
+      </div>
+
+      <div class="status-pills" style="margin-bottom:16px">
+        <button type="button" class="status-pill ${careChatTab === "kb" ? "is-active" : ""}" data-cc-tab="kb">
+          <span>승인 지식베이스 (FAQ·정책)</span><b>${kbItems.length}</b>
+        </button>
+        <button type="button" class="status-pill ${careChatTab === "feedback" ? "is-active" : ""}" data-cc-tab="feedback">
+          <span>익명 답변 피드백 (👍/👎)</span><b>${fbStats.total}</b>
+        </button>
+        <button type="button" class="status-pill ${careChatTab === "slack" ? "is-active" : ""}" data-cc-tab="slack">
+          <span>슬랙 상담 전사 연동 (검수 대기)</span><b>${pendingSlack}</b>
+        </button>
+      </div>
+
+      <div id="careChatTabBody"></div>
+    `;
+
+    container.querySelectorAll("[data-cc-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        careChatTab = btn.dataset.ccTab;
+        renderCareChatKnowledgeManager(container);
+      });
+    });
+
+    const body = container.querySelector("#careChatTabBody");
+    if (careChatTab === "kb") paintCareChatKbTab(body, kbItems, container);
+    else if (careChatTab === "feedback") paintCareChatFeedbackTab(body, fbStats);
+    else paintCareChatSlackTab(body, slackRes, container);
+  }
+
+  function paintCareChatKbTab(body, kbItems, rootContainer) {
+    const filtered = kbItems.filter((k) => {
+      if (careChatKbCat !== "all" && k.category !== careChatKbCat) return false;
+      if (careChatKbSearch.trim()) {
+        const q = careChatKbSearch.trim().toLowerCase();
+        const hay = `${k.title} ${k.questionPatterns} ${k.approvedAnswer} ${k.category} ${k.sourceLabel || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    body.innerHTML = `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>승인된 케어챗 지식베이스</h3>
+            <p>활성화된 항목은 <code>/api/chat</code> 응답 생성 시 참고 지식으로 주입되며, 기존 금지·확약 차단 필터(<code>safeReply</code>)는 항상 최우선으로 적용됩니다.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-secondary btn-sm" id="ccSeedKbBtn">기본 정책 불러오기</button>
+            <button type="button" class="btn btn-primary btn-sm" id="ccAddKbBtn">+ 지식 항목 등록</button>
+          </div>
+        </div>
+
+        <div class="lp-filter-bar">
+          <div class="lp-cat-tabs">
+            <button type="button" class="lp-cat-tab ${careChatKbCat === "all" ? "is-active" : ""}" data-cc-cat="all">전체</button>
+            ${CARECHAT_CATS.map(
+              (c) => `<button type="button" class="lp-cat-tab ${careChatKbCat === c ? "is-active" : ""}" data-cc-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+            ).join("")}
+          </div>
+          <input type="search" id="ccKbSearch" class="search-input" placeholder="제목, 키워드, 답변 내용 검색" value="${escapeHtml(careChatKbSearch)}">
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:90px">상태</th>
+                <th>카테고리 · 제목 · 출처</th>
+                <th>대표 질문 키워드</th>
+                <th>승인 답변 가이드</th>
+                <th style="width:140px">관리</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                filtered.length
+                  ? filtered
+                      .map(
+                        (k) => `
+                  <tr>
+                    <td>
+                      <button type="button" class="badge ${k.isActive ? "status-completed" : "status-cancelled"}" style="cursor:pointer" data-cc-toggle="${escapeHtml(k._id)}" data-cc-next="${!k.isActive}">${k.isActive ? "활성" : "중지"}</button>
+                    </td>
+                    <td>
+                      <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+                        <span class="lp-cat-pill">${escapeHtml(k.category)}</span>
+                        ${k.sourceType === "slack_curated" ? `<span class="lp-clone-pill">슬랙검수</span>` : ""}
+                      </div>
+                      <b style="display:block;margin-top:4px">${escapeHtml(k.title)}</b>
+                      <small style="color:var(--muted)">우선순위 ${k.priority}${k.sourceLabel ? ` · ${escapeHtml(k.sourceLabel)}` : ""}</small>
+                    </td>
+                    <td style="max-width:200px;font-size:12px;color:var(--muted)">${escapeHtml(k.questionPatterns || "-")}</td>
+                    <td style="max-width:360px;font-size:12.5px;line-height:1.5">${escapeHtml(k.approvedAnswer)}</td>
+                    <td>
+                      <div class="lp-action-stack">
+                        <button type="button" class="btn btn-secondary btn-sm" data-cc-edit="${escapeHtml(k._id)}">수정</button>
+                        <button type="button" class="btn btn-danger btn-sm" data-cc-del="${escapeHtml(k._id)}">삭제</button>
+                      </div>
+                    </td>
+                  </tr>`
+                      )
+                      .join("")
+                  : `<tr><td colspan="5"><div class="empty-box">조건에 맞는 지식 항목이 없습니다.</div></td></tr>`
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    body.querySelector("#ccSeedKbBtn")?.addEventListener("click", async () => {
+      try {
+        const out = await cm("careChat:seedDefaultKnowledge", { token: adminToken });
+        showToast(out.inserted ? `기본 정책 ${out.inserted}건을 추가했습니다.` : "모든 기본 정책이 이미 등록되어 있습니다.", "success");
+        await renderCareChatKnowledgeManager(rootContainer);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+    body.querySelector("#ccAddKbBtn")?.addEventListener("click", () => openCareChatKbModal(null, rootContainer));
+    body.querySelectorAll("[data-cc-cat]").forEach((b) => b.addEventListener("click", () => {
+      careChatKbCat = b.dataset.ccCat;
+      paintCareChatKbTab(body, kbItems, rootContainer);
+    }));
+    const sEl = body.querySelector("#ccKbSearch");
+    sEl?.addEventListener("input", (e) => {
+      careChatKbSearch = e.target.value;
+      paintCareChatKbTab(body, kbItems, rootContainer);
+      const next = body.querySelector("#ccKbSearch");
+      if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
+    });
+    body.querySelectorAll("[data-cc-toggle]").forEach((b) => b.addEventListener("click", async () => {
+      try {
+        await cm("careChat:toggleKnowledge", { token: adminToken, id: b.dataset.ccToggle, isActive: b.dataset.ccNext === "true" });
+        await renderCareChatKnowledgeManager(rootContainer);
+      } catch (err) { showToast(err.message, "error"); }
+    }));
+    body.querySelectorAll("[data-cc-edit]").forEach((b) => b.addEventListener("click", () => {
+      const item = kbItems.find((x) => x._id === b.dataset.ccEdit);
+      if (item) openCareChatKbModal(item, rootContainer);
+    }));
+    body.querySelectorAll("[data-cc-del]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm("이 지식 항목을 삭제하시겠습니까?")) return;
+      try {
+        await cm("careChat:deleteKnowledge", { token: adminToken, id: b.dataset.ccDel });
+        showToast("지식 항목이 삭제되었습니다.");
+        await renderCareChatKnowledgeManager(rootContainer);
+      } catch (err) { showToast(err.message, "error"); }
+    }));
+  }
+
+  function openCareChatKbModal(existing, rootContainer) {
+    const isEdit = Boolean(existing);
+    openModal(
+      isEdit ? "케어챗 지식 수정" : "새 케어챗 지식 등록",
+      `
+      <p style="margin-top:0;color:var(--muted);font-size:12.5px">개인정보(이름·연락처·병명·병실·주소)는 저장 시 자동 제거됩니다. 확정 배정·보험금 보장·일률 가격 문구는 쓰지 마세요.</p>
+      <form id="ccKbForm">
+        <div class="field-row">
+          <label class="field">
+            <span>카테고리</span>
+            <select id="ccKbCat">
+              ${CARECHAT_CATS.map((c) => `<option value="${escapeHtml(c)}" ${(existing?.category || "비용/견적") === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+            </select>
+          </label>
+          <label class="field">
+            <span>우선순위 (1~100)</span>
+            <input type="number" id="ccKbPrio" min="1" max="100" value="${existing?.priority ?? 70}">
+          </label>
+        </div>
+        <label class="field">
+          <span>제목 *</span>
+          <input type="text" id="ccKbTitle" required value="${escapeHtml(existing?.title || "")}" placeholder="예: 야간·휴일 교대 간병 기준">
+        </label>
+        <label class="field">
+          <span>대표 질문 키워드 (쉼표 구분)</span>
+          <input type="text" id="ccKbPatterns" value="${escapeHtml(existing?.questionPatterns || "")}" placeholder="예: 야간 간병, 교대, 12시간, 휴일 할증">
+        </label>
+        <label class="field">
+          <span>승인 답변 가이드 *</span>
+          <textarea id="ccKbAnswer" rows="5" required placeholder="상담원이 실제 사용하는 정확하고 안전한 표준 안내 문구를 작성하세요.">${escapeHtml(existing?.approvedAnswer || "")}</textarea>
+        </label>
+        <div class="switch-row" style="margin-bottom:14px">
+          <div><b>지식 활성화</b><small>활성 시 챗봇 참고 지식으로 즉시 포함됩니다.</small></div>
+          <input type="checkbox" class="toggle-input" id="ccKbActive" ${existing?.isActive !== false ? "checked" : ""}>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button type="button" class="btn btn-secondary" id="ccKbCancel">취소</button>
+          <button type="submit" class="btn btn-primary">저장하기</button>
+        </div>
+      </form>
+      `
+    );
+    modalBodyEl.querySelector("#ccKbCancel")?.addEventListener("click", closeModal);
+    modalBodyEl.querySelector("#ccKbForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await cm("careChat:saveKnowledge", {
+          token: adminToken,
+          id: existing?._id || undefined,
+          category: modalBodyEl.querySelector("#ccKbCat").value,
+          priority: Number(modalBodyEl.querySelector("#ccKbPrio").value || 70),
+          title: modalBodyEl.querySelector("#ccKbTitle").value.trim(),
+          questionPatterns: modalBodyEl.querySelector("#ccKbPatterns").value.trim(),
+          approvedAnswer: modalBodyEl.querySelector("#ccKbAnswer").value.trim(),
+          sourceType: existing?.sourceType || "manual",
+          sourceLabel: existing?.sourceLabel || "관리자 직접 등록",
+          isActive: modalBodyEl.querySelector("#ccKbActive").checked,
+        });
+        closeModal();
+        showToast(isEdit ? "지식 항목이 수정되었습니다." : "새 지식 항목이 등록되었습니다.", "success");
+        await renderCareChatKnowledgeManager(rootContainer);
+      } catch (err) { showToast(err.message, "error"); }
+    });
+  }
+
+  function paintCareChatFeedbackTab(body, fbStats) {
+    const maxReason = Math.max(1, ...(fbStats.byReason || []).map((r) => r.count));
+    body.innerHTML = `
+      <div class="lp-info-banner">
+        <span class="lp-info-icon" style="background:var(--green)">✓</span>
+        <div><b>개인정보 없는 익명 품질 평가만 수집합니다.</b><br>질문 원문·전화번호·환자명은 일절 저장하지 않으며, 답변의 <code>도움이 됐어요 / 아쉬워요</code> 및 선택 사유 태그·의도(intent)·광고 소재 구분만 집계합니다.</div>
+      </div>
+      <div class="field-row">
+        <div class="card">
+          <div class="card-head"><div><h3>아쉬워요(👎) 사유 태그 분포</h3><p>총 ${fbStats.down}건의 개선 의견</p></div></div>
+          ${
+            fbStats.byReason.length
+              ? fbStats.byReason
+                  .map(
+                    (r) => `
+                <div style="margin-bottom:10px">
+                  <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px"><span>${escapeHtml(r.tag)}</span><b>${r.count}건</b></div>
+                  <div style="height:8px;border-radius:999px;background:#eef3f4;overflow:hidden"><div style="height:100%;width:${Math.round((r.count / maxReason) * 100)}%;background:var(--rose)"></div></div>
+                </div>`
+                  )
+                  .join("")
+              : `<div class="empty-box">아직 수집된 개선 사유가 없습니다.</div>`
+          }
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>의도(Intent)별 · 응답모드별 만족도</h3><p>총 ${fbStats.total}건 (👍 ${fbStats.up} / 👎 ${fbStats.down})</p></div></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>의도</th><th>👍</th><th>👎</th><th>만족률</th></tr></thead>
+              <tbody>
+                ${
+                  fbStats.byIntent.length
+                    ? fbStats.byIntent
+                        .map((i) => {
+                          const tot = i.up + i.down;
+                          return `<tr><td><b>${escapeHtml(i.intent)}</b></td><td>${i.up}</td><td style="color:var(--rose)">${i.down}</td><td><b>${tot ? Math.round((i.up / tot) * 100) : 0}%</b></td></tr>`;
+                        })
+                        .join("")
+                    : `<tr><td colspan="4"><div class="empty-box">아직 수집된 피드백이 없습니다.</div></td></tr>`
+                }
+              </tbody>
+            </table>
+          </div>
+          ${
+            fbStats.byCreative.length
+              ? `<h4 style="margin:16px 0 8px;font-size:12.5px;color:var(--muted)">광고 소재별 피드백</h4>
+                 <div style="display:flex;flex-wrap:wrap;gap:6px">
+                   ${fbStats.byCreative.map((c) => `<span class="lp-cat-pill">${escapeHtml(c.creative)}: 👍${c.up} / 👎${c.down}</span>`).join("")}
+                 </div>`
+              : ""
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  function paintCareChatSlackTab(body, slackRes, rootContainer) {
+    const items = slackRes.items || [];
+    body.innerHTML = `
+      <div class="lp-info-banner">
+        <span class="lp-info-icon">↗</span>
+        <div>
+          <b>슬랙(Slack) 상담 전사 연동 3단계 안전 파이프라인</b><br>
+          ① 슬랙 채널 JSON/텍스트 업로드 또는 실시간 봇 웹훅(<code>POST /api/internal/slack-ingest</code>) → ② <b>전화번호·주민번호·이메일·병실·주소·이름 자동 마스킹</b> → ③ 아래 <b>검수 대기함</b>에서 관리자 승인 시에만 지식베이스에 반영됩니다. (원본 전사본은 챗봇에 직접 노출되지 않습니다.)
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>슬랙 상담 전사 가져오기 (즉시 사용 가능 · 자동 PII 마스킹)</h3>
+            <p>슬랙에서 Export한 JSON 배열 또는 <code>질문: ... / 답변: ...</code> 형식 텍스트를 붙여넣거나 파일로 올리세요.</p>
+          </div>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+            JSON/TXT 파일 불러오기
+            <input type="file" id="ccSlackFileInput" accept=".json,.txt" hidden>
+          </label>
+        </div>
+        <form id="ccSlackImportForm">
+          <label class="field">
+            <span>출처 메모 (예: #cs-상담전사 · 2026년 12월)</span>
+            <input type="text" id="ccSlackSource" value="#cs-상담전사" placeholder="#채널명 또는 내보내기 일자">
+          </label>
+          <label class="field">
+            <span>슬랙 전사 텍스트 또는 JSON 붙여넣기</span>
+            <textarea id="ccSlackRaw" rows="6" placeholder="예시)&#10;질문: 야간에만 간병인을 쓸 수 있나요?&#10;답변: 지역과 일정에 따라 주간·야간·24시간 선택 여부를 상담에서 확인해 드립니다.&#10;&#10;(빈 줄로 여러 건 구분 가능 · 전화번호·이름·병실·주소는 서버에서 자동 삭제됩니다)"></textarea>
+          </label>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <small style="color:var(--muted)">실시간 자동 연동용 엔드포인트: <code class="mono">POST /api/internal/slack-ingest</code> (환경변수 <code class="mono">LIVON_SLACK_INGEST_TOKEN</code> · 슬랙 스코프 <code class="mono">channels:history</code>, <code class="mono">groups:history</code>)</small>
+            <button type="submit" class="btn btn-primary">마스킹 후 검수 대기함으로 보내기</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>슬랙 추출 지식 검수 대기함 (대기 ${slackRes.counts?.pending || 0}건 · 승인 ${slackRes.counts?.approved || 0}건 · 제외 ${slackRes.counts?.rejected || 0}건)</h3>
+            <p>내용을 확인·다듬은 뒤 <b>승인 → 지식베이스 반영</b>을 누르면 즉시 챗봇 참고 지식으로 승격됩니다.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:90px">상태</th>
+                <th>카테고리 · 제목 · 마스킹</th>
+                <th>추출 질문</th>
+                <th>추출 답변 (마스킹 완료)</th>
+                <th style="width:200px">검수 액션</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                items.length
+                  ? items
+                      .map(
+                        (c) => `
+                  <tr>
+                    <td>
+                      <span class="badge ${c.status === "approved" ? "status-completed" : c.status === "rejected" ? "status-cancelled" : "status-pending"}">${c.status === "approved" ? "승인됨" : c.status === "rejected" ? "제외됨" : "검수대기"}</span>
+                    </td>
+                    <td>
+                      <span class="lp-cat-pill">${escapeHtml(c.category)}</span>
+                      <b style="display:block;margin-top:4px">${escapeHtml(c.suggestedTitle)}</b>
+                      <small style="color:var(--muted)">${escapeHtml(c.sourceLabel)} · PII 삭제 ${c.redactedCount}건</small>
+                    </td>
+                    <td style="max-width:220px;font-size:12px">${escapeHtml(c.suggestedQuestion)}</td>
+                    <td style="max-width:320px;font-size:12px;line-height:1.45">${escapeHtml(c.suggestedAnswer)}</td>
+                    <td>
+                      <div class="lp-action-stack">
+                        ${
+                          c.status === "pending"
+                            ? `<button type="button" class="btn btn-primary btn-sm" data-slack-review="${escapeHtml(c._id)}">검토·승인</button>
+                               <button type="button" class="btn btn-secondary btn-sm" data-slack-reject="${escapeHtml(c._id)}">제외</button>`
+                            : ""
+                        }
+                        <button type="button" class="btn btn-danger btn-sm" data-slack-del="${escapeHtml(c._id)}">삭제</button>
+                      </div>
+                    </td>
+                  </tr>`
+                      )
+                      .join("")
+                  : `<tr><td colspan="5"><div class="empty-box">아직 가져온 슬랙 상담 후보가 없습니다. 위 입력창이나 파일 업로드로 전사 내용을 등록해 보세요.</div></td></tr>`
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    body.querySelector("#ccSlackFileInput")?.addEventListener("change", async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const txt = await f.text();
+      body.querySelector("#ccSlackRaw").value = txt.slice(0, 120000);
+      body.querySelector("#ccSlackSource").value = f.name;
+      showToast(`${f.name} 내용을 불러왔습니다. 등록 버튼을 눌러 마스킹 후 저장하세요.`);
+    });
+
+    body.querySelector("#ccSlackImportForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const out = await cm("careChat:importSlackTranscriptBatch", {
+          token: adminToken,
+          sourceLabel: body.querySelector("#ccSlackSource").value.trim(),
+          rawText: body.querySelector("#ccSlackRaw").value,
+        });
+        showToast(`검수 대기함 ${out.inserted}건 등록 완료! (개인정보 ${out.totalRedacted}건 자동 마스킹)`, "success");
+        await renderCareChatKnowledgeManager(rootContainer);
+      } catch (err) { showToast(err.message, "error"); }
+    });
+
+    body.querySelectorAll("[data-slack-review]").forEach((b) => b.addEventListener("click", () => {
+      const c = items.find((x) => x._id === b.dataset.slackReview);
+      if (!c) return;
+      openModal(
+        "슬랙 후보 검토 및 지식베이스 승인",
+        `
+        <form id="ccSlackApproveForm">
+          <label class="field"><span>카테고리</span>
+            <select id="slCat">${CARECHAT_CATS.map((cat) => `<option value="${escapeHtml(cat)}" ${c.category === cat ? "selected" : ""}>${escapeHtml(cat)}</option>`).join("")}</select>
+          </label>
+          <label class="field"><span>지식 제목 *</span><input type="text" id="slTitle" required value="${escapeHtml(c.suggestedTitle)}"></label>
+          <label class="field"><span>대표 질문 키워드</span><input type="text" id="slPatterns" value="${escapeHtml(c.suggestedQuestion)}"></label>
+          <label class="field"><span>승인 답변 가이드 * (최종 개인정보/확약 점검)</span><textarea id="slAnswer" rows="5" required>${escapeHtml(c.suggestedAnswer)}</textarea></label>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button type="button" class="btn btn-secondary" id="slCancel">취소</button>
+            <button type="submit" class="btn btn-primary">승인 → 지식베이스 반영</button>
+          </div>
+        </form>
+        `
+      );
+      modalBodyEl.querySelector("#slCancel")?.addEventListener("click", closeModal);
+      modalBodyEl.querySelector("#ccSlackApproveForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await cm("careChat:reviewSlackCandidate", {
+            token: adminToken,
+            id: c._id,
+            decision: "approve",
+            category: modalBodyEl.querySelector("#slCat").value,
+            title: modalBodyEl.querySelector("#slTitle").value.trim(),
+            questionPatterns: modalBodyEl.querySelector("#slPatterns").value.trim(),
+            approvedAnswer: modalBodyEl.querySelector("#slAnswer").value.trim(),
+          });
+          closeModal();
+          showToast("지식베이스에 정식 반영되었습니다!", "success");
+          await renderCareChatKnowledgeManager(rootContainer);
+        } catch (err) { showToast(err.message, "error"); }
+      });
+    }));
+
+    body.querySelectorAll("[data-slack-reject]").forEach((b) => b.addEventListener("click", async () => {
+      try {
+        await cm("careChat:reviewSlackCandidate", { token: adminToken, id: b.dataset.slackReject, decision: "reject" });
+        showToast("후보를 제외했습니다.");
+        await renderCareChatKnowledgeManager(rootContainer);
+      } catch (err) { showToast(err.message, "error"); }
+    }));
+
+    body.querySelectorAll("[data-slack-del]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm("이 검수 항목을 삭제하시겠습니까?")) return;
+      try {
+        await cm("careChat:deleteSlackCandidate", { token: adminToken, id: b.dataset.slackDel });
+        await renderCareChatKnowledgeManager(rootContainer);
+      } catch (err) { showToast(err.message, "error"); }
+    }));
   }
 
   // ═══════════════════════════════════════════════════════

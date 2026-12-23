@@ -1,6 +1,6 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
-import { internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 
 const http = httpRouter();
 
@@ -160,6 +160,97 @@ http.route({
       externalId: result.externalId,
       receiptId: result.receiptId,
     });
+  }),
+});
+
+http.route({
+  path: "/api/public/care-chat-knowledge",
+  method: "GET",
+  handler: httpAction(async (ctx) => {
+    const items = await ctx.runQuery(api.careChat.getPublicActiveKnowledge, {});
+    return new Response(JSON.stringify({ ok: true, items }), {
+      status: 200,
+      headers: {
+        ...corsHeaders,
+        "Content-Type": "application/json",
+        "Cache-Control": "public, max-age=60",
+      },
+    });
+  }),
+});
+
+http.route({
+  path: "/api/care-chat-feedback",
+  method: "OPTIONS",
+  handler: httpAction(async () => new Response(null, { status: 204, headers: corsHeaders })),
+});
+
+http.route({
+  path: "/api/care-chat-feedback",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    try {
+      const body = await request.json().catch(() => ({}));
+      const rating = body?.rating === "up" ? "up" : body?.rating === "down" ? "down" : null;
+      if (!rating) {
+        return new Response(JSON.stringify({ ok: false, error: "invalid_rating" }), {
+          status: 422,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      await ctx.runMutation(internal.careChat.recordAnonymousFeedback, {
+        rating,
+        reasonTag: body?.reasonTag ? String(body.reasonTag).slice(0, 40) : undefined,
+        intent: String(body?.intent || "general"),
+        sourceMode: body?.sourceMode === "ai" ? "ai" : "local",
+        creative: String(body?.creative || "direct"),
+        adLinkCode: body?.adLinkCode ? String(body.adLinkCode) : undefined,
+      });
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    } catch {
+      return new Response(JSON.stringify({ ok: false, error: "bad_request" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+  }),
+});
+
+http.route({
+  path: "/api/internal/slack-ingest",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const jsonResp = (status: number, body: Record<string, unknown>) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+      });
+    const expectedToken = process.env.LIVON_SLACK_INGEST_TOKEN?.trim();
+    if (!expectedToken) return jsonResp(503, { error: "not_configured" });
+    if (request.headers.get("authorization") !== `Bearer ${expectedToken}`) {
+      return jsonResp(401, { error: "unauthorized" });
+    }
+    let body: any;
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResp(400, { error: "invalid_json" });
+    }
+    const items = Array.isArray(body?.items) ? body.items : [];
+    if (!items.length) return jsonResp(422, { error: "empty_items" });
+    const out = await ctx.runMutation(internal.careChat.ingestSlackCandidatesInternal, {
+      sourceLabel: String(body?.sourceLabel || "슬랙 채널 웹훅"),
+      items: items.slice(0, 50).map((it: any) => ({
+        suggestedTitle: it?.suggestedTitle ? String(it.suggestedTitle) : undefined,
+        suggestedQuestion: String(it?.suggestedQuestion || ""),
+        suggestedAnswer: String(it?.suggestedAnswer || ""),
+        category: it?.category ? String(it.category) : undefined,
+      })),
+    });
+    return jsonResp(201, out);
   }),
 });
 

@@ -10,6 +10,7 @@
 
 import type * as admin from "../admin.js";
 import type * as care from "../care.js";
+import type * as careChat from "../careChat.js";
 import type * as defaults from "../defaults.js";
 import type * as http from "../http.js";
 import type * as memberships from "../memberships.js";
@@ -25,6 +26,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   care: typeof care;
+  careChat: typeof careChat;
   defaults: typeof defaults;
   http: typeof http;
   memberships: typeof memberships;

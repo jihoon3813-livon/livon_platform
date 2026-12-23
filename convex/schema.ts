@@ -559,4 +559,49 @@ export default defineSchema({
     allowSelfSignup: v.boolean(),
     updatedAt: v.number(),
   }).index("by_serviceType", ["serviceType"]),
+
+  // ── Care-Chat Knowledge Base, Anonymous Feedback & Slack Curation ──
+  careChatKnowledge: defineTable({
+    category: v.string(), // "비용/견적" | "보험/특약" | "배정/일정" | "병원/재택" | "간병인/교육" | "AI간병일지" | "정책/금지"
+    title: v.string(),
+    questionPatterns: v.string(), // 쉼표 구분 핵심 질문/키워드
+    approvedAnswer: v.string(), // 승인된 표준 답변 가이드 (개인정보·확약 금지)
+    sourceType: v.string(), // "manual" | "slack_curated"
+    sourceLabel: v.optional(v.string()), // 예: "#cs-상담전사 · 2026-12"
+    priority: v.number(),
+    isActive: v.boolean(),
+    updatedBy: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_isActive", ["isActive"])
+    .index("by_category", ["category"]),
+
+  careChatFeedback: defineTable({
+    dateKey: v.string(), // YYYY-MM-DD (KST)
+    rating: v.string(), // "up" | "down"
+    reasonTag: v.optional(v.string()), // allowlisted tag only (no free text)
+    intent: v.string(), // match | cost | diary | insurance | contact | general | medical
+    sourceMode: v.string(), // "ai" | "local"
+    creative: v.string(), // direct | weekend_feed | ...
+    adLinkCode: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_dateKey", ["dateKey"])
+    .index("by_rating", ["rating"]),
+
+  careChatSlackCandidates: defineTable({
+    category: v.string(),
+    suggestedTitle: v.string(),
+    suggestedQuestion: v.string(), // PII-masked only
+    suggestedAnswer: v.string(), // PII-masked only
+    redactedCount: v.number(),
+    sourceLabel: v.string(), // 예: "슬랙 JSON 업로드" | "슬랙 채널 웹훅"
+    status: v.string(), // "pending" | "approved" | "rejected"
+    promotedKnowledgeId: v.optional(v.id("careChatKnowledge")),
+    createdAt: v.number(),
+    reviewedAt: v.optional(v.number()),
+  })
+    .index("by_status", ["status"])
+    .index("by_createdAt", ["createdAt"]),
 });

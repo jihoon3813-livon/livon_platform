@@ -204,12 +204,37 @@ async function send(raw,preset=false){
     row.querySelector('.suggest').append(button);
   });
   const actions=row.querySelector('.actions');
-  actions.innerHTML='<button aria-label="답변 복사" title="답변 복사">'+icon('copy')+'</button><button aria-label="다시 답변" title="다시 답변">'+icon('refresh')+'</button>';
+  actions.innerHTML='<button aria-label="답변 복사" title="답변 복사">'+icon('copy')+'</button><button aria-label="다시 답변" title="다시 답변">'+icon('refresh')+'</button><span class="fbWrap"><button type="button" class="fbBtn" data-fb="up" aria-label="도움이 됐어요">도움이 됐어요</button><button type="button" class="fbBtn" data-fb="down" aria-label="아쉬워요">아쉬워요</button></span>';
   actions.children[0].onclick=()=>copy(answer.textContent,actions.children[0]);
   actions.children[1].onclick=()=>{
     if(isBusy)return;
     if(row===thread.lastElementChild){if(row.querySelector('.callbackPrompt'))leadOffer=false;if(fromAPI&&consent==='allow')historyPairs=prior;state=old.state;pending=old.pending;topic=old.topic;row.remove();bubble.remove()}
     send(s,preset)
+  };
+  const sendFb=(rating,reasonTag)=>{
+    const siteUrl=(window.LIVON_CONVEX_SITE_URL||'').replace(/\/+$/,'');
+    const p=new URLSearchParams(location.search);
+    const adCode=(p.get('ch')||'').trim().toLowerCase().replace(/[^a-z0-9-_]/g,'').slice(0,32)||undefined;
+    const cr=(typeof creative==='string'&&creative)||'direct';
+    if(siteUrl){
+      fetch(siteUrl+'/api/care-chat-feedback',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({rating,reasonTag:reasonTag||undefined,intent:replyIntent||'general',sourceMode:fromAPI?'ai':'local',creative:cr,adLinkCode:adCode})
+      }).catch(()=>{});
+    }
+    const wrap=actions.querySelector('.fbWrap');
+    if(wrap)wrap.innerHTML='<span class="fbDone">'+(rating==='up'?'소중한 의견 감사합니다':'개선에 반영할게요 · 감사합니다')+'</span>';
+    row.querySelector('.fbReasons')?.remove();
+  };
+  actions.querySelector('[data-fb="up"]').onclick=()=>sendFb('up');
+  actions.querySelector('[data-fb="down"]').onclick=()=>{
+    if(row.querySelector('.fbReasons'))return;
+    const rBox=document.createElement('div');rBox.className='fbReasons';
+    ['비용 기준 부족','보험 안내 모호','주말·일정 정보 부족','너무 길음·어려움','상담 연결 아쉬움','기타'].forEach(tag=>{
+      const b=document.createElement('button');b.type='button';b.textContent=tag;
+      b.onclick=()=>sendFb('down',tag);rBox.append(b);
+    });
+    actions.after(rBox);
   };
   if(full)showOffer(row,reason);
   if(stick)end();
