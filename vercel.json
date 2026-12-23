@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node build-search.mjs",
+  "headers": [
+    { "source": "/:product(care|membership|lifecare|care-plus|smartcare|smartcare60|hyodo)/s", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }] },
+    { "source": "/:prefix(l|lp)/:slug/s", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }] }
+  ],
   "outputDirectory": "hoon/reborncare-official-antigravity/dist",
   "rewrites": [
     { "source": "/care", "destination": "/membership.html" },
