@@ -19,6 +19,7 @@ const mime = {
   '.svg': 'image/svg+xml',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
+  '.pdf': 'application/pdf',
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
   '.txt': 'text/plain; charset=utf-8',
@@ -121,6 +122,8 @@ const server = http.createServer(async (req, res) => {
     pathname = '/smartcare60/index.html';
   } else if (routePath === '/hyodo' || routePath === '/hyodo/') {
     pathname = '/hyodo/index.html';
+  } else if (routePath === '/care-152' || routePath === '/care-152/') {
+    pathname = '/care-152/index.html';
   } else if (routePath === '/care-chat' || routePath === '/care-chat/') {
     pathname = '/care-chat/index.html';
   } else if (routePath === '/admin' || routePath === '/admin/') {

@@ -1,0 +1,123 @@
+@import url(/care-152/proof.css);
+
+.topbar nav{gap:clamp(18px,2.15vw,36px)}
+@media(max-width:970px) and (min-width:911px){.topbar nav{font-size:15px;gap:16px}.brand b{font-size:16px}.headact .topcta{padding:0 16px}}
+@media(max-width:910px){.topbar nav{gap:0}}
+#diary{padding-block:84px;background:linear-gradient(107deg,#fff4f7 14%,#ffecf2 58%,#f8e9fa)}
+#diary .eyebrow{color:#bd3066}
+#diary .duo{grid-template-columns:1.13fr .87fr;gap:6%}
+#diary .copy h2{font-size:clamp(32px,3.1vw,45px)}
+#diary .copy p{color:#425165}
+#diary .copy .log-info{font-size:14px;line-height:1.6;color:#6a626f}
+.log-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.log-links .btn,.log-links .download{margin:0;font-size:17px;font-weight:720;min-height:55px;padding:0 21px;gap:7px;border-radius:14px}
+.log-links .btn{background:#1a2942}
+.log-links .download{color:#b62758;border:1px solid #ec9ab6}
+.log-links .download span{font-size:14px;font-weight:570}
+.log-links .btn:hover{background:#324a69}
+.log-links .download:hover{background:#fff9fc}
+.phone-frame:before{background:radial-gradient(circle at 80% 20%,#fff9ea,#fcbfd8);width:126%}
+.mini-log{width:min(100%,392px);padding:23px 19px 17px;border-color:#182437;color:#17253b;box-shadow:0 24px 60px #62215024}
+.mini-log h3{margin-top:16px;font-weight:800;font-size:21px;letter-spacing:-.05em}
+.mini-log .tabs{background:#f1f3f7;margin:5px 0 12px}
+.mini-log .tabs button[aria-pressed="true"]{color:#c32161}
+.mini-log .tabs button{color:#515e71}
+.mini-log .daynav b,#fullLog .daynav b{color:#4d5c75}
+.mini-log .daynav,.log-mast .daynav{margin-top:4px}
+.mini-log .dlogo span{font-size:13px;background:#fff1f6;color:#a43060}
+#short-view{min-height:303px}
+#short-view h4{font-size:16px;margin:15px 0 6px;font-weight:790}
+.brief{background:#fff4f7;border:1px solid #ffd6e4;border-radius:14px;padding:13px 15px}
+.brief b{display:flex;align-items:center;color:#ba2f62;gap:5px;font-size:14px;font-weight:730}
+.brief strong{display:block;font-size:17px;line-height:1.35;margin:5px 0 4px;font-weight:770;letter-spacing:-.04em}
+.brief p,.log-caption,.lamp-info,.log-finish p{font-size:14px;color:#55617b;line-height:1.45}
+.sig{display:grid;align-items:center;grid-template-columns:1fr auto;gap:7px;padding:14px;border-radius:14px;border:1px solid #e1e4eb;box-shadow:0 2px 5px #24264606;background:white}
+.sig span{color:#4e5d70;font-size:14px;font-weight:660}
+.sig strong{font-weight:720;font-size:16px;letter-spacing:-.04em;line-height:1.35;grid-column:span 2}
+.sig.masked{background:#f6f7fa;color:#647188}
+.sig.masked strong{font-size:14px;font-weight:530}
+#short-view .sig{grid-template-columns:34px 1fr auto;padding:12px 11px;gap:6px;margin:0 0 7px;border-radius:10px}
+#short-view .sig strong{font-size:15px;grid-row:1;grid-column:2}
+.lamp{display:flex;align-items:center;gap:4px;background:#101e35;padding:5px 7px;border-radius:22px}
+.lamp i{height:8px;width:8px;border-radius:50%;background:#35465c}
+.lamp[data-level="0"] i:first-child{background:#4ae3b1;box-shadow:0 0 6px #24e1b5}
+.lamp[data-level="1"] i:nth-child(2){background:#ffb823;box-shadow:0 0 6px #ff9715}
+.log-more{display:flex;gap:7px;align-items:center;justify-content:center;margin-top:10px;background:#1b2b45;color:white;border-radius:12px;font-size:16px;font-weight:680;width:100%;min-height:46px}
+.log-more:hover{background:#334d72}
+.a-list{margin:0;display:grid;gap:6px}
+.a-list div{display:flex;align-items:center;gap:12px;padding:13px 11px;border-radius:9px;background:#f7f8fb;min-height:55px}
+.a-list dt{font-size:14px;color:#a62255;background:#ffe5ee;border-radius:7px;text-align:center;width:75px;flex:none;line-height:2;font-weight:690}
+.a-list dd{margin:0;font-weight:550;font-size:15px;line-height:1.42}
+#fullLog{width:min(610px,95vw);color:#18233c;height:min(90dvh,940px);overscroll-behavior:contain}
+#fullLog .dialog-head h2{font-size:18px;font-weight:720}
+#fullLog .dialog-head{padding-block:10px}
+.log-scroll{overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:24px 25px 0;scroll-padding-top:16px}
+.log-mast>b{font-size:14px;color:#a62854}
+.log-mast>span{float:right;font-size:14px;color:#66738a}
+.log-mast h3{margin-top:6px;font-size:24px;font-weight:800;letter-spacing:-.048em}
+.log-dates,.log-menu{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.log-dates button{border-radius:10px;min-height:42px;font-size:14px;font-weight:630;background:#f0f2f6;color:#445064;letter-spacing:-.045em}
+.log-dates button[aria-pressed=true]{background:#1d2d48;color:#fff}
+#large-view .brief{padding:18px;margin-top:15px}
+#large-view .brief strong{font-size:20px}
+#large-view .brief p{font-size:16px}
+.log-part{margin-top:30px}
+.log-part h3{display:flex;gap:9px;align-items:center;font-size:21px;margin-bottom:12px;letter-spacing:-.048em}
+.log-part h3 b{color:#ce4173;font-size:17px}
+.signal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lamp-info,.log-caption{margin-top:12px}
+.lamp-info span{display:inline-flex;align-items:center;gap:4px;margin-right:12px}
+.lamp-info span:before{content:"";width:9px;height:9px;border-radius:50%;background:#00ac83}
+.lamp-info span+span:before{background:#f5a400}
+.signals-chart{border-spacing:3px;table-layout:fixed;width:100%;text-align:center;font-size:14px}
+.signals-chart caption{text-align:left;color:#59677c;margin:0 0 8px}
+.signals-chart th{font-weight:650;padding-block:7px;color:#52617b}
+.track{display:block;border-radius:7px;padding:9px 0;background:#def8ef;color:#087154;font-weight:650}
+.track.st1{background:#fff1d7;color:#9b5200}
+.recent{margin:0;list-style:none;padding:0;position:relative}
+.recent li{display:flex;gap:12px;padding:10px 0 10px 23px;position:relative;align-items:baseline}
+.recent:before{position:absolute;content:"";top:20px;left:5px;bottom:18px;border-left:2px solid #ffdfea}
+.recent li:before{content:"";position:absolute;top:16px;left:1px;background:#ff9bc0;box-shadow:0 0 0 3px #fff2f7;border-radius:50%;width:10px;height:10px}
+.recent li:first-child:before{background:#e93278}
+.recent b{flex:none;min-width:46px;color:#ab2757;font-size:15px}
+.log-part blockquote{margin:0;background:#fff5f8;padding:17px 19px;font-size:17px;line-height:1.65;border-radius:14px}
+.log-finish{padding:23px 0 30px}
+.log-finish .download{margin:14px 0 0;font-size:16px;padding:12px 18px}
+.log-menu{grid-template-columns:repeat(5,1fr);flex:none;padding:9px 9px max(10px,env(safe-area-inset-bottom));border-top:1px solid #e6e9ee;box-shadow:0 -4px 12px #293f5708}
+.log-menu button{font-size:14px;color:#283550;padding:6px 0 3px;font-weight:660;display:grid;justify-items:center;gap:4px;border-radius:8px}
+.log-menu button:hover,.log-menu button:focus-visible{color:#af2459;background:#fff3f8}
+.log-menu svg{width:21px;height:21px}
+@media(max-width:1100px){#diary .duo{grid-template-columns:1fr 1fr;gap:4%}.log-links .btn,.log-links .download{font-size:16px;padding:0 14px}.log-links{gap:8px}}
+@media(max-width:880px){.log-links .download span{display:none}.log-links .btn,.log-links .download{font-size:15px;padding:0 10px}#diary .copy h2{font-size:29px}}
+@media(max-width:760px){
+ #diary{padding:58px 0 62px}#diary .duo{display:flex;flex-direction:column;gap:23px}
+ #diary .copy h2{font-size:clamp(26px,7.5vw,35px)}
+ #diary .copy br.wide{display:none}#diary .copy p{max-width:396px}
+ #diary .copy .log-info{font-size:14px}
+ .phone-frame{width:100%;max-width:392px;margin-top:4px}
+ .mini-log{max-width:376px;padding:22px 15px 15px}
+ .log-links{justify-content:center;margin-top:22px}
+ .log-links .btn,.log-links .download{padding:0 14px;min-height:49px;font-size:16px}
+ #fullLog{width:100%;height:96dvh}#fullLog .dialog-head{padding-block:7px}
+ .log-scroll{padding:20px 15px 0}.log-dates{gap:3px}
+ .log-dates button{font-size:13px}
+ .log-mast h3{font-size:22px}
+ .log-menu{gap:2px;padding-inline:4px}.log-menu button{font-size:13px}
+ .sig{padding:11px;gap:5px}
+ .sig strong{font-size:15px}
+ .signals-chart{font-size:13px;border-spacing:2px;letter-spacing:-.06em}
+ .log-menu button{letter-spacing:-.045em}
+ .a-list div{padding:10px;gap:8px}
+}
+@media(max-width:374px){
+ .log-mast h3{font-size:20px}.mini-log h3{font-size:18px}
+ .log-links .btn,.log-links .download{font-size:15px;padding:0 10px}
+ .mini-log{padding-inline:11px}
+ #short-view .sig{padding-inline:7px;grid-template-columns:28px 1fr auto}
+ #short-view .sig strong{font-size:14px}
+ .lamp{gap:3px;padding:4px 5px}
+ .log-dates button,.signals-chart,.log-menu button{font-size:12px}
+ .a-list div{padding-inline:6px}.a-list dt{width:64px;font-size:13px}
+ .log-scroll{padding-inline:11px}
+}
+

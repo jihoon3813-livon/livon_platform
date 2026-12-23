@@ -1,0 +1,88 @@
+
+/* B. 하루 정찰제 한시 특가 */
+.eventBanner{--lemon:#ffed34;--origin:calc(50% + min(22.8vw,327px)) 59%;position:relative;isolation:isolate;color:white;background:radial-gradient(ellipse 56% 118% at var(--origin),#5493ff 1%,#255eff 44%,#1643ee 69%,transparent 100%),linear-gradient(133deg,#0b41f0,#0d30d8 44%,#1026c0 80%)}
+.eventBanner::before,.eventBanner::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.eventBanner::before{background:repeating-conic-gradient(from 12deg at var(--origin),rgba(164,233,255,.15) 0deg 8deg,transparent 8.08deg 18deg);mask-image:radial-gradient(ellipse 54% 122% at var(--origin),#000 26%,#000a 57%,transparent 100%)}
+.eventBanner::after{background:radial-gradient(#c0edff42 1.1px,transparent 1.6px) 0 0 / 9px 9px;mask-image:linear-gradient(117deg,#000 0%,transparent 15% 78%,#000)}
+.eventInner{position:relative;font-size:min(1vw,14.35px);padding:4.65em 0 4.45em}
+.promoCopy{position:relative;z-index:2;width:max-content;letter-spacing:-.03em}
+.promoIntro,.promoIntro strong,.promoPlus,.promoPlus>span,.voucher{display:flex;align-items:center}
+.promoIntro{font-size:1.68em;gap:.75em;font-weight:720;letter-spacing:-.032em}
+.promoIntro strong{border-radius:.39em;gap:.34em;background:#fd3b78;box-shadow:0 .13em #c10c52,0 .25em .55em #0b1c9526;color:white;padding:.32em .7em .34em .61em;line-height:1.2;font-weight:880;letter-spacing:-.04em;transform:rotate(-3.5deg)}
+.promoIntro .lucide{transform:rotate(-11deg);stroke-width:2.3;width:1.06em}
+.eventBanner h1{margin:1.49em 0 0;line-height:1;font-size:1em;letter-spacing:normal;font-weight:900;transform:skewX(-5deg);transform-origin:20% 65%;white-space:nowrap}
+.promoName{display:block;letter-spacing:-.065em;font-size:5.82em;line-height:1.11;text-shadow:0 .049em #102193,0 .065em .14em #0c2aa736;-webkit-text-stroke:.016em}
+.promoPrice{display:flex;align-items:baseline;gap:.77em;margin-top:.3em;color:var(--lemon);line-height:1;filter:drop-shadow(0 .3em 0 #102190) drop-shadow(0 .25em .38em #0c27b538)}
+.promoPrice b{font-size:8.95em;font-weight:900;letter-spacing:-.06em;-webkit-text-stroke:.015em;text-shadow:0 .024em #ffc91d,0 .041em #eaa70c}
+.promoPrice span{font-size:3.72em;letter-spacing:-.065em;font-weight:900;text-shadow:0 .04em #f8af0b;-webkit-text-stroke:.017em}
+.promoPrice span:last-child{font-size:4.5em;margin-left:.018em}
+.voucher{width:38em;height:5.25em;justify-content:space-evenly;margin:2.34em 0 0;background:#fff;border-radius:.94em;line-height:1.12;mask:radial-gradient(circle .61em at left,#0000 98%,#000),radial-gradient(circle .61em at right,#0000 98%,#000);mask-composite:intersect;white-space:nowrap}
+.voucher>span{font-size:1.68em;color:#53617c;font-weight:660;letter-spacing:-.025em}
+.voucher s{position:relative;text-decoration:none;margin-left:.14em;color:#42516c;font-size:1.15em;font-weight:740;letter-spacing:-.035em}
+.voucher s::after{content:"";position:absolute;top:50%;left:-4%;width:108%;height:.11em;background:#ff3867;transform:rotate(-8deg);border-radius:3px}
+.tear{height:100%;width:2px;background:linear-gradient(#c6cff1 56%,transparent 0%) top/100% .61em}
+.voucher strong{color:#e30d54;font-weight:840;font-size:2.08em;letter-spacing:-.045em}
+.voucher strong b{font-size:1.2em;letter-spacing:-.043em;font-weight:900}
+.promoPlus{gap:1.02em;font-size:1.41em;font-weight:590;line-height:1.5;letter-spacing:-.035em;margin-top:1.05em}
+.promoPlus>span{gap:.3em}
+.promoPlus svg{color:var(--lemon);stroke-width:3.6;width:1.05em}
+.eventBanner .heroact{margin-top:2.38em;gap:1em}
+.eventBanner .heroact .btn{font-size:clamp(16px,1.5vw,22px);gap:.49em;font-weight:780;padding:0 1.48em;min-height:max(54px,3.18em);border-radius:.72em}
+.eventBanner .mainbtn{background:var(--lemon);color:#101e58;box-shadow:0 .2em 0 #f4b308,0 .45em 1em #0b209256}
+.eventBanner .altbtn{background:#092db061;color:white;box-shadow:0 .18em #0b2996;border:1.7px solid #c9dcff}
+@media(hover:hover){.eventBanner .mainbtn:hover{background:#fff461}.eventBanner .altbtn:hover{background:#0728ab}}
+.art{position:absolute;width:40.7em;aspect-ratio:1;right:-3.7em;bottom:-1.7em;isolation:isolate;pointer-events:none;user-select:none}
+.art .orb{position:absolute;inset:0;transform:scale(1.025) translateY(7%);border-radius:100%;background:linear-gradient(135deg,#b1eeffb0,#77caff51 70%);box-shadow:0 -5px 0 #a3cbff73 inset;border:1.5px solid #bbdeff66}
+.duoPic{position:relative;width:100%;mask-image:radial-gradient(circle closest-side at center,#000 99.8%,transparent 100%),linear-gradient(black 45%,transparent 45%);mask-position:0 0,0 0;transform:translateY(.1em)}
+
+.cash,.twinkle,.promoStar,.spray{position:absolute}
+.cash{filter:drop-shadow(0 .45em .4em #1117963b)}
+.cashOne{width:19.2%;top:-.8%;right:-2%;transform:rotate(10deg)}
+.cashTwo{width:14.2%;bottom:14.8%;left:-8.2%;transform:rotate(-65deg)}
+.twinkle{color:#fff}
+.sOne{width:6.6%;left:5%;top:20%;transform:rotate(9deg)}
+.sTwo{width:4%;left:11%;top:15%;color:#fffa92}
+.sThree{width:7.9%;right:-2%;top:34.5%;transform:rotate(-9deg)}
+.sFour{width:4.5%;right:6.5%;top:31%;color:#fff9a2}
+.promoStar{left:-13%;top:-9.3%;background:url(/care-152/assets/badge.svg) center/contain no-repeat;display:grid;place-items:center;color:white;text-align:center;transform:rotate(9deg);width:10.15em;aspect-ratio:1;filter:drop-shadow(0 .26em 0 #c11654) drop-shadow(0 .5em .8em #12228642);line-height:.94}
+.promoStar div{font-size:1.54em;font-weight:790;letter-spacing:-.03em;transform:translateY(-2%)}
+.promoStar strong{font-weight:900;font-size:2.34em;letter-spacing:-.069em}
+.promoStar strong span{font-size:.64em;margin-left:.09em}
+.promoStar b{display:block;font-size:1.27em;font-weight:860;margin-top:.2em;letter-spacing:-.04em}
+.spray{border-radius:14% 21% 22% 11%;width:1.7%;height:4%;background:linear-gradient(85deg,#ffba0b,#fff171 57%,#ffcc26);transform:rotate(34deg) skewY(-6deg)}
+.spray.c1{top:-2%;left:22%;transform:rotate(-27deg)}
+.spray.c2{top:0;right:35%;background:linear-gradient(53deg,#bfedff,#55f3ef 65%,#06add0)}
+.spray.c3{top:63%;right:-6%;transform:rotate(37deg);background:linear-gradient(31deg,#ff2f76,#ffa2ba,#ff3472)}
+.spray.c4{top:57%;left:-6%;transform:rotate(-52deg);background:linear-gradient(31deg,#f51879,#ffacd5,#ff3277)}
+.spray.c5{top:20%;right:-4.3%;transform:rotate(-65deg)}
+.spray.c6{bottom:7%;right:1%;transform:rotate(-33deg);background:linear-gradient(69deg,#36f7f2,#a0f4ff)}
+@media(min-width:761px) and (max-width:1240px){.eventInner{font-size:1.045vw}.art{right:-3em}.promoPlus{font-size:max(16px,1.41em)}}
+@media(min-width:761px) and (max-width:990px){.eventInner{padding:5.35em 0 5.3em}.art{bottom:-.3em;right:-3.9em;width:41.6em}.eventBanner .heroact .btn{padding:0 .9em;gap:.33em}.promoPlus{font-size:1.65em;gap:.82em}.promoIntro{font-size:1.85em}.promoStar{left:-14%;top:-11.8%}.cashOne{right:1%;top:-4%}}
+@media(max-width:760px){
+.eventBanner{--origin:50% 72%;background:radial-gradient(ellipse 88% 65% at var(--origin),#65a3ff 1%,#2a61ff 41%,transparent 91%),linear-gradient(166deg,#1147f4 2%,#102cd2 54%,#042fc0)}
+.eventBanner::before{mask-image:radial-gradient(ellipse 90% 52% at var(--origin),#000 56%,transparent 97%)}
+.eventInner{font-size:min(2.075vw,10.5px);padding:3.55em 0 0;width:100%;max-width:520px}
+.promoCopy{width:100%;text-align:center;position:static}
+.promoIntro{font-size:2.11em;justify-content:center}
+.eventBanner h1{margin:2.01em auto 0;transform-origin:center}
+.promoName{font-size:5.94em}
+.promoPrice{font-size:.924em;justify-content:center;margin:.6em auto 0}
+.voucher{margin:2.39em auto 0;font-size:1.065em;height:5.42em;border-radius:1.08em}
+.voucher>span{font-size:1.81em}
+.voucher strong{font-size:2.21em}
+.promoPlus{justify-content:center;font-size:1.83em;margin-top:.93em;gap:.86em}
+.art{position:relative;right:auto;bottom:auto;width:34em;height:33.5em;margin:1.82em auto 0}
+.art .orb{transform:scale(1.14) translateY(8%)}
+.duoPic{mask-image:none}
+.promoStar{width:11.45em;left:-15%;top:2.7%;transform:rotate(-10deg);font-size:.945em}
+.cashOne{right:-11%;top:3%;width:21%}
+.cashTwo{left:-16.5%;bottom:32.4%;width:13%}
+.sOne{left:-6%;top:41%}.sTwo{left:1%;top:37%}.sThree{right:-9%;top:37%}.sFour{right:-2%;top:33%}
+.spray.c1{top:4%;left:-16%}.spray.c2{top:2%;right:21%}.spray.c3{right:-14%;top:54%}.spray.c4{left:-16%;top:48%}.spray.c5{right:-16%;top:29%}
+.eventBanner .heroact{position:absolute;z-index:3;left:4.85%;right:4.85%;bottom:0;padding:2.5em 0 max(2.45em,env(safe-area-inset-bottom));margin:0;gap:1.05em}
+.eventBanner .heroact:before{position:absolute;content:'';z-index:-1;inset:-5em -50vw 0;background:linear-gradient(transparent,#0829b084 44%,#0b2eba 90%)}
+.eventBanner .heroact .btn{padding:0 .15em;font-size:clamp(14px,4.17vw,19px);gap:.37em;min-height:clamp(49px,13.8vw,60px);flex:1;letter-spacing:-.04em}
+.eventBanner .heroact .altbtn{background:#153acb}
+}
+@media(max-width:347px){.eventBanner .heroact .btn{font-size:14px;gap:.24em}.promoPlus{font-size:1.9em}}
+

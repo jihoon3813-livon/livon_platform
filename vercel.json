@@ -23,6 +23,10 @@
     { "source": "/hyodo/", "destination": "/hyodo/index.html" },
     { "source": "/hyodo/s", "destination": "/hyodo/index.html" },
     { "source": "/hyodo/s/", "destination": "/hyodo/index.html" },
+    { "source": "/care-152", "destination": "/care-152/index.html" },
+    { "source": "/care-152/", "destination": "/care-152/index.html" },
+    { "source": "/care-152/s", "destination": "/care-152/index.html" },
+    { "source": "/care-152/s/", "destination": "/care-152/index.html" },
     { "source": "/care-chat", "destination": "/care-chat/index.html" },
     { "source": "/care-chat/", "destination": "/care-chat/index.html" },
     { "source": "/admin", "destination": "/admin.html" },
@@ -59,7 +63,7 @@
   },
   "headers": [
     {
-      "source": "/:product(care|membership|lifecare|care-plus|smartcare|smartcare60|hyodo)/s",
+      "source": "/:product(care|membership|lifecare|care-plus|smartcare|smartcare60|hyodo|care-152)/s",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
     },
     {

@@ -1,0 +1,39 @@
+/* 두 장이 같은 행의 높이를 공유한다. 전환 시 가로 위치만 변경한다. */
+.promo-slider{position:relative;isolation:isolate;overflow:hidden}
+.promo-sr{position:absolute;inset:0 auto auto 0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+.promo-track{display:flex;align-items:stretch;touch-action:pan-y pinch-zoom;transition:transform .56s cubic-bezier(.65,.03,.26,1)}
+.promo-track>.hero{flex:0 0 100%;min-width:0;display:flex;flex-direction:column}
+.promo-track>.hero[inert]{pointer-events:none;user-select:none}
+.promo-track .eventInner,.promo-track .stage{flex:1 0 auto;margin-block:0;display:flex;align-items:center}
+.promo-track .stage{width:100%}
+.promo-track .slideHeading{font-size:1em;line-height:1.12;letter-spacing:-.04em;width:max-content;margin-top:1.54em;font-weight:700}
+.promo-track .eventBanner .slideHeading{margin:1.49em 0 0;line-height:1;letter-spacing:normal;font-weight:900;transform:skewX(-5deg);transform-origin:20% 65%;white-space:nowrap}
+.promo-controls{position:absolute;z-index:4;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:0;padding:0 4px;color:white;background:#0a203da8;backdrop-filter:blur(9px);border-radius:30px;box-shadow:0 0 0 1px #ffffff36}
+.promo-controls button{width:31px;height:32px;display:grid;place-items:center;border-radius:20px}
+.promo-controls button:focus-visible{outline:2px solid white;outline-offset:-2px}
+.promo-controls [data-slide]::after{content:"";display:block;width:7px;height:7px;background:#ffffffa6;border-radius:7px;transition:width .32s}
+.promo-controls [aria-pressed="true"]::after{width:23px;background:white}
+.promo-controls .promo-toggle{position:relative;margin-left:2px}
+.promo-toggle::before{position:absolute;left:-2px;content:"";width:1px;height:13px;background:#ffffff52}
+.promo-toggle span{width:9px;height:11px;border-inline:3px solid currentColor}
+.promo-toggle[data-stopped] span{width:0;height:0;border:6px solid transparent;border-left:9px solid currentColor;border-right:none;margin-left:2px}
+@media(hover:hover){.promo-controls button:hover{background:#fff2}}
+@media(min-width:1700px){.promo-track .hwrap{min-height:697px}}
+@media(max-width:760px){
+  .promo-track>.hero{padding-bottom:32px}
+  .promo-track .stage{display:block}
+  .promo-track .eventInner{flex-direction:column;justify-content:space-between}
+  .promo-track .eventBanner .art{flex:none;width:36em;height:35.5em}
+  .promo-track .eventBanner .promoStar{left:-9%;top:-7%;width:10.85em}
+  .promo-track .eventBanner .heroact:before{bottom:-34px;background:linear-gradient(transparent,#0829b084 34%,#0b2eba 72%)}
+  .promo-track .eventBanner::after{background:#0b2eba;inset:auto 0 0;height:33px;mask-image:none}
+  .promo-track .stage{background:radial-gradient(ellipse at top,#fafffd,#e5faf4 58%)}
+  .promo-track .slideHeading{margin:1.47em auto 0}
+  .promo-track .eventBanner .slideHeading{margin:2.01em auto 0;transform-origin:center}
+  .promo-track .eventBanner .heroact{padding-bottom:19px}
+  .promo-track .eventBanner .heroact .btn{min-height:55px}
+  .promo-track .stage .heroact{bottom:19px}
+  .promo-controls{bottom:8px}
+  .promo-controls button{width:34px;height:32px}
+}
+@media(prefers-reduced-motion:reduce){.promo-track,.promo-controls [data-slide]::after{transition:none}}
