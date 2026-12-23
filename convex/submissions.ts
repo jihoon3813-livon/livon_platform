@@ -3,8 +3,22 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { classifyChannel } from "./defaults";
 
-const DISCORD_WEBHOOK_URL =
-  "https://discordapp.com/api/webhooks/1582982732844105999/ioUzGlkY_p4gwKB7GqAra1HEu2xzUZgnhnYd2VrTgAeGi7DJ1qtBoEvMcabrFS3TRc1F";
+const DISCORD_FIELD_MAX_LEN = 1024;
+
+function getDiscordWebhookUrl(): string {
+  const raw = process.env.DISCORD_WEBHOOK_URL?.trim();
+  if (!raw) {
+    throw new Error("DISCORD_WEBHOOK_URL environment variable is not configured.");
+  }
+  return raw.replace("https://discordapp.com/", "https://discord.com/");
+}
+
+function clampFieldValue(value: string | undefined, maxLen = DISCORD_FIELD_MAX_LEN): string {
+  const text = (value || "").trim();
+  if (!text) return "-";
+  if (text.length <= maxLen) return text;
+  return `${text.slice(0, maxLen - 1)}…`;
+}
 
 function formatKstTimestamp(ms: number): string {
   const d = new Date(ms + 9 * 60 * 60 * 1000);
@@ -28,24 +42,25 @@ export const notifyDiscordWebhook = internalAction({
     message: v.optional(v.string()),
   },
   handler: async (_ctx, args) => {
+    const webhookUrl = getDiscordWebhookUrl();
     const fields: Array<{ name: string; value: string; inline?: boolean }> = [
-      { name: "접수번호", value: args.code || "-", inline: true },
-      { name: "신청자", value: args.name || "-", inline: true },
-      { name: "연락처", value: args.phone || "-", inline: true },
+      { name: "접수번호", value: clampFieldValue(args.code), inline: true },
+      { name: "신청자", value: clampFieldValue(args.name), inline: true },
+      { name: "연락처", value: clampFieldValue(args.phone), inline: true },
     ];
-    if (args.source) {
-      fields.push({ name: "유입 / 상품", value: args.source, inline: true });
+    if (args.source?.trim()) {
+      fields.push({ name: "유입 / 상품", value: clampFieldValue(args.source), inline: true });
     }
-    if (args.region) {
-      fields.push({ name: "지역", value: args.region, inline: true });
+    if (args.region?.trim()) {
+      fields.push({ name: "지역", value: clampFieldValue(args.region), inline: true });
     }
-    if (args.option) {
-      fields.push({ name: "선택 옵션", value: args.option, inline: true });
+    if (args.option?.trim()) {
+      fields.push({ name: "선택 옵션", value: clampFieldValue(args.option), inline: true });
     }
-    if (args.message) {
+    if (args.message?.trim()) {
       fields.push({
         name: "내용",
-        value: args.message.slice(0, 900),
+        value: clampFieldValue(args.message, 900),
         inline: false,
       });
     }
@@ -55,19 +70,30 @@ export const notifyDiscordWebhook = internalAction({
       inline: false,
     });
 
-    await fetch(DISCORD_WEBHOOK_URL, {
+    const title = `🔔 [${args.category}] 신규 상담/신청이 접수되었습니다`.slice(0, 256);
+    const res = await fetch(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         embeds: [
           {
-            title: `🔔 [${args.category}] 신규 상담/신청이 접수되었습니다`,
+            title,
             color: 0xe65b9a,
             fields,
           },
         ],
       }),
     });
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      console.error(
+        `Discord webhook failed: HTTP ${res.status} ${res.statusText} (code=${args.code}) ${errBody.slice(0, 300)}`
+      );
+      throw new Error(`Discord webhook failed with HTTP ${res.status}`);
+    }
+
+    return { ok: true, status: res.status };
   },
 });
 
