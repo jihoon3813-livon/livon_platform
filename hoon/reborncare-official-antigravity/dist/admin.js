@@ -10,7 +10,7 @@
 
   // Cached state for interactive filtering
   let consultationsCache = { items: [], statusCounts: {}, categoryCounts: {} };
-  let consultFilter = { status: "all", category: "all", landing: "all", search: "" };
+  let consultFilter = { status: "all", category: "all", landing: "all", search: "", adLinkCode: "", adLinkLabel: "" };
 
   let analyticsState = (() => {
     const end = getKstDateStr(0);
@@ -81,8 +81,8 @@
       "홈페이지 최상단 얇은 가로 바 배너와 레이어 팝업의 디자인·일정·노출 대상을 제어합니다.",
     ],
     landings: [
-      "랜딩페이지 복제 · 관리",
-      "메인 또는 기존 랜딩페이지를 원클릭 복제하여 광고·제휴 채널별 전용 랜딩페이지를 운영합니다.",
+      "랜딩 · 광고채널 관리",
+      "기본 랜딩페이지를 등록·복제해 광고채널별 추적 링크(?ch=)를 발급하고 채널별 유입·전환 효율을 비교 분석합니다.",
     ],
     footer: [
       "푸터 관리",
@@ -432,7 +432,7 @@
     try {
       if (view === "overview") await renderOverview(main);
       else if (view === "consultations") {
-        consultFilter = { status: "all", category: "all", landing: "all", search: "" };
+        consultFilter = { status: "all", category: "all", landing: "all", search: "", adLinkCode: "", adLinkLabel: "" };
         await renderConsultations(main);
       }
       else if (view === "careRegistrations") await renderCareRegistrations(main);
@@ -443,7 +443,7 @@
       else if (view === "smartcare60:products") await renderSmartCare60Products(main);
       else if (view === "smartcare:applications" || view === "smartcare60:applications" || view === "hyodo:applications") {
         const slug = view.split(":")[0];
-        consultFilter = { status: "all", category: "all", landing: slug, search: "" };
+        consultFilter = { status: "all", category: "all", landing: slug, search: "", adLinkCode: "", adLinkLabel: "" };
         await renderConsultations(main);
       }
       else if (view === "smartcare:stats" || view === "smartcare60:stats" || view === "hyodo:stats") {
@@ -1142,6 +1142,9 @@
 
   function getScopedConsultationBaseItems() {
     const items = consultationsCache.items || [];
+    if (consultFilter.adLinkCode) {
+      return items;
+    }
     if (currentView === "consultations") {
       return items.filter((item) => !DEDICATED_PRODUCT_SLUGS.has(item.landingSlug));
     }
@@ -1158,6 +1161,11 @@
 
   function getFilteredConsultations() {
     return getScopedConsultationBaseItems().filter((item) => {
+      if (consultFilter.adLinkCode) {
+        if ((item.adLinkCode || "").toLowerCase() !== consultFilter.adLinkCode.toLowerCase()) {
+          return false;
+        }
+      }
       if (consultFilter.status !== "all" && item.status !== consultFilter.status)
         return false;
       if (consultFilter.category !== "all" && item.category !== consultFilter.category)
@@ -1169,7 +1177,7 @@
         return false;
       if (consultFilter.search) {
         const q = consultFilter.search.toLowerCase();
-        const hay = `${item.requestCode} ${item.name} ${item.phone} ${item.summary} ${item.productCode || ""} ${item.productName || ""} ${item.selectedOption || ""} ${item.assignee} ${item.adminMemo} ${item.ip}`.toLowerCase();
+        const hay = `${item.requestCode} ${item.name} ${item.phone} ${item.summary} ${item.productCode || ""} ${item.productName || ""} ${item.selectedOption || ""} ${item.adChannel || ""} ${item.adCampaign || ""} ${item.adLinkCode || ""} ${item.assignee} ${item.adminMemo} ${item.ip}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1209,6 +1217,18 @@
     ];
 
     container.innerHTML = `
+      ${
+        consultFilter.adLinkCode
+          ? `<div class="lp-drill-banner">
+              <div>선택된 광고링크 유입 고객만 보는 중: <b>${escapeHtml(
+                consultFilter.adLinkLabel || consultFilter.adLinkCode
+              )}</b> <code class="mono" style="margin-left:6px;font-size:12px">?ch=${escapeHtml(
+              consultFilter.adLinkCode
+            )}</code> · 총 <b>${filtered.length}건</b></div>
+              <button type="button" class="btn btn-secondary btn-sm" id="clearAdLinkFilterBtn">필터 해제 (전체 보기)</button>
+            </div>`
+          : ""
+      }
       <div class="status-pills">
         ${statusOrder
           .map(
@@ -1308,6 +1328,22 @@
                               ? "메인 홈페이지"
                               : item.landingName
                           )}</div>
+                          ${
+                            item.adChannel || item.adLinkCode
+                              ? `<div style="margin-top:3px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">
+                                  <span class="lp-ad-channel-badge" style="padding:1px 6px;font-size:10.5px">${escapeHtml(
+                                    item.adChannel || "광고링크"
+                                  )}</span>
+                                  ${
+                                    item.adCampaign
+                                      ? `<small style="color:var(--ink);font-weight:600">${escapeHtml(
+                                          item.adCampaign
+                                        )}</small>`
+                                      : ""
+                                  }
+                                </div>`
+                              : ""
+                          }
                           <div style="margin-top:3px">${renderChannelBadge(
                             item.channel
                           )} ${
@@ -1355,6 +1391,12 @@
     `;
 
     // Event bindings
+    container.querySelector("#clearAdLinkFilterBtn")?.addEventListener("click", () => {
+      consultFilter.adLinkCode = "";
+      consultFilter.adLinkLabel = "";
+      paintConsultationView(container);
+    });
+
     container.querySelectorAll("[data-status-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         consultFilter.status = btn.dataset.statusTab;
@@ -1440,6 +1482,9 @@
         i.assignee || "",
         i.adminMemo || "",
         i.landingName,
+        i.adChannel || "",
+        i.adCampaign || "",
+        i.adLinkCode || "",
         i.channel,
         i.ip || "",
       ]);
@@ -1457,6 +1502,9 @@
           "담당자",
           "상담메모",
           "유입랜딩",
+          "광고채널",
+          "광고캠페인",
+          "추적코드",
           "유입채널",
           "접속IP",
         ],
@@ -1522,6 +1570,15 @@
           <span><b>신청 IP:</b> <code class="mono">${escapeHtml(
             item.ip || "미기록"
           )}</code></span>
+          ${
+            item.adChannel || item.adLinkCode
+              ? `<span><b>광고링크:</b> <span class="lp-ad-channel-badge" style="padding:1px 6px;font-size:11px">${escapeHtml(
+                  item.adChannel || "광고"
+                )}</span> ${escapeHtml(item.adCampaign || "")} <code class="mono">?ch=${escapeHtml(
+                  item.adLinkCode || "-"
+                )}</code> (${escapeHtml(item.adPartnerName || "직영")})</span>`
+              : ""
+          }
           ${
             item.utmSource || item.utmCampaign
               ? `<span><b>UTM:</b> ${escapeHtml(item.utmSource)} / ${escapeHtml(
@@ -1978,6 +2035,64 @@
       </div>
 
       <!-- Detailed IP Summary & Raw Access Logs -->
+      ${
+        Array.isArray(analyticsState.lastData?.adLinkBreakdown) &&
+        analyticsState.lastData.adLinkBreakdown.length
+          ? `<div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>복제 광고링크(캠페인)별 전환 성과</h3>
+                  <p>발급한 광고채널 링크(?ch=)별 방문·상담·진행·완료 현황 및 전환율입니다.</p>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="analyticsGoLandingsBtn">링크 관리로 이동 →</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>광고채널</th>
+                      <th>캠페인 / 복제 링크명</th>
+                      <th>원본 랜딩 · 귀속</th>
+                      <th>방문 수</th>
+                      <th>상담 접수</th>
+                      <th>진행중/배정</th>
+                      <th>완료</th>
+                      <th>상담 전환율</th>
+                      <th>관리</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${analyticsState.lastData.adLinkBreakdown
+                      .map(
+                        (a) => `
+                      <tr>
+                        <td><span class="lp-ad-channel-badge">${escapeHtml(a.adChannel)}</span></td>
+                        <td>
+                          <b>${escapeHtml(a.adCampaign)}</b><br>
+                          <small class="mono" style="color:var(--muted)">?ch=${escapeHtml(a.code)}</small>
+                        </td>
+                        <td>
+                          <span class="lp-cat-pill">${escapeHtml(a.category)}</span>
+                          <div style="font-size:12px;margin-top:3px">${escapeHtml(a.baseName)} · <span style="color:var(--muted)">귀속: ${escapeHtml(a.partnerName)}</span></div>
+                        </td>
+                        <td><b>${a.pv.toLocaleString()}</b> <small style="color:var(--muted)">(UV ${a.uv})</small></td>
+                        <td><b style="color:var(--rose)">${a.consults}건</b></td>
+                        <td>${a.matched}건</td>
+                        <td>${a.completed}건</td>
+                        <td><span class="lp-conv-rate ${a.convRate === null ? "is-zero" : ""}">${a.convRate === null ? "—" : `${a.convRate}%`}</span></td>
+                        <td>
+                          <button type="button" class="btn btn-secondary btn-sm" data-analytics-drill-ad="${escapeHtml(a.code)}" data-analytics-drill-label="${escapeHtml(`${a.adChannel} · ${a.adCampaign}`)}">유입 고객</button>
+                        </td>
+                      </tr>`
+                      )
+                      .join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>`
+          : ""
+      }
+
       <div class="card">
         <div class="card-head">
           <div>
@@ -2160,6 +2275,18 @@
     container.querySelector("#anaApplyBtn")?.addEventListener("click", applyFilters);
     container.querySelector("#anaLanding")?.addEventListener("change", applyFilters);
     container.querySelector("#anaChannel")?.addEventListener("change", applyFilters);
+
+    container.querySelector("#analyticsGoLandingsBtn")?.addEventListener("click", () => {
+      switchView("landings");
+    });
+
+    container.querySelectorAll("[data-analytics-drill-ad]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const code = btn.dataset.analyticsDrillAd;
+        const label = btn.dataset.analyticsDrillLabel;
+        await openConsultationsByAdCode(code, label);
+      });
+    });
 
     container.querySelector("#clearIpFilterBtn")?.addEventListener("click", () => {
       analyticsState.ipSearch = "";
@@ -3205,33 +3332,362 @@
   }
 
   // ═══════════════════════════════════════════════════════
-  // 6. LANDING PAGE CLONING & CUSTOMIZATION
+  // 6. KCC-STYLE LANDING & AD-CHANNEL LINK MANAGEMENT
   // ═══════════════════════════════════════════════════════
-  async function renderLandingsManager(container) {
-    const res = await cq("admin:listLandingPages", { token: adminToken });
-    landingsCache = res;
-    const pages = res.pages || [];
-    const origin = window.location.origin;
+  const AD_CHANNEL_PRESETS = [
+    "네이버 검색광고",
+    "네이버 브랜드검색",
+    "네이버 블로그·카페",
+    "당근마켓",
+    "인스타그램",
+    "카카오 광고",
+    "페이스북(메타)",
+    "유튜브",
+    "구글 검색/GDN",
+    "현수막·전단 QR",
+    "파트너 전용링크",
+  ];
+
+  const AD_TYPES = [
+    "검색광고",
+    "배너·피드",
+    "릴스·숏폼",
+    "지역타겟 광고",
+    "콘텐츠·리뷰",
+    "오프라인·QR",
+    "파트너추천",
+    "기타",
+  ];
+
+  const LANDING_CATEGORIES = [
+    "리본케어",
+    "AI홈케어 60",
+    "리본 AI홈케어",
+    "라이프케어",
+    "케어플러스",
+    "효도한팩",
+    "기타",
+  ];
+
+  let landingFilterState = { category: "all", search: "" };
+  let baseLandingsSeededOnce = false;
+
+  async function openConsultationsByAdCode(code, label) {
+    consultFilter = {
+      status: "all",
+      category: "all",
+      landing: "all",
+      search: "",
+      adLinkCode: String(code || "").trim().toLowerCase(),
+      adLinkLabel: label || code,
+    };
+    currentView = "consultations";
+    document.querySelectorAll("[data-nav]").forEach((b) => {
+      const active = b.dataset.nav === "consultations";
+      b.classList.toggle("is-active", active);
+      if (active) {
+        const group = b.closest(".nav-group.is-collapsible");
+        if (group && !group.classList.contains("is-open")) {
+          group.classList.add("is-open");
+          group.querySelector(".nav-group-toggle")?.setAttribute("aria-expanded", "true");
+          saveOpenGroups();
+        }
+      }
+    });
+    const [title, sub] = VIEW_META.consultations || ["상담 관리", ""];
+    document.getElementById("pageTitle").textContent = title;
+    document.getElementById("pageSubtitle").textContent = sub;
+    const main = document.getElementById("adminMainContent");
+    await renderConsultations(main);
+  }
+
+  function fullUrlFromPath(path) {
+    const p = String(path || "/").trim();
+    if (p.startsWith("http://") || p.startsWith("https://")) return p;
+    return `${window.location.origin}${p.startsWith("/") ? p : "/" + p}`;
+  }
+
+  function categoryIcon(cat) {
+    if (cat === "AI홈케어 60") return "📦";
+    if (cat === "리본 AI홈케어") return "🏠";
+    if (cat === "라이프케어") return "🌿";
+    if (cat === "케어플러스") return "🩺";
+    if (cat === "효도한팩") return "🎁";
+    if (cat === "리본케어") return "◎";
+    return "⧉";
+  }
+
+  function paintLandingsView(container) {
+    const res = landingsCache || {
+      basePages: [],
+      adLinks: [],
+      customClones: [],
+      partners: [],
+      summary: { totalBase: 0, totalAdLinks: 0, totalAdPv: 0, totalAdConsults: 0, avgConvRate: null },
+    };
+    const basePages = res.basePages || [];
+    const adLinks = res.adLinks || [];
+    const customClones = res.customClones || [];
+    const partners = res.partners || [];
+    const sum = res.summary || {};
+
+    const catOptions = Array.from(
+      new Set([
+        ...basePages.map((b) => b.category || "기타"),
+        ...adLinks.map((a) => a.parentCategory || a.category || "기타"),
+      ])
+    ).filter(Boolean);
+
+    const filteredAdLinks = adLinks.filter((a) => {
+      if (landingFilterState.category !== "all") {
+        const cat = a.parentCategory || a.category || "기타";
+        if (cat !== landingFilterState.category) return false;
+      }
+      if (landingFilterState.search.trim()) {
+        const q = landingFilterState.search.trim().toLowerCase();
+        const hay = `${a.adChannel || ""} ${a.adCampaign || ""} ${a.adCode || ""} ${a.adType || ""} ${a.partnerName || ""} ${a.parentName || ""} ${a.memo || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const todayStr = new Date().toLocaleDateString("ko-KR", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      weekday: "short",
+    });
 
     container.innerHTML = `
-      <div class="card" style="background:linear-gradient(145deg,#ffffff 0%,#fbf6f7 100%);border-color:#e5ced3">
+      <div class="lp-hero-head">
+        <div>
+          <div class="lp-eyebrow">LANDING &amp; AD CHANNEL</div>
+          <h3>랜딩 · 광고채널 관리</h3>
+          <p>기본 랜딩페이지를 등록·복제해 광고채널별 추적 링크(?ch=)를 발급하고 유입·전환 효율을 분석하세요. · ${escapeHtml(todayStr)}</p>
+        </div>
+        <div class="lp-head-actions">
+          <button type="button" class="btn btn-secondary" id="lpRegisterBaseBtn">+ 랜딩페이지 등록</button>
+          <button type="button" class="btn btn-primary" id="lpOpenCloneAdBtn">광고채널 링크 복제·생성</button>
+        </div>
+      </div>
+
+      <div class="lp-info-banner">
+        <span class="lp-info-icon">↗</span>
+        <div>
+          <b>기본 랜딩페이지를 광고 매체별로 복제해 유입 채널과 전환 효율을 정확히 구분합니다.</b><br>
+          발급된 <code class="mono">?ch=코드</code> 전용 링크로 고객이 방문·상담을 신청하면 <b>상담 관리</b>와 <b>통계 분석</b>에 네이버 검색광고, 당근마켓, 인스타그램 등 정확한 유입 채널과 캠페인명이 자동 기록됩니다.
+        </div>
+      </div>
+
+      <div class="lp-kpi-grid">
+        <div class="lp-kpi-card">
+          <small>등록 기본 랜딩</small>
+          <strong class="is-teal">${sum.totalBase || 0}개</strong>
+        </div>
+        <div class="lp-kpi-card">
+          <small>발급 광고채널 링크</small>
+          <strong>${sum.totalAdLinks || 0}개</strong>
+        </div>
+        <div class="lp-kpi-card">
+          <small>광고링크 누적 방문</small>
+          <strong>${(sum.totalAdPv || 0).toLocaleString()}</strong>
+        </div>
+        <div class="lp-kpi-card">
+          <small>광고링크 상담 접수</small>
+          <strong class="is-accent">${(sum.totalAdConsults || 0).toLocaleString()}건</strong>
+        </div>
+        <div class="lp-kpi-card">
+          <small>평균 상담 전환율</small>
+          <strong class="is-teal">${sum.avgConvRate === null || sum.avgConvRate === undefined ? "—" : `${sum.avgConvRate}%`}</strong>
+        </div>
+      </div>
+
+      <!-- Section 1: Base Landing Pages -->
+      <div class="card">
         <div class="card-head">
           <div>
-            <h3>+ 새 랜딩페이지 원클릭 복제 생성</h3>
-            <p>공식 메인 홈페이지 또는 기존 캠페인 랜딩을 그대로 복제한 뒤, 히어로 배경·문구·노출 섹션을 독립적으로 운영하고 유입 성과를 별도 추적합니다.</p>
+            <h3>기본 상품 · 랜딩페이지 (${basePages.length}개)</h3>
+            <p>상품별 기본 랜딩 주소와 유입·접수 현황을 한눈에 확인하고 광고링크를 복제합니다.</p>
           </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="lpSeedDefaultsBtn">기본 랜딩 동기화</button>
         </div>
-        <form id="cloneLandingForm" class="field-row-3" style="align-items:end">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>상품 · 랜딩명</th>
+                <th>기본 랜딩 URL</th>
+                <th>방문 / 접수 / 진행·완료</th>
+                <th style="width:270px">관리</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                basePages.length
+                  ? basePages
+                      .map((b) => {
+                        const fullUrl = fullUrlFromPath(b.baseUrl);
+                        return `
+                    <tr>
+                      <td>
+                        <div class="lp-base-cell">
+                          <span class="lp-base-icon">${categoryIcon(b.category)}</span>
+                          <div>
+                            <div class="lp-base-title">
+                              <b>${escapeHtml(b.name)}</b>
+                              <span class="badge ${b.isActive ? "status-completed" : "status-cancelled"}">${b.isActive ? "운영중" : "비활성"}</span>
+                              <span class="lp-cat-pill">${escapeHtml(b.category || "기타")} · ${escapeHtml(b.baseUrl)}</span>
+                              <span class="lp-clone-pill">복제 ${b.cloneCount || 0}개</span>
+                            </div>
+                            <p class="lp-base-desc">${escapeHtml(b.description || b.memo || "등록된 소개 문구가 없습니다.")}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="lp-url-box">
+                          <code class="mono" title="${escapeHtml(fullUrl)}">${escapeHtml(fullUrl)}</code>
+                          <button type="button" class="lp-url-copy-btn" data-copy-url="${escapeHtml(fullUrl)}">복사</button>
+                        </div>
+                      </td>
+                      <td style="white-space:nowrap">
+                        방문 <b>${(b.stats?.pv || 0).toLocaleString()}</b> · 접수 <b style="color:var(--rose)">${b.stats?.consults || 0}</b> · 완료 <b>${b.stats?.completed || 0}</b>
+                      </td>
+                      <td>
+                        <div class="lp-action-stack">
+                          <button type="button" class="btn btn-primary btn-sm" data-clone-base="${escapeHtml(b._id)}">광고링크 복제</button>
+                          <button type="button" class="btn btn-secondary btn-sm" data-preview-url="${escapeHtml(fullUrl)}" data-preview-title="${escapeHtml(b.name)}" data-preview-badge="실시간 연동">미리보기</button>
+                          <button type="button" class="btn btn-secondary btn-sm" data-edit-base="${escapeHtml(b._id)}">수정</button>
+                          <button type="button" class="btn btn-danger btn-sm" data-del-base="${escapeHtml(b._id)}">삭제</button>
+                          <a href="${escapeHtml(fullUrl)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">새창 ↗</a>
+                        </div>
+                      </td>
+                    </tr>`;
+                      })
+                      .join("")
+                  : `<tr><td colspan="4"><div class="empty-box">등록된 기본 랜딩페이지가 없습니다. 우측 상단 <b>+ 랜딩페이지 등록</b> 또는 <b>기본 랜딩 동기화</b>를 눌러주세요.</div></td></tr>`
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Section 2: Cloned Ad Channel Links -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>광고채널별 복제 랜딩링크 및 유입 성과</h3>
+            <p>기본 랜딩을 복사해 네이버·당근마켓·인스타·카카오 등 광고 위치별로 발급한 전용 추적 링크입니다. (총 <b>${adLinks.length}개</b> 링크 · 방문 <b>${(sum.totalAdPv || 0).toLocaleString()}</b> · 상담접수 <b style="color:var(--rose)">${sum.totalAdConsults || 0}건</b>)</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="lpOpenCloneAdBtn2">새 광고채널 링크 복제</button>
+        </div>
+
+        <div class="lp-filter-bar">
+          <div class="lp-cat-tabs">
+            <button type="button" class="lp-cat-tab ${landingFilterState.category === "all" ? "is-active" : ""}" data-lp-cat="all">전체 상품</button>
+            ${catOptions
+              .map(
+                (c) =>
+                  `<button type="button" class="lp-cat-tab ${landingFilterState.category === c ? "is-active" : ""}" data-lp-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+              )
+              .join("")}
+          </div>
+          <input type="search" id="lpAdSearchInput" class="search-input" style="min-width:260px" placeholder="광고채널, 캠페인명, 링크코드, 파트너 검색" value="${escapeHtml(landingFilterState.search)}">
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>광고채널 · 캠페인명</th>
+                <th>원본 랜딩 · 귀속</th>
+                <th>복제된 광고 배포 링크</th>
+                <th>방문 / 상담 / 진행 / 완료</th>
+                <th>전환율</th>
+                <th style="width:180px">관리</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                filteredAdLinks.length
+                  ? filteredAdLinks
+                      .map((a) => {
+                        const fullUrl = fullUrlFromPath(a.trackingPath);
+                        return `
+                    <tr>
+                      <td>
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                          <span class="lp-ad-channel-badge">${escapeHtml(a.adChannel || "광고")}</span>
+                          ${a.isActive ? "" : `<span class="badge status-cancelled">중지</span>`}
+                          ${a.adType ? `<small style="color:var(--muted)">${escapeHtml(a.adType)}</small>` : ""}
+                        </div>
+                        <div style="margin-top:4px;font-weight:700;color:var(--ink)">${escapeHtml(a.adCampaign || a.name)}</div>
+                        ${a.memo ? `<small style="color:var(--muted);display:block;margin-top:2px">${escapeHtml(a.memo)}</small>` : ""}
+                      </td>
+                      <td>
+                        <span class="lp-cat-pill">${escapeHtml(a.parentCategory || a.category || "기타")}</span>
+                        <div style="font-size:12.5px;font-weight:600;margin-top:3px">${escapeHtml(a.parentName)}</div>
+                        <small style="color:var(--muted)">귀속: ${escapeHtml(a.partnerName || "직영")}</small>
+                      </td>
+                      <td>
+                        <div class="lp-url-box">
+                          <code class="mono" title="${escapeHtml(fullUrl)}">${escapeHtml(a.trackingPath)}</code>
+                          <button type="button" class="lp-url-copy-btn" data-copy-url="${escapeHtml(fullUrl)}">복사</button>
+                        </div>
+                        <div style="margin-top:5px;display:flex;gap:6px">
+                          <button type="button" class="lp-url-copy-btn" data-preview-url="${escapeHtml(fullUrl)}" data-preview-title="${escapeHtml(`${a.adChannel} · ${a.adCampaign}`)}" data-preview-badge="${escapeHtml(a.adChannel || "광고링크")}">미리보기</button>
+                          <a href="${escapeHtml(fullUrl)}" target="_blank" rel="noopener" class="lp-url-copy-btn">새창 ↗</a>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="lp-funnel-inline">
+                          <span>방문 <b>${(a.stats?.pv || 0).toLocaleString()}</b></span>
+                          <span>상담 <button type="button" class="lp-drill-link" data-drill-ad="${escapeHtml(a.adCode)}" data-drill-label="${escapeHtml(`${a.adChannel} · ${a.adCampaign}`)}">${a.stats?.consults || 0}건</button></span>
+                          <span>진행 <b>${a.stats?.matched || 0}건</b></span>
+                          <span>완료 <b>${a.stats?.completed || 0}건</b></span>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="lp-conv-rate ${a.stats?.convRate === null ? "is-zero" : ""}">${a.stats?.convRate === null ? "—" : `${a.stats.convRate}%`}</span>
+                      </td>
+                      <td>
+                        <div class="lp-action-stack">
+                          <button type="button" class="btn btn-secondary btn-sm" data-utm-full="${escapeHtml(fullUrl)}" data-utm-camp="${escapeHtml(a.adCode)}">UTM</button>
+                          <button type="button" class="btn btn-secondary btn-sm" data-edit-ad="${escapeHtml(a._id)}">수정</button>
+                          <button type="button" class="btn btn-danger btn-sm" data-del-ad="${escapeHtml(a._id)}">삭제</button>
+                        </div>
+                      </td>
+                    </tr>`;
+                      })
+                      .join("")
+                  : `<tr><td colspan="6"><div class="empty-box">${
+                      adLinks.length
+                        ? "검색 또는 필터 조건에 맞는 광고링크가 없습니다."
+                        : "아직 발급된 광고채널 링크가 없습니다. 우측 상단 <b>새 광고채널 링크 복제</b>를 눌러 첫 링크를 생성해 보세요."
+                    }</div></td></tr>`
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Section 3: Legacy Custom-Hero Cloned Pages (/l/:slug) -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>커스텀 복제 페이지 (/l/슬러그 · 디자인/문구 개별 변경)</h3>
+            <p>메인 홈페이지의 히어로 배경·문구·노출 섹션을 별도로 수정해서 독립 주소로 운영하는 복제 페이지입니다. (${customClones.length}개)</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="lpToggleCustomCloneBtn">+ 커스텀 페이지 복제 생성</button>
+        </div>
+        <form id="cloneLandingForm" class="field-row-3" style="align-items:end;margin-bottom:14px;display:none">
           <label class="field" style="margin:0">
             <span>복제할 원본 선택</span>
             <select name="sourceSlug">
               <option value="main">공식 메인 홈페이지 (현재 설정 기준)</option>
-              ${pages
+              ${customClones
                 .map(
                   (p) =>
-                    `<option value="${escapeHtml(p.slug)}">복제본: ${escapeHtml(
-                      p.name
-                    )} (/l/${escapeHtml(p.slug)})</option>`
+                    `<option value="${escapeHtml(p.slug)}">복제본: ${escapeHtml(p.name)} (/l/${escapeHtml(p.slug)})</option>`
                 )
                 .join("")}
             </select>
@@ -3242,111 +3698,187 @@
           </label>
           <div style="display:flex;gap:10px;align-items:flex-end">
             <label class="field" style="margin:0;flex:1">
-              <span>접속 슬러그 (영문/숫자, /l/슬러그)</span>
+              <span>접속 슬러그 (/l/슬러그)</span>
               <input type="text" name="slug" id="cloneSlugInput" required placeholder="예: naver-spring">
             </label>
-            <button type="submit" class="btn btn-primary" style="height:40px">복제 생성 ⧉</button>
+            <button type="submit" class="btn btn-primary" style="height:40px">복제 생성</button>
           </div>
         </form>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h3>운영 중인 랜딩페이지 목록 (메인 포함 총 ${pages.length + 1}개)</h3>
-            <p>각 랜딩페이지로 유입된 방문자(PV/UV)와 신청된 상담 전환 건수가 자동으로 분리 집계됩니다.</p>
-          </div>
-        </div>
-
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>상태</th>
-                <th>랜딩페이지명 · 메모</th>
-                <th>전용 접속 주소 (URL)</th>
-                <th>누적 성과 (PV / UV / 전환)</th>
-                <th>생성일</th>
-                <th>관리 액션</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr style="background:#f9faf8">
-                <td><span class="badge status-completed">기본 메인</span></td>
-                <td>
-                  <b>공식 메인 홈페이지</b><br>
-                  <small style="color:var(--muted)">기본 도메인 루트 랜딩페이지</small>
-                </td>
-                <td>
-                  <code class="mono">${escapeHtml(origin)}/</code>
-                </td>
-                <td>
-                  <b>PV ${res.mainStats.pv}</b> · UV ${res.mainStats.uv} · <b style="color:var(--rose)">상담 ${res.mainStats.conversions}건</b>
-                </td>
-                <td style="color:var(--muted);font-size:12px">기본 제공</td>
-                <td>
-                  <div style="display:flex;gap:6px">
-                    <a href="/" target="_blank" class="btn btn-secondary btn-sm">열기 ↗</a>
-                    <button type="button" class="btn btn-secondary btn-sm" data-utm-slug="main">UTM 링크 생성</button>
-                  </div>
-                </td>
-              </tr>
-
-              ${pages
-                .map((p) => {
-                  const cleanUrl = `${origin}/l/${p.slug}`;
-                  return `
-                <tr>
-                  <td>
-                    <span class="badge ${
-                      p.isActive ? "status-completed" : "status-cancelled"
-                    }">${p.isActive ? "운영 중" : "비활성"}</span>
-                  </td>
-                  <td>
-                    <b>${escapeHtml(p.name)}</b><br>
-                    <small style="color:var(--muted)">${escapeHtml(
-                      p.memo || `원본: ${p.sourceSlug || "main"}`
-                    )}</small>
-                  </td>
-                  <td>
-                    <code class="mono" style="color:var(--blue)">${escapeHtml(cleanUrl)}</code>
-                  </td>
-                  <td>
-                    <b>PV ${p.stats.pv}</b> · UV ${p.stats.uv} · <b style="color:var(--rose)">상담 ${p.stats.conversions}건</b>
-                  </td>
-                  <td style="font-size:12px;color:var(--muted)">${formatDateTime(
-                    p.createdAt
-                  ).slice(0, 10)}</td>
-                  <td>
-                    <div style="display:flex;flex-wrap:wrap;gap:6px">
-                      <button type="button" class="btn btn-secondary btn-sm" data-copy-url="${escapeHtml(
-                        cleanUrl
-                      )}">주소복사</button>
-                      <button type="button" class="btn btn-secondary btn-sm" data-utm-slug="${escapeHtml(
-                        p.slug
-                      )}">UTM생성</button>
-                      <a href="/l/${encodeURIComponent(
-                        p.slug
-                      )}" target="_blank" class="btn btn-secondary btn-sm">미리보기 ↗</a>
-                      <button type="button" class="btn btn-primary btn-sm" data-edit-lp="${escapeHtml(
-                        p._id
-                      )}">커스텀 편집</button>
-                      <button type="button" class="btn btn-secondary btn-sm" data-reclone-lp="${escapeHtml(
-                        p.slug
-                      )}" data-reclone-name="${escapeHtml(p.name)}">재복제</button>
-                      <button type="button" class="btn btn-danger btn-sm" data-del-lp="${escapeHtml(
-                        p._id
-                      )}">삭제</button>
-                    </div>
-                  </td>
-                </tr>`;
-                })
-                .join("")}
-            </tbody>
-          </table>
-        </div>
+        ${
+          customClones.length
+            ? `<div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>상태</th>
+                      <th>랜딩페이지명 · 메모</th>
+                      <th>전용 주소 (/l/슬러그)</th>
+                      <th>누적 성과</th>
+                      <th>관리</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${customClones
+                      .map((p) => {
+                        const cleanUrl = `${window.location.origin}/l/${p.slug}`;
+                        return `
+                      <tr>
+                        <td><span class="badge ${p.isActive ? "status-completed" : "status-cancelled"}">${p.isActive ? "운영 중" : "비활성"}</span></td>
+                        <td><b>${escapeHtml(p.name)}</b><br><small style="color:var(--muted)">${escapeHtml(p.memo || `원본: ${p.sourceSlug || "main"}`)}</small></td>
+                        <td>
+                          <div class="lp-url-box">
+                            <code class="mono">${escapeHtml(cleanUrl)}</code>
+                            <button type="button" class="lp-url-copy-btn" data-copy-url="${escapeHtml(cleanUrl)}">복사</button>
+                          </div>
+                        </td>
+                        <td><b>PV ${p.stats?.pv || 0}</b> · UV ${p.stats?.uv || 0} · <b style="color:var(--rose)">상담 ${p.stats?.conversions || 0}건</b></td>
+                        <td>
+                          <div class="lp-action-stack">
+                            <button type="button" class="btn btn-secondary btn-sm" data-preview-url="${escapeHtml(cleanUrl)}" data-preview-title="${escapeHtml(p.name)}" data-preview-badge="커스텀 복제">미리보기</button>
+                            <button type="button" class="btn btn-primary btn-sm" data-edit-lp="${escapeHtml(p._id)}">커스텀 편집</button>
+                            <button type="button" class="btn btn-danger btn-sm" data-del-lp="${escapeHtml(p._id)}">삭제</button>
+                          </div>
+                        </td>
+                      </tr>`;
+                      })
+                      .join("")}
+                  </tbody>
+                </table>
+              </div>`
+            : `<p style="margin:0;font-size:12.5px;color:var(--muted)">디자인·문구 자체를 바꿔야 할 때만 사용하세요. 일반적인 광고채널별 성과 추적은 위의 <b>광고채널별 복제 랜딩링크</b>를 권장합니다.</p>`
+        }
       </div>
     `;
+
+    // Events
+    container.querySelector("#lpRegisterBaseBtn")?.addEventListener("click", () => {
+      openBaseLandingModal(null, container);
+    });
+    const openCloneDefault = () => openAdLinkModal(null, basePages[0]?._id || null, container);
+    container.querySelector("#lpOpenCloneAdBtn")?.addEventListener("click", openCloneDefault);
+    container.querySelector("#lpOpenCloneAdBtn2")?.addEventListener("click", openCloneDefault);
+
+    container.querySelector("#lpSeedDefaultsBtn")?.addEventListener("click", async () => {
+      try {
+        const out = await cm("admin:ensureDefaultBaseLandings", { token: adminToken });
+        showToast(
+          out.inserted > 0
+            ? `기본 랜딩페이지 ${out.inserted}개를 등록했습니다.`
+            : "모든 기본 랜딩페이지가 이미 등록되어 있습니다.",
+          "success"
+        );
+        await renderLandingsManager(container);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    container.querySelectorAll("[data-clone-base]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openAdLinkModal(null, btn.dataset.cloneBase, container);
+      });
+    });
+
+    container.querySelectorAll("[data-edit-base]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const b = basePages.find((x) => x._id === btn.dataset.editBase);
+        if (b) openBaseLandingModal(b, container);
+      });
+    });
+
+    container.querySelectorAll("[data-del-base]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const b = basePages.find((x) => x._id === btn.dataset.delBase);
+        const warn = b?.cloneCount
+          ? `이 랜딩에 연결된 복제 광고링크 ${b.cloneCount}개가 있습니다. 그래도 기본 랜딩을 삭제하시겠습니까?`
+          : `"${b?.name || "랜딩페이지"}"을(를) 삭제하시겠습니까?`;
+        if (!confirm(warn)) return;
+        try {
+          await cm("admin:deleteLandingPage", { token: adminToken, id: btn.dataset.delBase });
+          showToast("기본 랜딩페이지가 삭제되었습니다.");
+          await renderLandingsManager(container);
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-edit-ad]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const a = adLinks.find((x) => x._id === btn.dataset.editAd);
+        if (a) openAdLinkModal(a, a.baseLandingId, container);
+      });
+    });
+
+    container.querySelectorAll("[data-del-ad]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("이 복제 광고링크를 삭제하시겠습니까? 기존 방문·상담 로그는 유지됩니다.")) return;
+        try {
+          await cm("admin:deleteLandingPage", { token: adminToken, id: btn.dataset.delAd });
+          showToast("광고채널 링크가 삭제되었습니다.");
+          await renderLandingsManager(container);
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-drill-ad]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        await openConsultationsByAdCode(btn.dataset.drillAd, btn.dataset.drillLabel);
+      });
+    });
+
+    container.querySelectorAll("[data-lp-cat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        landingFilterState.category = btn.dataset.lpCat;
+        paintLandingsView(container);
+      });
+    });
+
+    const adSearchEl = container.querySelector("#lpAdSearchInput");
+    adSearchEl?.addEventListener("input", (e) => {
+      landingFilterState.search = e.target.value;
+      paintLandingsView(container);
+      const next = container.querySelector("#lpAdSearchInput");
+      if (next) {
+        next.focus();
+        next.setSelectionRange(next.value.length, next.value.length);
+      }
+    });
+
+    container.querySelectorAll("[data-copy-url]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const url = btn.dataset.copyUrl;
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast("링크가 클립보드에 복사되었습니다.", "success");
+        } catch {
+          prompt("아래 주소를 복사하세요:", url);
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-preview-url]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openLandingPreviewModal(
+          btn.dataset.previewUrl,
+          btn.dataset.previewTitle,
+          btn.dataset.previewBadge
+        );
+      });
+    });
+
+    container.querySelectorAll("[data-utm-full]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openUtmBuilderModal(btn.dataset.utmCamp || "campaign", btn.dataset.utmFull);
+      });
+    });
+
+    container.querySelector("#lpToggleCustomCloneBtn")?.addEventListener("click", () => {
+      const f = container.querySelector("#cloneLandingForm");
+      if (f) f.style.display = f.style.display === "none" ? "grid" : "none";
+    });
 
     container.querySelector("#cloneSlugInput")?.addEventListener("input", (e) => {
       e.target.value = e.target.value
@@ -3365,54 +3897,16 @@
           name: String(fd.get("name") || "").trim(),
           slug: String(fd.get("slug") || "").trim(),
         });
-        showToast(
-          `새 랜딩페이지(/l/${out.slug})가 성공적으로 복제 생성되었습니다!`,
-          "success"
-        );
+        showToast(`새 커스텀 랜딩페이지(/l/${out.slug})가 생성되었습니다.`, "success");
         await renderLandingsManager(container);
       } catch (err) {
         showToast(err.message, "error");
       }
     });
 
-    container.querySelectorAll("[data-copy-url]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(btn.dataset.copyUrl);
-          showToast("랜딩페이지 주소가 클립보드에 복사되었습니다.", "success");
-        } catch {
-          prompt("아래 주소를 복사하세요:", btn.dataset.copyUrl);
-        }
-      });
-    });
-
-    container.querySelectorAll("[data-utm-slug]").forEach((btn) => {
-      btn.addEventListener("click", () => openUtmBuilderModal(btn.dataset.utmSlug));
-    });
-
-    container.querySelectorAll("[data-reclone-lp]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const srcSlug = btn.dataset.recloneLp;
-        const srcName = btn.dataset.recloneName;
-        const nextSlug = `${srcSlug}-copy-${Math.random().toString(36).slice(2, 5)}`;
-        try {
-          await cm("admin:cloneLandingPage", {
-            token: adminToken,
-            sourceSlug: srcSlug,
-            name: `${srcName} (복제본)`,
-            slug: nextSlug,
-          });
-          showToast(`복제본(/l/${nextSlug})이 생성되었습니다.`, "success");
-          await renderLandingsManager(container);
-        } catch (err) {
-          showToast(err.message, "error");
-        }
-      });
-    });
-
     container.querySelectorAll("[data-edit-lp]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const lp = pages.find((x) => x._id === btn.dataset.editLp);
+        const lp = customClones.find((x) => x._id === btn.dataset.editLp);
         if (lp) openLandingEditorModal(lp, container);
       });
     });
@@ -3421,10 +3915,7 @@
       btn.addEventListener("click", async () => {
         if (!confirm("이 복제 랜딩페이지를 삭제하시겠습니까?")) return;
         try {
-          await cm("admin:deleteLandingPage", {
-            token: adminToken,
-            id: btn.dataset.delLp,
-          });
+          await cm("admin:deleteLandingPage", { token: adminToken, id: btn.dataset.delLp });
           showToast("랜딩페이지가 삭제되었습니다.");
           await renderLandingsManager(container);
         } catch (err) {
@@ -3434,9 +3925,309 @@
     });
   }
 
-  function openUtmBuilderModal(slug) {
+  async function renderLandingsManager(container) {
+    let res = await cq("admin:listLandingPages", { token: adminToken });
+    if ((!res.basePages || res.basePages.length === 0) && !baseLandingsSeededOnce) {
+      baseLandingsSeededOnce = true;
+      try {
+        await cm("admin:ensureDefaultBaseLandings", { token: adminToken });
+        res = await cq("admin:listLandingPages", { token: adminToken });
+      } catch {
+        // ignore and show empty state with sync button
+      }
+    }
+    landingsCache = res;
+    paintLandingsView(container);
+  }
+
+  function openBaseLandingModal(existing, parentContainer) {
+    const isEdit = Boolean(existing);
+    openModal(
+      isEdit ? "랜딩페이지 수정" : "랜딩페이지 등록",
+      `
+      <p style="margin-top:0;color:var(--muted);font-size:13px">상품·캠페인별 기본 랜딩페이지의 주소와 정보를 관리합니다.</p>
+      <form id="lpBaseForm">
+        <label class="field">
+          <span>상품 · 랜딩명 *</span>
+          <input type="text" id="lpBaseName" required value="${escapeHtml(existing?.name || "")}" placeholder="예: 리본 시니어 방문간병 캠페인">
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>상품군 / 카테고리</span>
+            <select id="lpBaseCat">
+              ${LANDING_CATEGORIES.map(
+                (c) => `<option value="${escapeHtml(c)}" ${(existing?.category || "리본케어") === c ? "selected" : ""}>${escapeHtml(c)}</option>`
+              ).join("")}
+            </select>
+          </label>
+          <label class="field">
+            <span>운영 상태</span>
+            <select id="lpBaseActive">
+              <option value="true" ${existing?.isActive !== false ? "selected" : ""}>운영중</option>
+              <option value="false" ${existing?.isActive === false ? "selected" : ""}>비활성</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>랜딩페이지 URL *</span>
+          <input type="text" id="lpBaseUrl" required value="${escapeHtml(existing?.baseUrl || "")}" placeholder="예: /smartcare60 또는 https://...">
+        </label>
+        <label class="field">
+          <span>간단 소개</span>
+          <input type="text" id="lpBaseDesc" value="${escapeHtml(existing?.description || "")}" placeholder="목록에 표시될 짧은 설명을 입력하세요">
+        </label>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">
+          <button type="button" class="btn btn-secondary" id="lpBaseCancelBtn">취소</button>
+          <button type="submit" class="btn btn-primary">저장하기</button>
+        </div>
+      </form>
+      `
+    );
+    modalBodyEl.querySelector("#lpBaseCancelBtn")?.addEventListener("click", closeModal);
+    modalBodyEl.querySelector("#lpBaseForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await cm("admin:saveBaseLandingPage", {
+          token: adminToken,
+          id: existing?._id || undefined,
+          name: modalBodyEl.querySelector("#lpBaseName").value.trim(),
+          category: modalBodyEl.querySelector("#lpBaseCat").value,
+          baseUrl: modalBodyEl.querySelector("#lpBaseUrl").value.trim(),
+          description: modalBodyEl.querySelector("#lpBaseDesc").value.trim(),
+          isActive: modalBodyEl.querySelector("#lpBaseActive").value === "true",
+        });
+        closeModal();
+        showToast(isEdit ? "랜딩페이지 정보가 수정되었습니다." : "새 기본 랜딩페이지가 등록되었습니다.", "success");
+        await renderLandingsManager(parentContainer);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+  }
+
+  function openAdLinkModal(existing, preselectedBaseId, parentContainer) {
+    const basePages = landingsCache.basePages || [];
+    const partners = landingsCache.partners || [];
+    if (!basePages.length) {
+      showToast("먼저 기본 랜딩페이지를 등록해 주세요.", "error");
+      return;
+    }
+    const isEdit = Boolean(existing);
+    const selectedBaseId = preselectedBaseId || existing?.baseLandingId || basePages[0]?._id;
+
+    openModal(
+      isEdit ? "복제 광고링크 수정" : "기본 랜딩페이지 복제 · 광고채널 링크 생성",
+      `
+      <p style="margin-top:0;color:var(--muted);font-size:13px">생성된 링크를 광고 매체에 등록하면 유입 채널과 성과가 자동 분석됩니다.</p>
+      <div class="lp-info-banner" style="margin-bottom:14px">
+        <span class="lp-info-icon" style="background:var(--rose)">i</span>
+        <div>원본 기본 랜딩페이지는 변경되지 않으며, <code class="mono">?ch=코드</code> 단축 추적 파라미터가 부여된 배포용 링크가 발급됩니다. 공개 URL에는 채널·캠페인명이 노출되지 않습니다.</div>
+      </div>
+
+      <form id="lpAdLinkForm">
+        <label class="field">
+          <span>1. 복사할 원본 기본 랜딩페이지 *</span>
+          <select id="lpAdBaseSelect" required>
+            ${basePages
+              .map(
+                (b) =>
+                  `<option value="${escapeHtml(b._id)}" data-url="${escapeHtml(b.baseUrl)}" ${String(b._id) === String(selectedBaseId) ? "selected" : ""}>${escapeHtml(b.name)} (${escapeHtml(b.category || "기타")} · ${escapeHtml(b.baseUrl)})</option>`
+              )
+              .join("")}
+          </select>
+        </label>
+
+        <label class="field">
+          <span>2. 어디에 광고를 넣으시나요? (광고채널 선택 또는 직접입력) *</span>
+          <input type="text" id="lpAdChannelInput" required value="${escapeHtml(existing?.adChannel || "")}" placeholder="예: 인스타그램, 네이버 검색광고, 당근마켓">
+          <div class="lp-preset-grid">
+            ${AD_CHANNEL_PRESETS.map(
+              (ch) =>
+                `<button type="button" class="lp-preset-chip ${existing?.adChannel === ch ? "is-selected" : ""}" data-ch-preset="${escapeHtml(ch)}">${escapeHtml(ch)}</button>`
+            ).join("")}
+          </div>
+        </label>
+
+        <label class="field">
+          <span>3. 광고 캠페인 / 링크 구분명 *</span>
+          <input type="text" id="lpAdCampaignInput" required value="${escapeHtml(existing?.adCampaign || "")}" placeholder="예: 12월 시니어 리드 | 릴스 A안">
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>광고 유형 / 지면</span>
+            <select id="lpAdTypeSelect">
+              <option value="">선택 (선택사항)</option>
+              ${AD_TYPES.map(
+                (t) => `<option value="${escapeHtml(t)}" ${existing?.adType === t ? "selected" : ""}>${escapeHtml(t)}</option>`
+              ).join("")}
+            </select>
+          </label>
+          <label class="field">
+            <span>귀속 파트너</span>
+            <select id="lpAdPartnerSelect">
+              <option value="">직영</option>
+              ${partners
+                .map(
+                  (p) => `<option value="${escapeHtml(p.id)}" ${String(existing?.partnerId || "") === String(p.id) ? "selected" : ""}>${escapeHtml(p.name)}</option>`
+                )
+                .join("")}
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>추적 식별 코드 (선택)</span>
+          <input type="text" id="lpAdCodeInput" value="${escapeHtml(existing?.adCode || "")}" placeholder="비워두면 5자리 영문·숫자 코드 자동 생성">
+        </label>
+
+        <div class="lp-preview-box">
+          <small>생성될 광고 배포 링크 미리보기</small>
+          <div class="lp-preview-url-row">
+            <input type="text" id="lpAdPreviewUrl" readonly class="mono">
+            <button type="button" class="btn btn-secondary btn-sm" id="lpAdCopyPreviewBtn">복사</button>
+          </div>
+        </div>
+
+        <label class="field">
+          <span>운영 메모 (선택)</span>
+          <input type="text" id="lpAdMemoInput" value="${escapeHtml(existing?.memo || "")}" placeholder="예: 일 예산 5만원, 4060 타겟, 소재 v2">
+        </label>
+
+        ${
+          isEdit
+            ? `<div class="switch-row" style="margin-bottom:14px">
+                <div>
+                  <b>링크 활성화 (운영중)</b>
+                  <small>비활성화해도 기존 유입·상담 데이터는 보존됩니다.</small>
+                </div>
+                <input type="checkbox" class="toggle-input" id="lpAdIsActive" ${existing.isActive !== false ? "checked" : ""}>
+              </div>`
+            : ""
+        }
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">
+          <button type="button" class="btn btn-secondary" id="lpAdCancelBtn">취소</button>
+          <button type="submit" class="btn btn-primary">${isEdit ? "복제 링크 수정 저장" : "광고링크 복제·생성 및 복사"}</button>
+        </div>
+      </form>
+      `
+    );
+
+    const updatePreview = () => {
+      const sel = modalBodyEl.querySelector("#lpAdBaseSelect");
+      const opt = sel?.options[sel.selectedIndex];
+      const basePath = opt?.dataset.url || "/";
+      const codeVal = (modalBodyEl.querySelector("#lpAdCodeInput")?.value || "").trim().toLowerCase() || "자동생성5자리";
+      const full = fullUrlFromPath(basePath);
+      const sep = full.includes("?") ? "&" : "?";
+      modalBodyEl.querySelector("#lpAdPreviewUrl").value = `${full}${sep}ch=${codeVal}`;
+    };
+    updatePreview();
+
+    modalBodyEl.querySelector("#lpAdBaseSelect")?.addEventListener("change", updatePreview);
+    modalBodyEl.querySelector("#lpAdCodeInput")?.addEventListener("input", (e) => {
+      e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, "");
+      updatePreview();
+    });
+    modalBodyEl.querySelectorAll("[data-ch-preset]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const val = chip.dataset.chPreset;
+        modalBodyEl.querySelector("#lpAdChannelInput").value = val;
+        modalBodyEl.querySelectorAll("[data-ch-preset]").forEach((c) => c.classList.toggle("is-selected", c === chip));
+      });
+    });
+    modalBodyEl.querySelector("#lpAdCopyPreviewBtn")?.addEventListener("click", async () => {
+      const val = modalBodyEl.querySelector("#lpAdPreviewUrl").value;
+      try {
+        await navigator.clipboard.writeText(val);
+        showToast("미리보기 URL이 복사되었습니다.", "success");
+      } catch {}
+    });
+    modalBodyEl.querySelector("#lpAdCancelBtn")?.addEventListener("click", closeModal);
+
+    modalBodyEl.querySelector("#lpAdLinkForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const partnerVal = modalBodyEl.querySelector("#lpAdPartnerSelect").value;
+      try {
+        const out = await cm("admin:saveAdChannelLink", {
+          token: adminToken,
+          id: existing?._id || undefined,
+          baseLandingId: modalBodyEl.querySelector("#lpAdBaseSelect").value,
+          adChannel: modalBodyEl.querySelector("#lpAdChannelInput").value.trim(),
+          adCampaign: modalBodyEl.querySelector("#lpAdCampaignInput").value.trim(),
+          adType: modalBodyEl.querySelector("#lpAdTypeSelect").value || undefined,
+          partnerId: partnerVal || null,
+          adCode: modalBodyEl.querySelector("#lpAdCodeInput").value.trim() || undefined,
+          memo: modalBodyEl.querySelector("#lpAdMemoInput").value.trim() || undefined,
+          isActive: isEdit ? modalBodyEl.querySelector("#lpAdIsActive").checked : true,
+        });
+        const finalUrl = fullUrlFromPath(out.trackingUrl);
+        try {
+          await navigator.clipboard.writeText(finalUrl);
+          showToast(
+            isEdit
+              ? "광고링크 수정 저장 및 주소 복사 완료!"
+              : `광고링크(?ch=${out.adCode})가 생성되고 복사되었습니다!`,
+            "success"
+          );
+        } catch {
+          showToast(`광고링크(?ch=${out.adCode})가 저장되었습니다.`, "success");
+        }
+        closeModal();
+        await renderLandingsManager(parentContainer);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+  }
+
+  function openLandingPreviewModal(url, title, badgeText) {
+    modalEl.classList.add("is-wide-preview");
+    const previewUrl = url + (url.includes("?") ? "&" : "?") + "preview=1";
+    openModal(
+      `${title || "랜딩페이지"} 미리보기`,
+      `
+      <div class="lp-iframe-toolbar">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
+          <span class="lp-ad-channel-badge">${escapeHtml(badgeText || "미리보기")}</span>
+          <code class="mono" style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(url)}</code>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button type="button" class="btn btn-secondary btn-sm is-active-vp" id="lpVpMobileBtn">모바일 390px</button>
+          <button type="button" class="btn btn-primary btn-sm" id="lpVpPcBtn">PC 너비</button>
+          <a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">새 탭에서 열기 ↗</a>
+        </div>
+      </div>
+      <div class="lp-iframe-stage" id="lpIframeStage">
+        <iframe src="${escapeHtml(previewUrl)}" title="랜딩페이지 미리보기"></iframe>
+      </div>
+      `
+    );
+    const stage = modalBodyEl.querySelector("#lpIframeStage");
+    const mobBtn = modalBodyEl.querySelector("#lpVpMobileBtn");
+    const pcBtn = modalBodyEl.querySelector("#lpVpPcBtn");
+    mobBtn?.addEventListener("click", () => {
+      stage?.classList.add("is-mobile");
+      mobBtn.className = "btn btn-primary btn-sm";
+      pcBtn.className = "btn btn-secondary btn-sm";
+    });
+    pcBtn?.addEventListener("click", () => {
+      stage?.classList.remove("is-mobile");
+      pcBtn.className = "btn btn-primary btn-sm";
+      mobBtn.className = "btn btn-secondary btn-sm";
+    });
+    const onCloseCleanup = () => {
+      modalEl.classList.remove("is-wide-preview");
+      modalEl.removeEventListener("close", onCloseCleanup);
+    };
+    modalEl.addEventListener("close", onCloseCleanup);
+  }
+
+  function openUtmBuilderModal(slug, overrideBaseUrl) {
     const baseUrl =
-      slug === "main" ? `${window.location.origin}/` : `${window.location.origin}/l/${slug}`;
+      overrideBaseUrl ||
+      (slug === "main" ? `${window.location.origin}/` : `${window.location.origin}/l/${slug}`);
     openModal(
       "마케팅 유입 추적(UTM) 링크 생성기",
       `

@@ -580,6 +580,11 @@
     if (!siteUrl) return;
     const sessionId = getSessionId();
     const params = new URLSearchParams(location.search);
+    const chParam = (params.get("ch") || "").trim().toLowerCase();
+    if (chParam) try { sessionStorage.setItem("livon_ad_code", chParam); } catch {}
+    let savedCh = "";
+    try { savedCh = sessionStorage.getItem("livon_ad_code") || ""; } catch {}
+    const adCode = chParam || savedCh || undefined;
     const payload = {
       sessionId,
       visitorId: localStorage.getItem("livon_vid") || sessionId,
@@ -589,6 +594,7 @@
       utmSource: params.get("utm_source") || undefined,
       utmMedium: params.get("utm_medium") || undefined,
       utmCampaign: params.get("utm_campaign") || undefined,
+      adCode,
       userAgent: navigator.userAgent || "",
       screenSize: `${window.screen.width}x${window.screen.height}`,
       language: navigator.language || ""
@@ -629,6 +635,8 @@
           referrer: document.referrer || "",
           utmSource: params.get("utm_source") || undefined,
           utmMedium: params.get("utm_medium") || undefined,
+          utmCampaign: params.get("utm_campaign") || undefined,
+          adCode: (params.get("ch") || (function(){try{return sessionStorage.getItem("livon_ad_code")||"";}catch{return "";}})()).trim().toLowerCase() || undefined,
         },
         format: "json",
       }),

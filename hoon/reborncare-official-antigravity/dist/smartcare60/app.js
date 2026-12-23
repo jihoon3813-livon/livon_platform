@@ -252,6 +252,9 @@ function getVisitorId(){
  const site=(window.LIVON_CONVEX_SITE_URL||'').replace(/\/+$/,'');
  if(!site)return;
  const p=new URLSearchParams(location.search);
+ const ch=(p.get('ch')||'').trim().toLowerCase();
+ if(ch)try{sessionStorage.setItem('livon_ad_code',ch)}catch{}
+ let savedCh='';try{savedCh=sessionStorage.getItem('livon_ad_code')||''}catch{}
  fetch(site+'/api/track',{
   method:'POST',
   headers:{'Content-Type':'application/json'},
@@ -264,6 +267,7 @@ function getVisitorId(){
    utmSource:p.get('utm_source')||undefined,
    utmMedium:p.get('utm_medium')||undefined,
    utmCampaign:p.get('utm_campaign')||undefined,
+   adCode:ch||savedCh||undefined,
    userAgent:navigator.userAgent||'',
    screenSize:window.screen.width+'x'+window.screen.height,
    language:navigator.language||''
@@ -360,7 +364,8 @@ if(consultForm){
       referrer:document.referrer||'',
       utmSource:p.get('utm_source')||undefined,
       utmMedium:p.get('utm_medium')||undefined,
-      utmCampaign:p.get('utm_campaign')||undefined
+      utmCampaign:p.get('utm_campaign')||undefined,
+      adCode:(p.get('ch')||(function(){try{return sessionStorage.getItem('livon_ad_code')||''}catch{return ''}})()).trim().toLowerCase()||undefined
      },
      format:'json'
     })

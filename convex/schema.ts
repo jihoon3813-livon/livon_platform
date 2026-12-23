@@ -16,6 +16,11 @@ const trackingMetaFields = {
   utmSource: v.optional(v.string()),
   utmMedium: v.optional(v.string()),
   utmCampaign: v.optional(v.string()),
+  adLinkCode: v.optional(v.string()),
+  adChannel: v.optional(v.string()),
+  adCampaign: v.optional(v.string()),
+  adType: v.optional(v.string()),
+  adPartnerName: v.optional(v.string()),
   ip: v.optional(v.string()),
   sessionId: v.optional(v.string()),
   priority: v.optional(v.string()),
@@ -35,6 +40,14 @@ export default defineSchema({
     productCode: v.optional(v.string()),
     productName: v.optional(v.string()),
     selectedOption: v.optional(v.string()),
+    // Care-chat callback metadata (no fabricated names; atomic idempotency via externalId)
+    externalId: v.optional(v.string()),
+    requestType: v.optional(v.string()), // "care_callback"
+    preferredWindow: v.optional(v.string()), // "any" | "am" | "pm"
+    consentVersion: v.optional(v.string()),
+    consentAcceptedAt: v.optional(v.string()),
+    creative: v.optional(v.string()), // "direct" | "weekend_feed" | ...
+    channelSource: v.optional(v.string()), // "web_chat" | "instagram_landing"
     status: v.string(),
     requestCode: v.string(),
     createdAt: v.number(),
@@ -42,8 +55,19 @@ export default defineSchema({
   })
     .index("by_phone", ["phone"])
     .index("by_requestCode", ["requestCode"])
+    .index("by_externalId", ["externalId"])
     .index("by_status", ["status"])
     .index("by_createdAt", ["createdAt"]),
+
+  careCallbackReceipts: defineTable({
+    externalId: v.string(),
+    payloadFingerprint: v.string(),
+    receiptId: v.string(),
+    careRequestId: v.id("careRequests"),
+    consentAcceptedAt: v.string(),
+    notificationStatus: v.string(), // "enqueued" | "skipped"
+    createdAt: v.number(),
+  }).index("by_externalId", ["externalId"]),
 
   careRegistrations: defineTable({
     receiverName: v.string(),
@@ -276,6 +300,19 @@ export default defineSchema({
     memo: v.optional(v.string()),
     isActive: v.boolean(),
     sourceSlug: v.optional(v.string()), // "main" or cloned slug
+    // KCC-style base landing & ad-channel link fields
+    pageKind: v.optional(v.string()), // "base" | "ad_link" | "custom_clone"
+    category: v.optional(v.string()), // 상품군/카테고리
+    baseUrl: v.optional(v.string()), // 예: "/", "/smartcare", "/smartcare60"
+    description: v.optional(v.string()), // 간단 소개
+    baseLandingId: v.optional(v.id("landingPages")),
+    baseLandingSlug: v.optional(v.string()),
+    adCode: v.optional(v.string()), // ?ch=xxxxx 단축 추적 코드
+    adChannel: v.optional(v.string()), // 광고채널명 (예: 인스타그램, 네이버 검색광고)
+    adCampaign: v.optional(v.string()), // 광고 캠페인/링크 구분명
+    adType: v.optional(v.string()), // 광고 유형/지면 (검색광고, 배너·피드 등)
+    partnerId: v.optional(v.id("partners")),
+    partnerName: v.optional(v.string()), // 귀속 파트너 ("직영" 또는 파트너명)
     metaTitle: v.optional(v.string()),
     metaDescription: v.optional(v.string()),
     heroOverride: v.optional(
@@ -330,6 +367,7 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_slug", ["slug"])
+    .index("by_adCode", ["adCode"])
     .index("by_createdAt", ["createdAt"]),
 
   visitorLogs: defineTable({
@@ -349,6 +387,11 @@ export default defineSchema({
     utmCampaign: v.optional(v.string()),
     utmTerm: v.optional(v.string()),
     utmContent: v.optional(v.string()),
+    adLinkCode: v.optional(v.string()),
+    adChannel: v.optional(v.string()),
+    adCampaign: v.optional(v.string()),
+    adType: v.optional(v.string()),
+    adPartnerName: v.optional(v.string()),
     deviceType: v.string(), // PC, Mobile, Tablet
     os: v.string(),
     browser: v.string(),
@@ -362,6 +405,7 @@ export default defineSchema({
     .index("by_dateKey", ["dateKey"])
     .index("by_timestamp", ["timestamp"])
     .index("by_landingSlug", ["landingSlug"])
+    .index("by_adLinkCode", ["adLinkCode"])
     .index("by_sessionId", ["sessionId"])
     .index("by_ip", ["ip"]),
 

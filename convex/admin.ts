@@ -631,38 +631,433 @@ function sanitizeSlug(raw: string): string {
     .replace(/^-|-$/g, "");
 }
 
+function generateShortAdCode(): string {
+  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  let out = "";
+  for (let i = 0; i < 5; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
+
+function extractChFromPath(path?: string): string {
+  if (!path) return "";
+  try {
+    const qIdx = path.indexOf("?");
+    if (qIdx === -1) return "";
+    const qs = path.slice(qIdx + 1).split("#")[0];
+    const params = new URLSearchParams(qs);
+    return (params.get("ch") || "").trim().toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+const DEFAULT_BASE_LANDINGS = [
+  {
+    slug: "main",
+    name: "공식 메인 홈페이지",
+    category: "리본케어",
+    baseUrl: "/",
+    description: "간병 신청·AI 간병일지·멤버십을 통합 안내하는 LivOn Care 기본 메인 랜딩페이지입니다.",
+  },
+  {
+    slug: "care-chat",
+    name: "리본케어 AI 간병 상담",
+    category: "리본케어",
+    baseUrl: "/care-chat/",
+    description: "보호자가 자유롭게 질문하고 원할 때만 전화 상담을 남기는 AI 간병 상담 랜딩페이지입니다.",
+  },
+  {
+    slug: "smartcare60",
+    name: "리본 AI홈케어 60",
+    category: "AI홈케어 60",
+    baseUrl: "/smartcare60",
+    description: "60개월 렌탈·헬스케어 제품 결합 부모님 안심 돌봄 전용 랜딩페이지입니다.",
+  },
+  {
+    slug: "smartcare",
+    name: "리본 AI홈케어",
+    category: "리본 AI홈케어",
+    baseUrl: "/smartcare",
+    description: "부모님 댁 생활 알림·말벗 통화·119 연결 시니어 안심 돌봄 랜딩페이지입니다.",
+  },
+  {
+    slug: "lifecare",
+    name: "라이프케어 160/320",
+    category: "라이프케어",
+    baseUrl: "/lifecare",
+    description: "간병·병원 동행·가사 지원·스마트 홈케어 통합 멤버십 상품 랜딩페이지입니다.",
+  },
+  {
+    slug: "care-plus",
+    name: "케어PLUS 3/6/9",
+    category: "케어플러스",
+    baseUrl: "/care-plus",
+    description: "최장 3·6·9일 전문 간병인 지원 및 건강관리 3종 혜택 제휴 전용 랜딩페이지입니다.",
+  },
+  {
+    slug: "hyodo",
+    name: "효도한팩",
+    category: "효도한팩",
+    baseUrl: "/hyodo",
+    description: "부모님 맞춤 건강·효도 패키지 전용 랜딩페이지입니다.",
+  },
+];
+
+function normalizeBaseUrl(raw?: string, slug?: string): string {
+  const s = (raw || "").trim();
+  if (!s) {
+    if (!slug || slug === "main") return "/";
+    return `/${slug.replace(/^\/+/, "")}`;
+  }
+  if (s.startsWith("http://") || s.startsWith("https://")) return s;
+  return "/" + s.replace(/^\/+/, "");
+}
+
+function appendChQuery(url: string, code: string): string {
+  if (!code) return url;
+  const [base, hash] = url.split("#");
+  const sep = base.includes("?") ? "&" : "?";
+  return `${base}${sep}ch=${encodeURIComponent(code)}${hash ? `#${hash}` : ""}`;
+}
+
+export const ensureDefaultBaseLandings = mutation({
+  args: {
+    token: v.string(),
+  },
+  handler: async (ctx, args) => {
+    await assertAdminToken(ctx, args.token);
+    const existing = await ctx.db.query("landingPages").collect();
+    const existingBaseSlugs = new Set(
+      existing
+        .filter((p) => p.pageKind === "base")
+        .map((p) => p.slug.toLowerCase())
+    );
+    const existingSlugs = new Set(existing.map((p) => p.slug.toLowerCase()));
+    const now = Date.now();
+    let inserted = 0;
+
+    for (const seed of DEFAULT_BASE_LANDINGS) {
+      if (existingBaseSlugs.has(seed.slug) || existingSlugs.has(seed.slug)) continue;
+      await ctx.db.insert("landingPages", {
+        slug: seed.slug,
+        name: seed.name,
+        category: seed.category,
+        baseUrl: seed.baseUrl,
+        description: seed.description,
+        pageKind: "base",
+        isActive: true,
+        sourceSlug: seed.slug,
+        createdAt: now - (DEFAULT_BASE_LANDINGS.length - inserted) * 1000,
+        updatedAt: now,
+      });
+      inserted++;
+    }
+    return { ok: true, inserted };
+  },
+});
+
+export const saveBaseLandingPage = mutation({
+  args: {
+    token: v.string(),
+    id: v.optional(v.id("landingPages")),
+    name: v.string(),
+    category: v.string(),
+    baseUrl: v.string(),
+    description: v.optional(v.string()),
+    memo: v.optional(v.string()),
+    isActive: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    await assertAdminToken(ctx, args.token);
+    const name = args.name.trim();
+    if (!name) throw new Error("랜딩·상품명을 입력해 주세요.");
+    const rawUrl = args.baseUrl.trim();
+    if (!rawUrl) throw new Error("랜딩페이지 URL을 입력해 주세요.");
+
+    let derivedSlug = "main";
+    try {
+      const pathPart = rawUrl.startsWith("http") ? new URL(rawUrl).pathname : rawUrl.split("?")[0];
+      const cleaned = pathPart.replace(/^\/+|\/+$/g, "");
+      derivedSlug = cleaned ? sanitizeSlug(cleaned.replace(/\//g, "-")) : "main";
+    } catch {
+      derivedSlug = sanitizeSlug(rawUrl) || `base-${Date.now().toString(36)}`;
+    }
+    if (!derivedSlug) derivedSlug = "main";
+
+    const normalizedUrl = normalizeBaseUrl(rawUrl, derivedSlug);
+    const now = Date.now();
+
+    if (args.id) {
+      const existing = await ctx.db.get(args.id);
+      if (!existing) throw new Error("수정할 랜딩페이지를 찾을 수 없습니다.");
+      const slugToUse = existing.pageKind === "base" ? existing.slug : derivedSlug;
+      await ctx.db.patch(args.id, {
+        slug: slugToUse,
+        name,
+        category: args.category.trim() || "기타",
+        baseUrl: normalizedUrl,
+        description: args.description?.trim() || undefined,
+        memo: args.memo?.trim() || undefined,
+        isActive: args.isActive,
+        pageKind: "base",
+        updatedAt: now,
+      });
+      return { ok: true, id: args.id, slug: slugToUse };
+    }
+
+    let finalSlug = derivedSlug;
+    const dup = await ctx.db
+      .query("landingPages")
+      .withIndex("by_slug", (q) => q.eq("slug", finalSlug))
+      .first();
+    if (dup) {
+      finalSlug = `${derivedSlug}-${generateShortAdCode().slice(0, 3)}`;
+    }
+
+    const id = await ctx.db.insert("landingPages", {
+      slug: finalSlug,
+      name,
+      category: args.category.trim() || "기타",
+      baseUrl: normalizedUrl,
+      description: args.description?.trim() || undefined,
+      memo: args.memo?.trim() || undefined,
+      isActive: args.isActive,
+      pageKind: "base",
+      sourceSlug: finalSlug,
+      createdAt: now,
+      updatedAt: now,
+    });
+    return { ok: true, id, slug: finalSlug };
+  },
+});
+
+export const saveAdChannelLink = mutation({
+  args: {
+    token: v.string(),
+    id: v.optional(v.id("landingPages")),
+    baseLandingId: v.id("landingPages"),
+    adChannel: v.string(),
+    adCampaign: v.string(),
+    adType: v.optional(v.string()),
+    partnerId: v.optional(v.union(v.id("partners"), v.null())),
+    adCode: v.optional(v.string()),
+    memo: v.optional(v.string()),
+    isActive: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    await assertAdminToken(ctx, args.token);
+    const base = await ctx.db.get(args.baseLandingId);
+    if (!base) throw new Error("복제할 원본 기본 랜딩페이지를 찾을 수 없습니다.");
+
+    const adChannel = args.adChannel.trim();
+    const adCampaign = args.adCampaign.trim();
+    if (!adChannel) throw new Error("광고채널을 선택하거나 입력해 주세요.");
+    if (!adCampaign) throw new Error("광고 캠페인 / 링크 구분명을 입력해 주세요.");
+
+    let code = sanitizeSlug(args.adCode || "");
+    if (!code) {
+      code = generateShortAdCode();
+    }
+    // Check uniqueness
+    let dup = await ctx.db
+      .query("landingPages")
+      .withIndex("by_adCode", (q) => q.eq("adCode", code))
+      .first();
+    if (dup && (!args.id || dup._id !== args.id)) {
+      if (args.adCode?.trim()) {
+        throw new Error(`이미 사용 중인 추적 식별 코드(${code})입니다. 다른 코드를 입력해 주세요.`);
+      }
+      for (let i = 0; i < 6; i++) {
+        code = generateShortAdCode();
+        dup = await ctx.db
+          .query("landingPages")
+          .withIndex("by_adCode", (q) => q.eq("adCode", code))
+          .first();
+        if (!dup) break;
+      }
+    }
+
+    let partnerName = "직영";
+    let partnerId: Id<"partners"> | undefined = undefined;
+    if (args.partnerId) {
+      const p = await ctx.db.get(args.partnerId);
+      if (p) {
+        partnerId = p._id;
+        partnerName = p.name;
+      }
+    }
+
+    const baseUrl = normalizeBaseUrl(base.baseUrl, base.slug);
+    const now = Date.now();
+    const payload = {
+      name: `${adChannel} · ${adCampaign}`,
+      slug: `ad-${code}`,
+      pageKind: "ad_link",
+      category: base.category || "기타",
+      baseUrl,
+      baseLandingId: base._id,
+      baseLandingSlug: base.slug,
+      sourceSlug: base.slug,
+      adCode: code,
+      adChannel,
+      adCampaign,
+      adType: args.adType?.trim() || undefined,
+      partnerId,
+      partnerName,
+      memo: args.memo?.trim() || undefined,
+      isActive: args.isActive,
+      updatedAt: now,
+    };
+
+    if (args.id) {
+      await ctx.db.patch(args.id, payload);
+      return { ok: true, id: args.id, adCode: code, trackingUrl: appendChQuery(baseUrl, code) };
+    }
+
+    const id = await ctx.db.insert("landingPages", {
+      ...payload,
+      createdAt: now,
+    });
+    return { ok: true, id, adCode: code, trackingUrl: appendChQuery(baseUrl, code) };
+  },
+});
+
 export const listLandingPages = query({
   args: {
     token: v.string(),
   },
   handler: async (ctx, args) => {
     await assertAdminToken(ctx, args.token);
-    const [pages, logs, careReqs, memInqs, cgApps, partInqs] = await Promise.all([
+    const [pages, logs, careReqs, memInqs, cgApps, partInqs, partners] = await Promise.all([
       ctx.db.query("landingPages").order("desc").collect(),
-      ctx.db.query("visitorLogs").order("desc").take(5000),
+      ctx.db.query("visitorLogs").order("desc").take(10000),
       ctx.db.query("careRequests").collect(),
       ctx.db.query("membershipInquiries").collect(),
       ctx.db.query("caregiverApplications").collect(),
       ctx.db.query("partnerInquiries").collect(),
+      ctx.db.query("partners").order("desc").collect(),
     ]);
 
+    const allConsults = [...careReqs, ...memInqs, ...cgApps, ...partInqs];
+
+    // Legacy slug-based stats
     const pvBySlug: Record<string, number> = {};
     const uvSetBySlug: Record<string, Set<string>> = {};
+    // Ad-code (?ch=) based stats
+    const pvByAdCode: Record<string, number> = {};
+    const uvSetByAdCode: Record<string, Set<string>> = {};
+
     for (const l of logs) {
       const s = l.landingSlug || "main";
       pvBySlug[s] = (pvBySlug[s] || 0) + 1;
       if (!uvSetBySlug[s]) uvSetBySlug[s] = new Set();
       uvSetBySlug[s].add(l.visitorId || l.sessionId);
+
+      const code = (l.adLinkCode || extractChFromPath(l.path) || "").trim().toLowerCase();
+      if (code) {
+        pvByAdCode[code] = (pvByAdCode[code] || 0) + 1;
+        if (!uvSetByAdCode[code]) uvSetByAdCode[code] = new Set();
+        uvSetByAdCode[code].add(l.visitorId || l.sessionId);
+      }
     }
 
     const convBySlug: Record<string, number> = {};
-    for (const doc of [...careReqs, ...memInqs, ...cgApps, ...partInqs]) {
+    const matchedBySlug: Record<string, number> = {};
+    const completedBySlug: Record<string, number> = {};
+
+    const convByAdCode: Record<string, number> = {};
+    const matchedByAdCode: Record<string, number> = {};
+    const completedByAdCode: Record<string, number> = {};
+
+    for (const doc of allConsults) {
       const s = doc.landingSlug || "main";
       convBySlug[s] = (convBySlug[s] || 0) + 1;
+      if (doc.status === "matched" || doc.status === "consulting") {
+        matchedBySlug[s] = (matchedBySlug[s] || 0) + 1;
+      }
+      if (doc.status === "completed") {
+        completedBySlug[s] = (completedBySlug[s] || 0) + 1;
+      }
+
+      const code = (doc.adLinkCode || "").trim().toLowerCase();
+      if (code) {
+        convByAdCode[code] = (convByAdCode[code] || 0) + 1;
+        if (doc.status === "matched" || doc.status === "consulting") {
+          matchedByAdCode[code] = (matchedByAdCode[code] || 0) + 1;
+        }
+        if (doc.status === "completed") {
+          completedByAdCode[code] = (completedByAdCode[code] || 0) + 1;
+        }
+      }
     }
 
-    const resolvedPages = await Promise.all(
-      pages.map(async (p) => {
+    const baseDocs = pages.filter((p) => p.pageKind === "base").sort((a, b) => a.createdAt - b.createdAt);
+    const adLinkDocs = pages.filter((p) => p.pageKind === "ad_link").sort((a, b) => b.createdAt - a.createdAt);
+    const customCloneDocs = pages.filter((p) => p.pageKind !== "base" && p.pageKind !== "ad_link");
+
+    const baseById = new Map<string, any>();
+    const baseBySlug = new Map<string, any>();
+    for (const b of baseDocs) {
+      baseById.set(String(b._id), b);
+      baseBySlug.set(b.slug, b);
+    }
+
+    const cloneCountByBaseId: Record<string, number> = {};
+    for (const ad of adLinkDocs) {
+      const bid = ad.baseLandingId ? String(ad.baseLandingId) : "";
+      if (bid) cloneCountByBaseId[bid] = (cloneCountByBaseId[bid] || 0) + 1;
+    }
+
+    const basePages = baseDocs.map((b) => {
+      const url = normalizeBaseUrl(b.baseUrl, b.slug);
+      return {
+        ...b,
+        baseUrl: url,
+        category: b.category || "기타",
+        cloneCount: cloneCountByBaseId[String(b._id)] || 0,
+        stats: {
+          pv: pvBySlug[b.slug] || 0,
+          uv: uvSetBySlug[b.slug]?.size || 0,
+          consults: convBySlug[b.slug] || 0,
+          matched: matchedBySlug[b.slug] || 0,
+          completed: completedBySlug[b.slug] || 0,
+          conversions: convBySlug[b.slug] || 0,
+        },
+      };
+    });
+
+    const adLinks = adLinkDocs.map((ad) => {
+      const parent =
+        (ad.baseLandingId ? baseById.get(String(ad.baseLandingId)) : null) ||
+        (ad.baseLandingSlug ? baseBySlug.get(ad.baseLandingSlug) : null);
+      const parentUrl = normalizeBaseUrl(parent?.baseUrl || ad.baseUrl, parent?.slug || ad.baseLandingSlug);
+      const code = (ad.adCode || "").toLowerCase();
+      const pv = pvByAdCode[code] || 0;
+      const uv = uvSetByAdCode[code]?.size || 0;
+      const consults = convByAdCode[code] || 0;
+      const matched = matchedByAdCode[code] || 0;
+      const completed = completedByAdCode[code] || 0;
+      return {
+        ...ad,
+        parentName: parent?.name || ad.baseLandingSlug || "-",
+        parentCategory: parent?.category || ad.category || "기타",
+        parentUrl,
+        trackingPath: appendChQuery(parentUrl, code),
+        stats: {
+          pv,
+          uv,
+          consults,
+          matched,
+          completed,
+          convRate: pv > 0 ? Math.round((consults / pv) * 1000) / 10 : null,
+        },
+      };
+    });
+
+    const customClones = await Promise.all(
+      customCloneDocs.map(async (p) => {
         let resolvedHeroStorageUrl = "";
         if (p.heroOverride?.bgStorageId) {
           resolvedHeroStorageUrl =
@@ -680,13 +1075,30 @@ export const listLandingPages = query({
       })
     );
 
+    const totalAdPv = adLinks.reduce((s, x) => s + x.stats.pv, 0);
+    const totalAdConsults = adLinks.reduce((s, x) => s + x.stats.consults, 0);
+
     return {
       mainStats: {
         pv: pvBySlug["main"] || 0,
         uv: uvSetBySlug["main"]?.size || 0,
         conversions: convBySlug["main"] || 0,
       },
-      pages: resolvedPages,
+      basePages,
+      adLinks,
+      customClones,
+      pages: customClones, // backward compat
+      partners: partners
+        .filter((p) => p.status !== "suspended")
+        .map((p) => ({ id: p._id, name: p.name, code: p.code })),
+      summary: {
+        totalBase: basePages.length,
+        totalAdLinks: adLinks.length,
+        totalAdPv,
+        totalAdConsults,
+        avgConvRate:
+          totalAdPv > 0 ? Math.round((totalAdConsults / totalAdPv) * 1000) / 10 : null,
+      },
     };
   },
 });
@@ -908,10 +1320,13 @@ export const listConsultations = query({
       const isSmartCare =
         !isSmartCare60 &&
         (r.productCode === "LIVON_CARE_36" || r.landingSlug === "smartcare");
+      const isCallback = r.requestType === "care_callback";
       const categoryLabel = isSmartCare60
         ? "AI홈케어 60"
         : isSmartCare
         ? "AI홈케어"
+        : isCallback
+        ? "간병 전화 상담"
         : "간병 신청";
       const productName =
         r.productName ||
@@ -920,10 +1335,21 @@ export const listConsultations = query({
           : isSmartCare
           ? "리본 AI홈케어 (36개월)"
           : "");
+      const displayName = r.name || (isCallback ? "(미입력 · 전화 상담)" : "-");
       const details = [
-        { label: "신청자 이름", value: r.name },
+        { label: "신청자 이름", value: displayName },
         { label: "연락처", value: r.phone },
       ];
+      if (isCallback) {
+        details.push(
+          { label: "희망 통화 시간", value: r.preferredStartDate },
+          { label: "동의 버전", value: r.consentVersion || "-" },
+          { label: "동의 시각", value: r.consentAcceptedAt || "-" },
+          { label: "유입 채널 구분", value: r.channelSource || "-" },
+          { label: "광고 소재", value: r.creative || "-" },
+          { label: "외부 요청 ID", value: r.externalId || "-" }
+        );
+      }
       if (productName) {
         details.push({
           label: "신청 상품",
@@ -947,7 +1373,7 @@ export const listConsultations = query({
         productName,
         selectedOption: r.selectedOption || "",
         requestCode: r.requestCode,
-        name: r.name,
+        name: displayName,
         phone: r.phone,
         summary: isSmartCare60
           ? `${r.region} · ${r.selectedOption || "상담 후 결정"} · ${r.preferredStartDate}`
@@ -965,6 +1391,11 @@ export const listConsultations = query({
         utmSource: r.utmSource || "",
         utmMedium: r.utmMedium || "",
         utmCampaign: r.utmCampaign || "",
+        adLinkCode: r.adLinkCode || "",
+        adChannel: r.adChannel || "",
+        adCampaign: r.adCampaign || "",
+        adType: r.adType || "",
+        adPartnerName: r.adPartnerName || "",
         ip: r.ip || "",
         createdAt: r.createdAt,
         updatedAt: r.updatedAt || r.createdAt,
@@ -998,6 +1429,11 @@ export const listConsultations = query({
         utmSource: m.utmSource || "",
         utmMedium: m.utmMedium || "",
         utmCampaign: m.utmCampaign || "",
+        adLinkCode: m.adLinkCode || "",
+        adChannel: m.adChannel || "",
+        adCampaign: m.adCampaign || "",
+        adType: m.adType || "",
+        adPartnerName: m.adPartnerName || "",
         ip: m.ip || "",
         createdAt: m.createdAt,
         updatedAt: m.updatedAt || m.createdAt,
@@ -1033,6 +1469,11 @@ export const listConsultations = query({
         utmSource: c.utmSource || "",
         utmMedium: c.utmMedium || "",
         utmCampaign: c.utmCampaign || "",
+        adLinkCode: c.adLinkCode || "",
+        adChannel: c.adChannel || "",
+        adCampaign: c.adCampaign || "",
+        adType: c.adType || "",
+        adPartnerName: c.adPartnerName || "",
         ip: c.ip || "",
         createdAt: c.createdAt,
         updatedAt: c.updatedAt || c.createdAt,
@@ -1070,6 +1511,11 @@ export const listConsultations = query({
         utmSource: p.utmSource || "",
         utmMedium: p.utmMedium || "",
         utmCampaign: p.utmCampaign || "",
+        adLinkCode: p.adLinkCode || "",
+        adChannel: p.adChannel || "",
+        adCampaign: p.adCampaign || "",
+        adType: p.adType || "",
+        adPartnerName: p.adPartnerName || "",
         ip: p.ip || "",
         createdAt: p.createdAt,
         updatedAt: p.updatedAt || p.createdAt,
@@ -1211,6 +1657,7 @@ const trackPayloadValidator = {
   utmCampaign: v.optional(v.string()),
   utmTerm: v.optional(v.string()),
   utmContent: v.optional(v.string()),
+  adCode: v.optional(v.string()),
   userAgent: v.optional(v.string()),
   screenSize: v.optional(v.string()),
   language: v.optional(v.string()),
@@ -1220,10 +1667,36 @@ async function insertVisitRecord(ctx: MutationCtx, args: any) {
   const now = Date.now();
   const { dateKey, hourKey } = getKstDateParts(now);
   const referrer = (args.referrer || "").trim();
+  const resolvedAdCode = (args.adCode || extractChFromPath(args.path) || "")
+    .trim()
+    .toLowerCase();
+
+  let adChannel: string | undefined;
+  let adCampaign: string | undefined;
+  let adType: string | undefined;
+  let adPartnerName: string | undefined;
+  let resolvedLandingSlug = (args.landingSlug || "main").trim() || "main";
+
+  if (resolvedAdCode) {
+    const adDoc = await ctx.db
+      .query("landingPages")
+      .withIndex("by_adCode", (q) => q.eq("adCode", resolvedAdCode))
+      .first();
+    if (adDoc) {
+      adChannel = adDoc.adChannel || undefined;
+      adCampaign = adDoc.adCampaign || adDoc.name || undefined;
+      adType = adDoc.adType || undefined;
+      adPartnerName = adDoc.partnerName || "직영";
+      if (adDoc.baseLandingSlug && resolvedLandingSlug === "main") {
+        resolvedLandingSlug = adDoc.baseLandingSlug;
+      }
+    }
+  }
+
   const { channel, referrerDomain } = classifyChannel(
     referrer,
-    args.utmSource,
-    args.utmMedium
+    args.utmSource || adChannel,
+    args.utmMedium || adType
   );
   const { deviceType, os, browser } = parseUserAgent(args.userAgent);
 
@@ -1235,7 +1708,7 @@ async function insertVisitRecord(ctx: MutationCtx, args: any) {
     visitorId: args.visitorId.slice(0, 80),
     ip: (args.ip || "알수없음").slice(0, 64),
     path: (args.path || "/").slice(0, 200),
-    landingSlug: (args.landingSlug || "main").trim() || "main",
+    landingSlug: resolvedLandingSlug,
     referrer: referrer.slice(0, 500),
     referrerDomain,
     channel,
@@ -1244,6 +1717,11 @@ async function insertVisitRecord(ctx: MutationCtx, args: any) {
     utmCampaign: args.utmCampaign?.slice(0, 120) || undefined,
     utmTerm: args.utmTerm?.slice(0, 100) || undefined,
     utmContent: args.utmContent?.slice(0, 100) || undefined,
+    adLinkCode: resolvedAdCode || undefined,
+    adChannel,
+    adCampaign,
+    adType,
+    adPartnerName,
     deviceType,
     os,
     browser,
@@ -1253,7 +1731,7 @@ async function insertVisitRecord(ctx: MutationCtx, args: any) {
     converted: false,
   });
 
-  return { id, ip: args.ip || "", channel };
+  return { id, ip: args.ip || "", channel, adLinkCode: resolvedAdCode || undefined };
 }
 
 export const recordVisitInternal = internalMutation({
@@ -1463,6 +1941,48 @@ export const getAnalyticsDashboard = query({
     const hourly = new Array(24).fill(0);
 
     // Seed landingAggMap with main + existing cloned pages
+    const adLinkAggMap: Record<
+      string,
+      {
+        code: string;
+        adChannel: string;
+        adCampaign: string;
+        baseName: string;
+        category: string;
+        partnerName: string;
+        pv: number;
+        visitors: Set<string>;
+        consults: number;
+        matched: number;
+        completed: number;
+      }
+    > = {};
+    const baseNameById = new Map<string, { name: string; category: string }>();
+    for (const lp of landingPages) {
+      if (lp.pageKind === "base") {
+        baseNameById.set(String(lp._id), { name: lp.name, category: lp.category || "기타" });
+      }
+    }
+    for (const lp of landingPages) {
+      if (lp.pageKind === "ad_link" && lp.adCode) {
+        const code = lp.adCode.toLowerCase();
+        const base = lp.baseLandingId ? baseNameById.get(String(lp.baseLandingId)) : null;
+        adLinkAggMap[code] = {
+          code,
+          adChannel: lp.adChannel || "기타",
+          adCampaign: lp.adCampaign || lp.name,
+          baseName: base?.name || landingNameMap[lp.baseLandingSlug || ""] || lp.baseLandingSlug || "-",
+          category: base?.category || lp.category || "기타",
+          partnerName: lp.partnerName || "직영",
+          pv: 0,
+          visitors: new Set(),
+          consults: 0,
+          matched: 0,
+          completed: 0,
+        };
+      }
+    }
+
     for (const [slug, name] of Object.entries(landingNameMap)) {
       if (landingFilter === "all" || landingFilter === slug) {
         landingAggMap[slug] = {
@@ -1496,6 +2016,31 @@ export const getAnalyticsDashboard = query({
         };
       }
       channelMap[c.channel].conversions++;
+      const cCode = (c.adLinkCode || "").trim().toLowerCase();
+      if (cCode) {
+        if (!adLinkAggMap[cCode]) {
+          adLinkAggMap[cCode] = {
+            code: cCode,
+            adChannel: c.adChannel || c.channel || "기타",
+            adCampaign: c.adCampaign || cCode,
+            baseName: landingNameMap[c.slug] || c.slug,
+            category: "기타",
+            partnerName: c.adPartnerName || "직영",
+            pv: 0,
+            visitors: new Set(),
+            consults: 0,
+            matched: 0,
+            completed: 0,
+          };
+        }
+        adLinkAggMap[cCode].consults++;
+        if (c.status === "matched" || c.status === "consulting") {
+          adLinkAggMap[cCode].matched++;
+        }
+        if (c.status === "completed") {
+          adLinkAggMap[cCode].completed++;
+        }
+      }
     }
 
     for (const l of filteredLogs) {
@@ -1614,6 +2159,27 @@ export const getAnalyticsDashboard = query({
       landingAggMap[slug].pv++;
       landingAggMap[slug].visitors.add(l.visitorId);
       if (l.ip) landingAggMap[slug].ips.add(l.ip);
+
+      const lCode = (l.adLinkCode || extractChFromPath(l.path) || "").trim().toLowerCase();
+      if (lCode) {
+        if (!adLinkAggMap[lCode]) {
+          adLinkAggMap[lCode] = {
+            code: lCode,
+            adChannel: l.adChannel || l.channel || "기타",
+            adCampaign: l.adCampaign || lCode,
+            baseName: landingNameMap[slug] || slug,
+            category: "기타",
+            partnerName: l.adPartnerName || "직영",
+            pv: 0,
+            visitors: new Set(),
+            consults: 0,
+            matched: 0,
+            completed: 0,
+          };
+        }
+        adLinkAggMap[lCode].pv++;
+        adLinkAggMap[lCode].visitors.add(l.visitorId);
+      }
 
       // Device / OS / Browser / Hour
       deviceCount[l.deviceType] = (deviceCount[l.deviceType] || 0) + 1;
@@ -1745,6 +2311,22 @@ export const getAnalyticsDashboard = query({
       channelBreakdown,
       referrerBreakdown,
       utmBreakdown,
+      adLinkBreakdown: Object.values(adLinkAggMap)
+        .map((a) => ({
+          code: a.code,
+          adChannel: a.adChannel,
+          adCampaign: a.adCampaign,
+          baseName: a.baseName,
+          category: a.category,
+          partnerName: a.partnerName,
+          pv: a.pv,
+          uv: a.visitors.size,
+          consults: a.consults,
+          matched: a.matched,
+          completed: a.completed,
+          convRate: a.pv > 0 ? Math.round((a.consults / a.pv) * 1000) / 10 : null,
+        }))
+        .sort((a, b) => b.pv - a.pv || b.consults - a.consults),
       ipBreakdown,
       landingBreakdown,
       deviceStats: {

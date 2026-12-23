@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#fff"><title>리본케어 | AI 간병상담</title>
+<meta name="description" content="병원·재택 간병이 필요할 때, 일정과 비용을 물어보고 가족에게 필요한 간병 상담을 준비하세요.">
+<link rel="icon" href="heart.svg"><link rel="preload" href="spring.png" as="image"><link rel="stylesheet" href="main.css">
+<script defer src="icons.js"></script><script defer src="guide.js"></script><script defer src="policy.js"></script><script defer src="intent.js"></script><script defer src="app.js"></script><script defer src="lead.js"></script><script defer src="/convex-config.js"></script><script defer src="track.js"></script></head>
+<body>
+<header id="top"><div class="bar">
+<button class="brand" data-action="home" aria-label="리본케어 처음 화면"><span class="word"><img src="logo.png" alt="LivOn"></span><span class="brandTxt">AI 간병상담</span></button>
+<nav id="landnav"><a href="#service">서비스 안내</a><a href="#diary">AI 간병일지</a><a href="#faq">자주 묻는 질문</a></nav>
+<button class="subtle newChat" data-action="new"><i data-icon="edit"></i>새 대화</button>
+<button class="btn phone" data-action="call"><i data-icon="phone"></i>전화 상담 신청</button>
+<button class="plain mobilemenu" data-action="menu" aria-label="메뉴 열기"><i data-icon="menu"></i></button>
+</div></header>
+<main>
+<section id="hero">
+<div class="sky"></div>
+<div class="intro">
+<img class="mascot" src="heart.svg" alt="">
+<h1>간병인, <br class="mbr">언제 어디로 필요하세요?</h1>
+<p>전국 어디서든, 병원·재택 간병 비용을 물어보세요.</p>
+</div>
+<div class="chatbar"><button class="plain" data-action="home"><i data-icon="back"></i>처음으로</button><span>리본케어 간병 상담</span><button class="plain" data-action="new"><i data-icon="edit"></i>새 대화</button></div>
+<div class="scroller"><div id="thread" role="log" aria-label="간병 상담 대화" aria-live="polite"></div></div>
+<div id="composer">
+<div id="resume" hidden><span>이어서 상담할 수 있어요.</span><button class="subtle" data-action="resume">이전 대화 보기</button></div>
+<div class="summaryBar" hidden><button data-action="conditions" class="when"><i data-icon="sliders"></i><span id="summary"></span></button><button class="mini" data-action="call">상담 신청</button></div>
+<form id="chat" autocomplete="off">
+<textarea rows="1" maxlength="400" id="input" placeholder="예) 이번 주말부터 파주에서 3일간 간병이 필요해요" aria-label="간병 상담 질문"></textarea>
+<div class="tools"><button type="button" data-action="conditions" class="adjust"><i data-icon="sliders"></i><span>간병 조건 설정</span></button>
+<div class="spacer"></div><button class="plain mic" aria-label="음성으로 질문하기" type="button" data-action="voice"><i data-icon="mic"></i></button>
+<button type="submit" id="send" aria-label="질문 보내기"><i data-icon="send"></i></button></div>
+</form>
+<button id="adQuestion" type="button" hidden></button>
+<div id="pills">
+<button data-ask="간병 비용은 하루에 얼마인가요?"><i data-icon="coins"></i>간병 비용</button>
+<button data-ask="주말에도 간병인을 구할 수 있나요?"><i data-icon="calendar"></i>주말 배정</button>
+<button data-ask="퇴원 후 집에서도 간병이 가능한가요?"><i data-icon="home"></i>재택 간병</button>
+<button data-ask="거동이 어려운 중증 환자도 간병이 가능한가요?"><i data-icon="heart"></i>중증 간병</button>
+</div>
+<div class="fine"><button type="button" data-action="privacy"><i data-icon="lock"></i><span id="modeLabel">기본 안내</span></button><span>이름·연락처·병명은 입력하지 마세요.</span></div>
+</div>
+</section>
+<div id="landing">
+<section id="service" aria-label="서비스 안내">
+<button class="benefit" data-action="s-routes"><img src="trust.svg" alt=""><span><strong>현대해상 · 삼성화재</strong><span>간병인 지원 서비스 운영</span></span></button>
+<button class="benefit" data-action="times"><img src="time.svg" alt=""><span><strong>365일 24시간 신청</strong><span>주말·공휴일에도 온라인 접수</span></span></button>
+<button class="benefit" data-action="diary"><img src="paper.svg" alt=""><span><strong>모바일 AI 간병일지</strong><span>가족과 함께 보는 돌봄 기록</span></span></button>
+</section>
+<section id="routes">
+<div class="pathIntro">
+<div class="kicker"><i data-icon="shield"></i> 리본케어가 직접 맡는 간병인 지원</div>
+<h2>현대해상과 삼성화재의<br>간병인, 누가 연결할까요?</h2>
+<p>현대해상 간병인지원입원일당 특약과 연계한 서비스를 리본케어가 전담 운영합니다. 삼성화재 간병인지원 서비스에서도 리본케어가 간병인을 배정합니다.</p>
+<p class="hint">보험에 가입하지 않으셨어도 일반 유료 상담을 이용하실 수 있어요.</p>
+</div>
+<div class="pathBox">
+<h3>어디로 신청하면 될까요?</h3>
+<div class="pathControls" role="group" aria-label="신청 경로"><button data-route="direct" aria-pressed="true">일반 상담</button><button data-route="hyundai" aria-pressed="false">현대해상</button><button data-route="samsung" aria-pressed="false">삼성화재</button></div>
+<div id="pathDetail" aria-live="polite"></div>
+</div>
+</section>
+<section id="diary" class="feature">
+<div class="story">
+<div class="kicker"><i data-icon="spark"></i> AI 간병일지</div>
+<h2>오늘 엄마는 점심을<br>얼마나 드셨을까?</h2>
+<p>간병인이 적은 식사와 활동, 휴식 기록을<br>AI가 정리하고 담당자가 확인해요.<br>환자와 보호자는 휴대폰에서 하루를 살펴볼 수 있어요.</p>
+<button class="outline" data-action="diary"><i data-icon="book"></i> 간병일지 예시 보기</button>
+<small>이용 서비스와 열람 권한에 따라 제공 범위가 달라집니다.</small>
+</div>
+<div class="paperWrap"><div class="paper"><div class="paperTop"><span>오늘의 간병일지</span><small>예시</small></div>
+<div id="dailyRows">
+<div class="daily"><i data-icon="sun"></i><div><strong>오전 산책</strong><p>휠체어로 창가까지 함께 다녀왔어요.</p></div><time>11:10</time></div>
+<div class="daily"><i data-icon="meal"></i><div><strong>점심 식사</strong><p>밥은 한 공기의 ⅔ 정도 드셨어요.</p></div><time>12:30</time></div>
+<div class="daily"><i data-icon="moon"></i><div><strong>오후 휴식</strong><p>한 시간 정도 편안히 주무셨어요.</p></div><time>14:30</time></div>
+</div>
+<div id="dailySummary" hidden><div class="kicker"><i data-icon="spark"></i> 가족이 읽는 오늘 하루</div><p>오전에는 휠체어로 창가까지 다녀오셨어요. 점심은 밥 한 공기의 ⅔ 정도를 드셨고, 오후에는 한 시간가량 편안히 쉬셨어요.</p><small>간병인 기록을 바탕으로 정리한 가상 예시입니다.</small></div>
+<button class="flip" data-action="flip"><i data-icon="spark"></i><span>AI 요약으로 보기</span></button>
+</div><img src="heart.svg" alt="" loading="lazy"></div>
+</section>
+<section class="scope">
+<div class="kicker"><i data-icon="map"></i> 전국 병원 · 재택 간병 상담</div><h2>식사 한 끼를 돕는 일부터<br>혼자 몸을 돌리기 어려운 분까지</h2><p class="scopeIntro">경증·중증 모두 상담합니다. 필요한 도움과 현장 여건을 확인해 검증된 간병인과의 연결을 돕습니다.</p>
+<div id="places"><button class="active" data-mode="hospital" aria-pressed="true"><i data-icon="plus"></i>병원 간병</button><button data-mode="homecare" aria-pressed="false"><i data-icon="home"></i>재택 간병</button></div>
+<div id="placeInfo" aria-live="polite"></div>
+<p class="exception">지역과 인력 상황에 따라 배정 가능 여부가 달라집니다.<br>감염병 등으로 격리가 필요한 기간에는 배정할 수 없습니다. 의료 처치는 의료진이 담당합니다.</p>
+</section>
+<section id="needs">
+<div class="needsIntro"><div class="kicker"><i data-icon="chat"></i> 보호자 상담 메모</div><h2>부모님께 꼭 필요한<br>도움부터 알려주세요.</h2>
+<p>한국어로 편하게 대화하는 분, 휠체어 이동을 도와본 분처럼 가족에게 중요한 조건을 구체적으로 남겨 보세요.</p>
+<p class="hint">원하시는 항목을 여러 개 고를 수 있어요. 고른 내용은 이 화면의 상담 메모에만 담깁니다.</p></div>
+<div class="checksheet"><div id="needList" role="group" aria-label="상담에서 확인할 내용"></div>
+<button class="btn" data-action="call"><span id="needCount">상담 메모 확인하기</span><i data-icon="edit"></i></button></div>
+</section>
+<section id="faq">
+<div><div class="kicker">자주 묻는 질문</div><h2>간병이 처음이라면</h2><button class="subtle" data-action="ask"><i data-icon="chat"></i> 직접 질문하기</button></div>
+<div id="questions"></div>
+</section>
+<section class="last"><h2>전화로 이야기하고 싶으세요?</h2><p>간병을 시작할 날짜가 정해지지 않아도 괜찮아요.</p>
+<button class="btn" data-action="call"><i data-icon="phone"></i> 전화 상담 신청</button>
+</section>
+<footer><div class="foot"><button class="brand" data-action="home" aria-label="처음으로"><span class="word"><img alt="LivOn" src="logo.png"></span></button>
+<div><b>주식회사 리본케어</b><p>서울시 금천구 가산디지털2로 34, 지밸리더리브스마트타워 325호</p><p>고객케어센터 <a href="tel:16007835">1600-7835</a> · 평일 09:00–18:00 · 점심 12:00–13:00</p></div>
+<div class="footlinks"><button data-action="privacy">상담 안내</button><a href="https://www.livon.care/care" rel="noopener noreferrer" target="_blank">공식 홈페이지</a></div></div></footer>
+</div></main>
+<dialog aria-labelledby="dialogTitle" id="dialog"><div class="modalcap"><h2 id="dialogTitle"></h2><button class="plain" data-action="close" aria-label="닫기"><i data-icon="close"></i></button></div><div id="content"></div></dialog>
+<div role="status" id="toast" hidden></div>
+</body></html>

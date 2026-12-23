@@ -22,6 +22,8 @@
     { "source": "/hyodo/", "destination": "/hyodo/index.html" },
     { "source": "/hyodo/s", "destination": "/hyodo/index.html" },
     { "source": "/hyodo/s/", "destination": "/hyodo/index.html" },
+    { "source": "/care-chat", "destination": "/care-chat/index.html" },
+    { "source": "/care-chat/", "destination": "/care-chat/index.html" },
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/admin/", "destination": "/admin.html" },
     { "source": "/partner", "destination": "/partner.html" },
@@ -48,5 +50,18 @@
     { "source": "/lp/:slug", "destination": "/membership.html" },
     { "source": "/lp/:slug/s", "destination": "/membership.html" },
     { "source": "/lp/:slug/s/", "destination": "/membership.html" }
+  ],
+  "functions": {
+    "api/chat.js": { "maxDuration": 30 },
+    "api/consultations.js": { "maxDuration": 15 }
+  },
+  "headers": [
+    {
+      "source": "/care-chat/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    }
   ]
 }
