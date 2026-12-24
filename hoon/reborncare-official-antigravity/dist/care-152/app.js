@@ -282,7 +282,11 @@ const calc=['계산기에서 일수 조정',()=>{if(proposed){days=[...proposed]
 const later=['더 물어볼게요',()=>{declined=true;bubble('네, 편하게 질문해 주세요. 전화 상담은 원하실 때 신청하시면 돼요.');askInput.focus()}];
 const quote=a=>split(a)+' 기준으로 총 '+total(a)+'일, 예상 간병비는 '+won(total(a)*fee)+'이에요.';
 let lastCalc='';
+const aiTeaser=$('#c152AiTeaser'),aiTeaserClose=$('#c152AiTeaserClose'),AI_TEASER_KEY='livon_c152_ai_teaser_closed';
+try{if(aiTeaser&&sessionStorage.getItem(AI_TEASER_KEY)==='1')aiTeaser.hidden=true}catch{}
+if(aiTeaserClose&&aiTeaser)aiTeaserClose.onclick=()=>{aiTeaser.hidden=true;try{sessionStorage.setItem(AI_TEASER_KEY,'1')}catch{}};
 function openChat(){
+ if(aiTeaser)aiTeaser.hidden=true;
  show(chat);
  if(!log.childElementCount)bubble('안녕하세요. 리본케어입니다. 병원에서 며칠 동안 간병이 필요하신가요? 간병비와 이용 방법을 안내해 드릴게요.',false,[],{sourceLabel:'리본케어 안내'});
  if(edited&&total(days)&&lastCalc!==days.join()){lastCalc=days.join();proposed=[...days];bubble('계산기에서 선택한 '+quote(days),false,declined?[calc]:[consult,calc],{sourceLabel:'계산기 연동'})}

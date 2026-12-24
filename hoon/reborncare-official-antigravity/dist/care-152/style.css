@@ -218,6 +218,38 @@ footer.c152-footer::before{content:"";position:absolute;inset:0;z-index:-1;point
 .sticky span{font-weight:690;font-size:1.18rem;margin-right:auto;letter-spacing:-.04em}
 .sticky span b{font-size:1.55rem;color:var(--teal);font-weight:800}
 .sticky .btn{min-height:50px;border-radius:12px;font-size:17px}
+/* ── Floating AI Chatbot Button (Hero Mascot) ── */
+.c152-ai-fab{position:fixed;right:24px;bottom:24px;z-index:12;display:inline-flex;align-items:center;gap:10px;padding:6px 18px 6px 6px;border-radius:999px;background:linear-gradient(135deg,#0d30d8 0%,#1441e8 58%,#2662ff 100%);color:#fff;box-shadow:0 14px 32px rgba(10,36,160,.36),0 0 0 2px rgba(255,255,255,.85) inset;transition:bottom .25s ease,transform .22s ease,box-shadow .22s ease,opacity .2s ease;animation:c152FabFloat 3.6s ease-in-out infinite}
+.c152-ai-fab:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 18px 38px rgba(10,36,160,.45),0 0 0 2px #ffed34 inset;animation-play-state:paused}
+.c152-ai-fab:focus-visible{outline:3px solid #fd3b78;outline-offset:4px}
+body:has(.sticky:not([hidden])) .c152-ai-fab{bottom:90px}
+body:has(.sticky:not([hidden])) .c152-ai-teaser{bottom:168px}
+body:has(dialog[open]) .c152-ai-fab,body:has(dialog[open]) .c152-ai-teaser{opacity:0;pointer-events:none;transform:translateY(12px) scale(.92)}
+.c152-ai-fab-art{position:relative;width:54px;height:54px;border-radius:50%;flex:none;display:grid;place-items:center}
+.c152-ai-fab-orb{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 28%,#d8f5ff 0%,#63a2ff 72%,#2662ff 100%);border:2px solid #fff;box-shadow:0 4px 12px rgba(6,24,110,.28)}
+.c152-ai-fab-mascot{position:relative;z-index:1;width:52px;height:52px;object-fit:contain;border-radius:50%;transform:translateY(1px);filter:drop-shadow(0 3px 6px rgba(6,20,90,.3))}
+.c152-ai-fab-coin{position:absolute;z-index:2;width:19px;left:-7px;top:-4px;transform:rotate(-16deg);filter:drop-shadow(0 2px 4px rgba(6,18,80,.35));animation:modalFloat 3.2s ease-in-out infinite}
+.c152-ai-fab-spark{position:absolute;z-index:2;width:11px;right:-3px;top:-2px;color:#ffed34;animation:modalTwinkle 2.2s ease-in-out infinite}
+.c152-ai-fab-dot{position:absolute;z-index:3;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:#2ee58d;border:2px solid #1441e8;box-shadow:0 0 0 0 rgba(46,229,141,.68);animation:c152FabPulse 2.2s infinite}
+.c152-ai-fab-copy{display:flex;flex-direction:column;align-items:flex-start;line-height:1.18;text-align:left;padding-right:2px}
+.c152-ai-fab-copy small{font-size:10px;font-weight:750;color:#ffed34;letter-spacing:-.01em}
+.c152-ai-fab-copy strong{font-size:14.5px;font-weight:830;letter-spacing:-.03em;color:#fff;white-space:nowrap}
+.c152-ai-teaser{position:fixed;right:24px;bottom:102px;z-index:11;display:inline-flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-radius:14px 14px 4px 14px;background:#fff;color:#0e254e;border:1.5px solid #c9dbff;box-shadow:0 10px 24px rgba(10,36,130,.16);font-size:12.5px;font-weight:650;transition:bottom .25s ease,opacity .2s ease,transform .2s ease;animation:c152TeaserIn .35s ease both}
+.c152-ai-teaser-btn{padding:0;text-align:left;font-weight:650;color:inherit}
+.c152-ai-teaser-btn b{color:#e52a66;font-weight:820}
+.c152-ai-teaser-close{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:#eef3ff;color:#4a608a;font-size:14px;line-height:1;flex:none}
+.c152-ai-teaser-close:hover{background:#d9e5ff;color:#0e254e}
+@keyframes c152FabFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes c152FabPulse{0%{box-shadow:0 0 0 0 rgba(46,229,141,.7)}70%{box-shadow:0 0 0 7px rgba(46,229,141,0)}100%{box-shadow:0 0 0 0 rgba(46,229,141,0)}}
+@keyframes c152TeaserIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){
+ .c152-ai-fab{right:14px;bottom:calc(18px + env(safe-area-inset-bottom));padding:5px;gap:0;border-radius:50%;box-shadow:0 12px 28px rgba(10,36,160,.4),0 0 0 2px #fff inset}
+ .c152-ai-fab-art{width:54px;height:54px}
+ .c152-ai-fab-copy{display:none}
+ .c152-ai-teaser{right:14px;bottom:calc(90px + env(safe-area-inset-bottom));font-size:12px;padding:7px 9px 7px 12px;max-width:calc(100vw - 28px)}
+ body:has(.sticky:not([hidden])) .c152-ai-fab{bottom:calc(78px + env(safe-area-inset-bottom))}
+ body:has(.sticky:not([hidden])) .c152-ai-teaser{bottom:calc(148px + env(safe-area-inset-bottom))}
+}
 body:has(dialog[open]){overflow:hidden}
 dialog{color:var(--ink);background:white;border:0;padding:0;border-radius:26px;box-shadow:0 24px 80px #081e6b42,0 4px 16px #0b1e5a1c;width:min(500px,94vw);max-width:100%;max-height:90dvh;overflow:hidden}
 dialog[open]{display:flex;flex-direction:column}
