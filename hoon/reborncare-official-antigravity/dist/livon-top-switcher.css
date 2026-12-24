@@ -179,4 +179,8 @@ body.has-livon-switcher .header:not(.scrolled):not(.menu-open) {
     right: 0;
     min-width: 185px;
   }
+  #livonCareDropdown .livon-dropdown-menu {
+    left: 0;
+    right: auto;
+  }
 }

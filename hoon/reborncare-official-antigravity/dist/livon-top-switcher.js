@@ -9,6 +9,10 @@
   const isLifeCare = path === "/lifecare" || path === "/membership-lifecare.html" || path.startsWith("/lp/lifecare");
   const isCarePlus = path === "/care-plus" || path === "/membership-careplus.html" || path.startsWith("/lp/care-plus");
   const isHyodo = path === "/hyodo" || path === "/hyodo/" || path === "/hyodo/index.html";
+  const isCare152 =
+    path === "/care-152" ||
+    path === "/care-152/" ||
+    path.startsWith("/care-152/");
   const isSmartCare60 =
     path === "/smartcare60" ||
     path === "/smartcare60/" ||
@@ -17,7 +21,8 @@
   const isCare =
     (path === "/care" || path === "/membership" || path === "/membership.html" || path.startsWith("/l/") || path.startsWith("/lp/")) &&
     !isLifeCare &&
-    !isCarePlus;
+    !isCarePlus &&
+    !isCare152;
   const isMembershipMain = isCarePlus;
   const isMembershipChild = isLifeCare || isHyodo;
 
@@ -29,7 +34,22 @@
   bar.innerHTML = `
     <div class="livon-switcher-inner">
       <a href="/" class="livon-slant-tab is-home">메인 홈</a>
-      <a href="/care" class="livon-slant-tab ${isCare ? "is-active" : ""}">리본케어</a>
+      <div class="livon-tab-dropdown" id="livonCareDropdown">
+        <a href="/care" class="livon-slant-tab ${isCare ? "is-active" : isCare152 ? "is-parent-active" : ""}" id="livonCareTab" aria-haspopup="true" aria-expanded="false">
+          <span>리본케어</span>
+          <span class="livon-tab-caret" aria-hidden="true">▾</span>
+        </a>
+        <div class="livon-dropdown-menu" role="menu" aria-label="리본케어 상품">
+          <a href="/care" class="livon-dropdown-item ${isCare ? "is-active" : ""}" role="menuitem">
+            <span>리본케어</span>
+            <small>↗</small>
+          </a>
+          <a href="/care-152/" class="livon-dropdown-item ${isCare152 ? "is-active" : ""}" role="menuitem">
+            <span>리본케어-특가</span>
+            <small>↗</small>
+          </a>
+        </div>
+      </div>
       <div class="livon-tab-dropdown" id="livonSmartCareDropdown">
         <a href="/smartcare" class="livon-slant-tab ${isSmartCare ? "is-active" : isSmartCare60 ? "is-parent-active" : ""}" id="livonSmartCareTab" aria-haspopup="true" aria-expanded="false">
           <span>리본 AI홈케어</span>
