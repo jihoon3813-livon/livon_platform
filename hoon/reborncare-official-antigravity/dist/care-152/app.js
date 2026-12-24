@@ -180,7 +180,8 @@ form.onsubmit=async e=>{
  }
 };
 book.addEventListener('close',()=>{form.reset();showBookError('')});
-const log=$('#msgs'),chatModeText=$('#chatModeText'),chatModeBtn=$('#chatModeBtn'),askInput=$('#ask input'),askBtn=$('#ask button');
+const log=$('#msgs'),chatScroll=$('#chatScroll')||log,chatModeText=$('#chatModeText'),chatModeBtn=$('#chatModeBtn'),askInput=$('#ask input'),askBtn=$('#ask button');
+const scrollChatBottom=()=>{if(chatScroll)chatScroll.scrollTop=chatScroll.scrollHeight};
 let declined=false,chatAccess='checking',chatConsent='allow',chatHistory=[],chatBusy=false,chatAbort=null,chatSimulation=false;
 const chatAvailability=fetch('/api/chat',{cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(3000):undefined})
  .then(r=>r.ok?r.json():null)
@@ -266,7 +267,7 @@ function bubble(msg,me=false,buttons=[],opts={}){
  else{const body=document.createElement('span');body.textContent=msg;row.append(body)}
  buttons.forEach(([title,fn])=>{let b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=fn;row.append(b)});
  if(!me&&opts.feedback)attachFeedback(row,opts.intent||'general',opts.sourceMode||'local');
- log.append(row);log.scrollTop=log.scrollHeight;
+ log.append(row);scrollChatBottom();
  return row;
 }
 if(chatModeBtn)chatModeBtn.onclick=()=>{
@@ -285,7 +286,8 @@ function openChat(){
  show(chat);
  if(!log.childElementCount)bubble('안녕하세요. 리본케어입니다. 병원에서 며칠 동안 간병이 필요하신가요? 간병비와 이용 방법을 안내해 드릴게요.',false,[],{sourceLabel:'리본케어 안내'});
  if(edited&&total(days)&&lastCalc!==days.join()){lastCalc=days.join();proposed=[...days];bubble('계산기에서 선택한 '+quote(days),false,declined?[calc]:[consult,calc],{sourceLabel:'계산기 연동'})}
- log.scrollTop=log.scrollHeight;
+ if(log.querySelectorAll('.bubble').length>1)scrollChatBottom();
+ else chatScroll.scrollTop=0;
 }
 $$('[data-chat]').forEach(el=>el.onclick=openChat);
 function hospitalDays(t){
@@ -413,8 +415,28 @@ async function sendReply(question){
   clearTimeout(deadline);chatAbort=null;chatBusy=false;askBtn.disabled=false;
  }
 }
-$('#ask').onsubmit=e=>{e.preventDefault();const q=askInput.value;if(!q.trim()||chatBusy)return;askInput.value='';sendReply(q);askInput.focus({preventScroll:true})};
-const morePromptsBtn=$('#morePromptsBtn'),extraPrompts=$('#extraPrompts');
+$('#ask').onsubmit=e=>{e.preventDefault();const q=askInput.value;if(!q.trim()||chatBusy)return;askInput.value='';if(isMobileChat())setPromptsOpen(false);sendReply(q);askInput.focus({preventScroll:true})};
+const togglePromptsBtn=$('#togglePromptsBtn'),promptsBody=$('#promptsBody'),morePromptsBtn=$('#morePromptsBtn'),extraPrompts=$('#extraPrompts');
+const isMobileChat=()=>window.matchMedia('(max-width:760px)').matches;
+function setPromptsOpen(open){
+ if(!promptsBody||!togglePromptsBtn)return;
+ promptsBody.hidden=!open;
+ togglePromptsBtn.setAttribute('aria-expanded',String(open));
+ const lbl=togglePromptsBtn.querySelector('span');
+ if(lbl)lbl.textContent=open?'추천 질문 숨기기':'추천 질문';
+ if(morePromptsBtn){
+  morePromptsBtn.hidden=!open;
+  if(!open&&extraPrompts){
+   extraPrompts.hidden=true;
+   morePromptsBtn.setAttribute('aria-expanded','false');
+   morePromptsBtn.textContent='더보기 +';
+  }
+ }
+}
+if(togglePromptsBtn&&promptsBody){
+ setPromptsOpen(!isMobileChat());
+ togglePromptsBtn.onclick=()=>setPromptsOpen(promptsBody.hidden);
+}
 if(morePromptsBtn&&extraPrompts){
  morePromptsBtn.onclick=()=>{
   const open=extraPrompts.hidden;
@@ -423,5 +445,5 @@ if(morePromptsBtn&&extraPrompts){
   morePromptsBtn.textContent=open?'접기 −':'더보기 +';
  };
 }
-$$('.prompts button:not(#morePromptsBtn)').forEach(el=>el.onclick=()=>sendReply(el.textContent));
+$$('.prompts button').forEach(el=>el.onclick=()=>{if(isMobileChat())setPromptsOpen(false);sendReply(el.textContent)});
 
