@@ -1713,7 +1713,7 @@
                 </select>
               </label>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+            <div class="field-row-3">
               <label class="field" style="margin-bottom:0">
                 <span>가입일 *</span>
                 <input name="enrolledAt" id="memberEnrolledAtInput" type="date" required value="${esc(member?.enrolledAt || todayStr())}" />
@@ -1766,7 +1766,7 @@
 
           <div class="modal-section-card">
             <div class="modal-section-title"><span class="modal-section-num">04</span>가족 1인 정보 및 메모</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:10px;margin-bottom:12px">
+            <div class="field-row-3" style="margin-bottom:12px">
               <label class="field" style="margin-bottom:0">
                 <span>가족 관계</span>
                 <select name="familyRelation">

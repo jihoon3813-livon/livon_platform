@@ -54,6 +54,12 @@
     if (e.target === modalEl) closeModal();
   });
 
+  function setSidebarOpen(open) {
+    document.getElementById("partnerSidebar")?.classList.toggle("is-open", open);
+    document.getElementById("sidebarBackdrop")?.classList.toggle("is-open", open);
+    document.body.classList.toggle("is-sidebar-open", open);
+  }
+
   function buildSidebar() {
     const nav = document.getElementById("partnerSidebarNav");
     const allowed = currentPartner?.allowedServices || [];
@@ -76,7 +82,7 @@
     nav.innerHTML = html;
     nav.querySelectorAll("[data-nav]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.getElementById("partnerSidebar")?.classList.remove("is-open");
+        setSidebarOpen(false);
         switchView(btn.dataset.nav);
       });
     });
@@ -204,14 +210,17 @@
 
   document.getElementById("partnerLogoutBtn")?.addEventListener("click", () => handleLogout(true));
   document.getElementById("openSidebarMobile")?.addEventListener("click", () => {
-    document.getElementById("partnerSidebar")?.classList.add("is-open");
+    setSidebarOpen(true);
   });
   document.getElementById("closeSidebarMobile")?.addEventListener("click", () => {
-    document.getElementById("partnerSidebar")?.classList.remove("is-open");
+    setSidebarOpen(false);
+  });
+  document.getElementById("sidebarBackdrop")?.addEventListener("click", () => {
+    setSidebarOpen(false);
   });
   document.getElementById("partnerLogoLink")?.addEventListener("click", (e) => {
     e.preventDefault();
-    document.getElementById("partnerSidebar")?.classList.remove("is-open");
+    setSidebarOpen(false);
     const firstAllowed = currentPartner?.allowedServices?.[0];
     switchView(firstAllowed ? `${firstAllowed}:members` : "partner:settings");
   });

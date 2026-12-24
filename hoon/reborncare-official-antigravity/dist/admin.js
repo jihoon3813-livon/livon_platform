@@ -388,23 +388,32 @@
     });
   });
 
+  const setSidebarOpen = (open) => {
+    document.getElementById("adminSidebar")?.classList.toggle("is-open", open);
+    document.getElementById("sidebarBackdrop")?.classList.toggle("is-open", open);
+    document.body.classList.toggle("is-sidebar-open", open);
+  };
+
   // Sidebar navigation
   document.querySelectorAll("[data-nav]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.getElementById("adminSidebar")?.classList.remove("is-open");
+      setSidebarOpen(false);
       switchView(btn.dataset.nav);
     });
   });
 
   document.getElementById("openSidebarMobile")?.addEventListener("click", () => {
-    document.getElementById("adminSidebar")?.classList.add("is-open");
+    setSidebarOpen(true);
   });
   document.getElementById("closeSidebarMobile")?.addEventListener("click", () => {
-    document.getElementById("adminSidebar")?.classList.remove("is-open");
+    setSidebarOpen(false);
+  });
+  document.getElementById("sidebarBackdrop")?.addEventListener("click", () => {
+    setSidebarOpen(false);
   });
   document.getElementById("adminLogoLink")?.addEventListener("click", (e) => {
     e.preventDefault();
-    document.getElementById("adminSidebar")?.classList.remove("is-open");
+    setSidebarOpen(false);
     switchView("overview");
   });
 
@@ -946,7 +955,7 @@
       </div>
       <div class="card">
         <div class="toolbar">
-          <input type="search" id="crSearchInput" class="input" placeholder="등록번호, 접수자, 간병대상자, 연락처, 병원명 검색..." value="${escapeHtml(careRegFilter.search)}" style="max-width:340px">
+          <input type="search" id="crSearchInput" class="search-input" placeholder="등록번호, 접수자, 간병대상자, 연락처, 병원명 검색..." value="${escapeHtml(careRegFilter.search)}" style="max-width:340px">
           <button type="button" class="btn btn-secondary btn-sm" id="crRefreshBtn">↻ 새로고침</button>
         </div>
         <div class="table-wrap">
@@ -1735,7 +1744,7 @@
     container.innerHTML = `
       <div class="card">
         <div class="toolbar" style="margin-bottom:0">
-          <div style="display:flex;gap:5px">
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
             <button type="button" class="btn btn-secondary btn-sm" data-range="0">오늘</button>
             <button type="button" class="btn btn-secondary btn-sm" data-range="-6">7일</button>
             <button type="button" class="btn btn-secondary btn-sm" data-range="-13">14일</button>
@@ -1970,18 +1979,20 @@
           </div>
 
           <h4 style="margin:14px 0 8px;font-size:13px;color:var(--muted)">시간대별 접속 분포 (00시 ~ 23시)</h4>
-          <div style="display:grid;grid-template-columns:repeat(24,1fr);gap:3px;height:74px;align-items:end;padding-top:8px">
-            ${(deviceStats.hourly || [])
-              .map((cnt, hr) => {
-                const hPx = Math.max(3, Math.round((cnt / maxHour) * 52));
-                return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px" title="${hr}시: ${cnt}회">
-                  <div style="width:100%;height:${cnt ? hPx : 2}px;background:${
-                  cnt ? "#3b594d" : "#e5e8e3"
-                };border-radius:2px"></div>
-                  <span style="font-size:9px;color:var(--muted)">${hr}</span>
-                </div>`;
-              })
-              .join("")}
+          <div class="hourly-chart-wrap">
+            <div class="hourly-chart">
+              ${(deviceStats.hourly || [])
+                .map((cnt, hr) => {
+                  const hPx = Math.max(3, Math.round((cnt / maxHour) * 52));
+                  return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px" title="${hr}시: ${cnt}회">
+                    <div style="width:100%;height:${cnt ? hPx : 2}px;background:${
+                    cnt ? "#3b594d" : "#e5e8e3"
+                  };border-radius:2px"></div>
+                    <span style="font-size:9px;color:var(--muted)">${hr}</span>
+                  </div>`;
+                })
+                .join("")}
+            </div>
           </div>
 
           <div class="field-row-3" style="margin-top:16px">
@@ -2789,7 +2800,7 @@
             <button type="button" class="btn btn-secondary btn-sm" id="resetBannerHideBtn" title="내 브라우저에서 오늘 하루 보지 않기 기록 초기화">내 브라우저 숨김 해제</button>
           </div>
 
-          <div id="liveRibbonPreview" style="border-radius:8px;overflow:hidden;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;background:${escapeHtml(
+          <div id="liveRibbonPreview" style="border-radius:8px;overflow:hidden;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:22px;background:${escapeHtml(
             topBanner.bgColor || "#253930"
           )};color:${escapeHtml(topBanner.textColor || "#f7f6f2")}">
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:auto">
@@ -3596,7 +3607,7 @@
               )
               .join("")}
           </div>
-          <input type="search" id="lpAdSearchInput" class="search-input" style="min-width:260px" placeholder="광고채널, 캠페인명, 링크코드, 파트너 검색" value="${escapeHtml(landingFilterState.search)}">
+          <input type="search" id="lpAdSearchInput" class="search-input" placeholder="광고채널, 캠페인명, 링크코드, 파트너 검색" value="${escapeHtml(landingFilterState.search)}">
         </div>
 
         <div class="table-wrap">
@@ -4588,7 +4599,7 @@
     const pendingSlack = slackRes.counts?.pending || 0;
 
     container.innerHTML = `
-      <div class="lp-kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <div class="lp-kpi-grid is-cols-4">
         <div class="lp-kpi-card">
           <small>승인 지식베이스</small>
           <strong class="is-teal">${activeCount} / ${kbItems.length}건</strong>
@@ -5510,7 +5521,7 @@
         </form>
       </div>
 
-      <div class="lp-kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px">
+      <div class="lp-kpi-grid is-cols-4" style="margin-top:16px">
         <div class="lp-kpi-card">
           <small>오늘 호출 (${escapeHtml(u.todayKey)})</small>
           <strong>${fmtNum(u.todayCalls)}회</strong>
@@ -5587,22 +5598,26 @@
             <p>일별 합산 토큰 추이 (최대 ${fmtNum(maxDailyTokens === 1 && dailySeries.every((d) => !d.tokens) ? 0 : maxDailyTokens)} 토큰)</p>
           </div>
         </div>
-        <div style="display:flex;align-items:flex-end;gap:6px;height:140px;padding:8px 4px 2px;border-bottom:1px solid var(--line,#e2e8f0)">
-          ${dailySeries
-            .map((d) => {
-              const tok = Number(d.tokens || 0);
-              const pct = tok > 0 ? Math.max(4, Math.round((tok / maxDailyTokens) * 100)) : 0;
-              const shortDate = String(d.date || "").slice(5);
-              return `<div title="${escapeHtml(d.date)}: ${fmtNum(tok)} 토큰 / ${fmtNum(d.calls)}회 / ${fmtUsd(d.costUsd)}" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px">
-                <div style="width:100%;max-width:34px;height:${pct}%;min-height:${tok > 0 ? 4 : 2}px;border-radius:6px 6px 0 0;background:${tok > 0 ? "var(--teal, #0f766e)" : "#e9eff0"}"></div>
-              </div>`;
-            })
-            .join("")}
-        </div>
-        <div style="display:flex;gap:6px;padding:6px 4px 0">
-          ${dailySeries
-            .map((d) => `<div style="flex:1;text-align:center;font-size:10px;color:var(--muted)">${escapeHtml(String(d.date || "").slice(8))}</div>`)
-            .join("")}
+        <div class="ai-daily-chart-wrap">
+          <div class="ai-daily-chart-inner">
+            <div style="display:flex;align-items:flex-end;gap:6px;height:140px;padding:8px 4px 2px;border-bottom:1px solid var(--line,#e2e8f0)">
+              ${dailySeries
+                .map((d) => {
+                  const tok = Number(d.tokens || 0);
+                  const pct = tok > 0 ? Math.max(4, Math.round((tok / maxDailyTokens) * 100)) : 0;
+                  const shortDate = String(d.date || "").slice(5);
+                  return `<div title="${escapeHtml(d.date)}: ${fmtNum(tok)} 토큰 / ${fmtNum(d.calls)}회 / ${fmtUsd(d.costUsd)}" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px">
+                    <div style="width:100%;max-width:34px;height:${pct}%;min-height:${tok > 0 ? 4 : 2}px;border-radius:6px 6px 0 0;background:${tok > 0 ? "var(--teal, #0f766e)" : "#e9eff0"}"></div>
+                  </div>`;
+                })
+                .join("")}
+            </div>
+            <div style="display:flex;gap:6px;padding:6px 4px 0">
+              ${dailySeries
+                .map((d) => `<div style="flex:1;text-align:center;font-size:10px;color:var(--muted)">${escapeHtml(String(d.date || "").slice(8))}</div>`)
+                .join("")}
+            </div>
+          </div>
         </div>
       </div>
     `;
@@ -5874,7 +5889,7 @@
                     ${(col.links || [])
                       .map(
                         (lnk, lIdx) => `
-                      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:5px;align-items:center">
+                      <div class="ft-link-row">
                         <input type="text" data-lnk-lbl="${colIdx}-${lIdx}" value="${escapeHtml(
                           lnk.label
                         )}" placeholder="메뉴명" style="padding:6px 8px;border:1px solid #cfd6cd;border-radius:6px;font-size:12px">
@@ -5905,7 +5920,7 @@
               ${f.socialLinks
                 .map(
                   (s, sIdx) => `
-                <div style="display:grid;grid-template-columns:auto 120px 1fr;gap:10px;align-items:center;margin-bottom:10px">
+                <div class="ft-social-row">
                   <input type="checkbox" data-soc-act="${sIdx}" ${
                     s.isActive ? "checked" : ""
                   } style="accent-color:var(--rose);width:17px;height:17px">
@@ -6101,7 +6116,7 @@
           <input type="checkbox" name="topBarEnabled" ${s.topBarEnabled !== false ? "checked" : ""}>
           <span>상단 프로모션 배너 노출</span>
         </label>
-        <div class="form-grid" style="display:grid;grid-template-columns:1fr 2fr;gap:14px">
+        <div class="form-grid sc-form-grid-12">
           <label class="field">
             <span>배지 문구</span>
             <input type="text" name="topBarBadge" value="${escapeHtml(s.topBarBadge || "")}">
@@ -6122,7 +6137,7 @@
 
         <hr style="margin:22px 0;border:0;border-top:1px solid var(--line)">
         <h3>히어로 섹션</h3>
-        <div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-grid field-row">
           <label class="field">
             <span>상단 작은 문구 (Eyebrow)</span>
             <input type="text" name="heroEyebrow" value="${escapeHtml(s.heroEyebrow || "")}">
@@ -6139,7 +6154,7 @@
 
         <hr style="margin:22px 0;border:0;border-top:1px solid var(--line)">
         <h3>구독 요금 띠 배너 &amp; 상담 연락처</h3>
-        <div class="form-grid" style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px">
+        <div class="form-grid sc-form-grid-211">
           <label class="field">
             <span>요금 띠 안내 문구</span>
             <input type="text" name="stripText" value="${escapeHtml(s.stripText || "")}">
@@ -6153,7 +6168,7 @@
             <input type="text" name="stripNote" value="${escapeHtml(s.stripNote || "")}">
           </label>
         </div>
-        <div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px">
+        <div class="form-grid field-row" style="margin-top:12px">
           <label class="field">
             <span>상담 대표전화</span>
             <input type="text" name="consultPhone" value="${escapeHtml(s.consultPhone || "1600-7835")}">
@@ -6348,7 +6363,7 @@
                       ? draft.specs
                           .map(
                             (sp, idx) => `
-                        <div style="display:grid;grid-template-columns:110px 1fr auto;gap:6px;align-items:center">
+                        <div class="sc60-spec-row">
                           <input type="text" class="sc60-input is-sm sc60-spec-label" data-idx="${idx}" value="${escapeHtml(sp.label)}" placeholder="항목">
                           <input type="text" class="sc60-input is-sm sc60-spec-value" data-idx="${idx}" value="${escapeHtml(sp.value)}" placeholder="내용">
                           <button type="button" class="btn btn-secondary btn-sm" data-del-spec="${idx}" style="padding:4px 8px">×</button>
