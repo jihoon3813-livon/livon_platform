@@ -21,7 +21,7 @@ function refresh(inBook=false,keep=null){
 const a=inBook?draft:days, box=inBook?form:main,n=total(a);
 box.querySelectorAll('.counter input').forEach((el,i)=>{if(el!==keep)el.value=a[i];el.style.width=Math.max(1.3,String(a[i]).length+.35)+'ch'});
 box.querySelectorAll('[data-inc]').forEach(b=>{const i=+b.dataset.place;b.disabled=Number(b.dataset.inc)<0?!a[i]:a[i]>=365});
-if(inBook){$('#subdays').textContent=n?'총 '+n+'일 예상':'이용 기간 미정';$('#subsum').textContent=n?won(fee*n):'하루 '+won(fee);return}
+if(inBook){$('#subdays').textContent=n?'총 '+n+'일 예상':'이용 기간 미정';$('#subsum').textContent=n?won(fee*n):'하루 '+won(fee);const sv=$('#subsave');if(sv){sv.hidden=!n;sv.textContent=n?won((original-fee)*n)+' 할인':'';}return}
 $('#formula').textContent=won(fee)+' × '+n+'일';$('#old').textContent=won(original*n);$('#duration').textContent='총 '+n+'일';$('#sum').textContent=won(fee*n);$('#savings').textContent=won((original-fee)*n)+' 할인';$('#calcBook').textContent=n?'이 일정으로 상담 신청':'일정 없이 상담 신청';
 }
 [main,form].forEach((box,idx)=>{
@@ -176,8 +176,17 @@ function buildLocalReply(q){
  if(act==='decline'){declined=true;return {text:'네, 전화 상담 없이 계속 질문하셔도 돼요.',buttons:[],intent:'general'}}
  if(act==='request'){declined=false;return {text:'신청 화면에서 희망 일정을 확인하실 수 있어요. 지금은 체험 모드로 실제 전화가 걸려 오지 않습니다.',buttons:[consult],intent:'contact'}}
  const cta=()=>declined?[]:[consult,later];
+ if(/어떤회사|뭐하는회사|리본케어가|리본케어는|신뢰|믿을|실적|몇건|몇시간|회사소개/.test(t))return {text:'주식회사 리본케어는 2025년 12월~2026년 12월 운영 기록 기준 누적 139,742시간(완료 496건, 병원 100곳)의 간병 실적을 보유한 전문 간병 운영사예요. 삼성화재 간병인지원 배정과 현대해상 간병인지원입원일당 특약 전담 운영 경험을 바탕으로 AI 간병일지까지 함께 제공하고 있어요.',buttons:cta(),intent:'general'};
+ if(/개인정보|안전하게보호|정보보안|유출/.test(t))return {text:'채팅창에는 성명, 연락처, 병명, 상세 주소, 병실 정보를 입력하지 말아 주세요. 민감 정보는 필터로 차단되며, 전화 상담이 필요할 때만 분리된 신청서에서 입력하시면 돼요.',buttons:[],intent:'general'};
  if(/보험|삼성화재|현대해상|특약|실비|청구/.test(t))return {text:'리본케어는 삼성화재 간병인지원 서비스의 배정을 맡고 현대해상 간병인지원입원일당 특약 서비스를 전담 운영해요. 이 할인은 일반 유료 간병 대상이에요. 보험사 지원은 해당 특약의 신청 절차를 확인해 주세요.',buttons:[],intent:'insurance'};
+ if(/예시.*실제|실제.*달라|가상예시/.test(t))return {text:'페이지의 간병일지는 보호자 이해를 돕기 위해 개인정보를 제외한 실제 13일 기록을 재구성한 예시예요. 실제 이용 시에는 담당 간병인의 일일 기록을 AI가 정리하고 담당자가 확인한 뒤 모바일과 PDF로 제공해요.',buttons:[example],intent:'diary'};
  if(/일지|리포트|기록|보고서|PDF|pdf|모바일/.test(t))return {text:'간병인이 매일 앱에 남긴 내용을 AI가 정리하고 담당자가 확인해요. 간병이 끝나면 환자와 권한이 확인된 보호자가 각각 모바일과 PDF로 보실 수 있어요.',buttons:[example],intent:'diary'};
+ if(/기간내내|하루만|전기간|10%할인/.test(t))return {text:'현재 한시 프로모션은 하루만이 아니라 간병 기간 내내 일일 간병비 기준 약 10% 할인이 적용돼요. 정상가 169,000원에서 하루 152,000원(17,000원 할인)으로 계산됩니다.',buttons:[calc,...(declined?[]:[consult])],intent:'cost'};
+ if(/준비할정보|상담전준비|어떤정보/.test(t))return {text:'병원명(또는 입원 지역 시·군·구), 희망 시작일, 예상 기간, 하루 이용 시간만 대략 정리하셔도 상담을 시작하기 수월해요. 일정이 미정이어도 필요한 도움 중심으로 문의하실 수 있어요.',buttons:cta(),intent:'general'};
+ if(/주말|공휴일/.test(t)&&/신청|접수|상담/.test(t))return {text:'일반 유료 간병 온라인 상담 신청은 주말·공휴일 포함 24시간 가능해요. 고객케어센터 전화(1600-7835)는 평일 09:00~18:00(점심 12:00~13:00, 주말·공휴일 휴무)에 운영돼요.',buttons:cta(),intent:'contact'};
+ if(/바로배정|즉시배정|신청하면바로/.test(t))return {text:'온라인 상담 신청은 담당자 확인을 위한 접수 단계예요. 접수 후 24시간 이내 배정을 목표로 지역·일정·돌봄 범위를 확인한 뒤 진행을 도와드려요.',buttons:cta(),intent:'match'};
+ if(/주간|야간|24시간/.test(t)&&/선택|교대/.test(t))return {text:'주간, 야간, 24시간 등 필요한 시간대를 중심으로 상담하실 수 있어요. 지역·인력 상황에 따라 가능 여부가 달라 상담 시 희망 시간대를 알려 주세요.',buttons:cta(),intent:'match'};
+ if(/추가비용|할증|별도비용/.test(t))return {text:'이 한시 정찰제 특가는 질병·상해 구분 없이 하루 152,000원이며, 간병인 식대·교통비 추가 비용이 없어요. 하루 미만 이용 정산 기준은 상담 시 안내해 드려요.',buttons:[calc,...(declined?[]:[consult])],intent:'cost'};
  if(/언제까지|종료일|마감/.test(t))return {text:'종료일이 아직 정해지지 않은 한시 행사예요. 신청 일정에 대한 할인 적용 여부는 상담 때 확인해 드려요.',buttons:[],intent:'general'};
  if(/취소|변경|환불|연장|교체/.test(t))return {text:'기존 신청의 변경이나 연장, 중도 종료 정산은 이용 조건에 따라 달라요. 담당자나 고객케어센터 1600-7835로 확인해 주세요.',buttons:[],intent:'general'};
  if(/요양보호|방문요양/.test(t))return {text:'간병인은 병원에서 일상 돌봄을 돕는 분이에요. 요양보호사는 국가자격으로, 그 자격을 가진 분도 개인 간병을 맡을 수 있어요. 이 페이지의 요금은 병원 일반 유료 간병에 적용돼요.',buttons:[],intent:'general'};
@@ -270,5 +279,14 @@ async function sendReply(question){
  }
 }
 $('#ask').onsubmit=e=>{e.preventDefault();const q=askInput.value;if(!q.trim()||chatBusy)return;askInput.value='';sendReply(q);askInput.focus({preventScroll:true})};
-$$('.prompts button').forEach(el=>el.onclick=()=>sendReply(el.textContent));
+const morePromptsBtn=$('#morePromptsBtn'),extraPrompts=$('#extraPrompts');
+if(morePromptsBtn&&extraPrompts){
+ morePromptsBtn.onclick=()=>{
+  const open=extraPrompts.hidden;
+  extraPrompts.hidden=!open;
+  morePromptsBtn.setAttribute('aria-expanded',String(open));
+  morePromptsBtn.textContent=open?'접기 −':'더보기 +';
+ };
+}
+$$('.prompts button:not(#morePromptsBtn)').forEach(el=>el.onclick=()=>sendReply(el.textContent));
 
