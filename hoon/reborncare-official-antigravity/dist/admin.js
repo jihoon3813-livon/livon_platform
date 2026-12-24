@@ -4765,25 +4765,32 @@
     const buildLocalFaqDraft = (raw) => {
       const text = String(raw || "").normalize("NFKC").trim();
       const s = text.replace(/\s+/g, "");
-      let category = "정책/금지";
+      let category = "배정/일정";
       if (/보험|특약|삼성화재|현대해상|청구|입원일당/.test(s)) category = "보험/특약";
-      else if (/비용|얼마|요금|가격|추가|할증|결제|견적/.test(s)) category = "비용/견적";
+      else if (/간병비|비용|얼마|요금|가격|할인|프로모션|특가|정찰|정상가|감면|추가|할증|결제|견적|%/.test(s)) category = "비용/견적";
       else if (/주말|공휴일|연휴|설|추석|야간|주간|시간|배정|연장|취소|일정|접수/.test(s)) category = "배정/일정";
       else if (/간병일지|리포트|모바일|기록/.test(s)) category = "AI간병일지";
       else if (/요양보호사|교육|한국어|소통|등록|구직|협회/.test(s)) category = "간병인/교육";
       else if (/재택|가정|퇴원|병원|중증|휠체어|격리|감염/.test(s)) category = "병원/재택";
+      else if (/금지|개인정보|주민번호|연락처입력|독점|확약|보장금지/.test(s)) category = "정책/금지";
 
       const dict = [
-        "보험", "특약", "청구", "서류", "현대해상", "삼성화재", "비용", "요금", "추가비용", "할증",
+        "보험", "특약", "청구", "서류", "현대해상", "삼성화재", "간병비", "비용", "요금", "가격",
+        "할인", "프로모션", "특가", "정찰제", "정상가", "기간", "추가비용", "할증",
         "주말", "공휴일", "연휴", "설", "추석", "야간", "주간", "24시간", "온라인", "접수", "배정",
         "일정", "취소", "연장", "병원", "재택", "퇴원", "중증", "격리", "간병인", "요양보호사",
         "한국어", "교육", "등록", "간병일지", "모바일", "가족", "전화", "고객센터",
       ];
-      const kws = dict.filter((k) => text.includes(k)).slice(0, 6);
+      const kws = dict.filter((k) => text.includes(k)).slice(0, 7);
       const firstSent = text.split(/[.!?\n]/).map((x) => x.trim()).filter(Boolean)[0] || text;
-      const title = firstSent.length > 38 ? firstSent.slice(0, 37) + "…" : firstSent;
+      const title = firstSent.length > 34 ? firstSent.slice(0, 33) + "…" : firstSent;
       const polite = text
-        .replace(/돼요(?=[.\s]|$)/g, "됩니다")
+        .replace(/해주고\s*있어(?=[.\s]|$)/g, "해 드리고 있습니다")
+        .replace(/적용해주고\s*있어(?=[.\s]|$)/g, "적용해 드리고 있습니다")
+        .replace(/하고\s*있어(?=[.\s]|$)/g, "적용하고 있습니다")
+        .replace(/있어(?=[.\s]|$)/g, "있습니다")
+        .replace(/없어(?=[.\s]|$)/g, "없습니다")
+        .replace(/돼요?(?=[.\s]|$)/g, "됩니다")
         .replace(/받아요(?=[.\s]|$)/g, "받습니다")
         .replace(/있어요(?=[.\s]|$)/g, "있습니다")
         .replace(/없어요(?=[.\s]|$)/g, "없습니다")
@@ -4830,6 +4837,11 @@
         if (resp.ok && data?.ok && data.draft) {
           draft = data.draft;
           mode = "ai";
+        } else if (resp.status === 422 && data?.error === "personal_info_detected") {
+          quickConvertBtn.disabled = false;
+          quickConvertBtn.textContent = "FAQ로 자동 정리 ✨";
+          showToast("개인정보(연락처·주민번호·이메일·주소·병실·이름)가 감지되었습니다. 지운 뒤 다시 시도해 주세요.", "error");
+          return;
         }
       } catch {}
       if (!draft) {

@@ -70,13 +70,28 @@ function reportAiUsage(env, fetchImpl, { source = 'kb_draft', model = 'gpt-4.1-m
     .catch(() => {});
 }
 
+function hasAdminPii(raw) {
+  const s = String(raw || '').normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '');
+  const compact = s.replace(/\s+/g, '');
+  const withoutPublicTel = compact.replace(/(?:1600|1588|1577|1544|1899)[-.)]?\d{4}/g, '');
+  return (
+    /\d{6}[-.]?\d{7}/.test(withoutPublicTel) ||
+    /(?:\+?82[-.]?|0)(?:1[016789]|2|[3-6][1-5])[-.)]?\d{3,4}[-.]?\d{4}/.test(withoutPublicTel) ||
+    /01[016789]\d{7,8}/.test(withoutPublicTel) ||
+    /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(s) ||
+    /\d+\s*(?:동\s*\d+\s*호|호실|병동|호\s*병실|번지)/.test(s) ||
+    /[가-힣]{2,10}(?:대로|로|길)\s*\d+/.test(s) ||
+    /(?:환자명|보호자명|성함|이름)\s*[:：은는이가]?\s*[가-힣]{2,4}/.test(s) ||
+    /https?:\/\//i.test(s)
+  );
+}
+
 export async function draftFaqFromNote(note, env = process.env, fetchImpl = fetch) {
   const clean = String(note || '').trim();
   if (clean.length < 6 || clean.length > 1200) {
     return { status: 422, body: { ok: false, error: 'invalid_length' } };
   }
-  const risk = typeof globalThis.careFilter === 'function' ? globalThis.careFilter(clean) : '';
-  if (risk === 'personal') {
+  if (hasAdminPii(clean)) {
     return { status: 422, body: { ok: false, error: 'personal_info_detected' } };
   }
 
@@ -105,14 +120,17 @@ export async function draftFaqFromNote(note, env = process.env, fetchImpl = fetc
 
   const instructions = [
     '당신은 리본케어 챗봇 지식베이스 편집자입니다.',
-    '관리자가 편하게 작성한 운영 메모를 보호자 응대용 표준 FAQ 1건으로 정리하세요.',
+    '관리자가 편하게(반말·구어체·오타 포함) 적은 운영 메모를 보호자 응대용 표준 FAQ 1건으로 완벽하게 다듬으세요.',
     '규칙:',
-    '1. approvedAnswer는 정중한 존댓말(~합니다/~됩니다) 2~4문장으로 깔끔하게 작성하세요.',
-    '2. 메모에 없는 숫자 가격, 확정 배정, 보험금 지급 보장, 독점 표현, 국적/연령 편견을 지어내지 마세요.',
-    '3. 이름·연락처·병실·주소 등 개인정보는 절대 포함하지 마세요.',
-    '4. questionPatterns는 사용자가 검색할 만한 짧은 키워드 3~6개를 쉼표로 구분하세요.',
-    `5. category는 반드시 다음 중 하나를 고르세요: ${ALLOWED_CATEGORIES.join(', ')}`,
-    '6. priority는 50~95 사이 정수입니다.',
+    '1. approvedAnswer는 오타·띄어쓰기를 고치고 정중한 존댓말(~입니다/~됩니다) 2~4문장으로 자연스럽고 명확하게 작성하세요.',
+    '2. 메모에 적힌 핵심 사실과 숫자(예: 할인율, 프로모션 가격, 적용 기간, 운영시간 등)는 임의로 빼거나 바꾸지 말고 정확히 유지하세요. 메모에 없는 사실·확정 배정·보험금 지급 보장·독점 표현·국적/연령 편견은 절대 지어내지 마세요.',
+    '3. title은 핵심 주제를 요약한 짧은 명사형 제목(30자 이내)으로 작성하세요.',
+    '4. questionPatterns는 보호자가 실제로 검색·질문할 만한 짧은 키워드 4~8개를 쉼표로 구분하세요(문장 그대로 넣지 마세요).',
+    `5. category는 반드시 다음 중 가장 정확한 하나를 고르세요: ${ALLOWED_CATEGORIES.join(', ')}`,
+    '   - 간병비·요금·할인·프로모션·특가·정찰제·추가비용 안내 → "비용/견적"',
+    '   - 금지 표현·개인정보 보호·응대 원칙 자체 → "정책/금지" (일반 가격·운영 안내는 절대 "정책/금지"로 분류하지 마세요)',
+    '6. 이름·연락처·병실·주소 등 개인정보는 절대 포함하지 마세요.',
+    '7. priority는 50~95 사이 정수입니다.',
   ].join('\n');
 
   const model = env.OPENAI_MODEL?.trim() || 'gpt-4.1-mini';
