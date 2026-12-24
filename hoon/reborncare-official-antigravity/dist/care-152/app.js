@@ -46,32 +46,38 @@ form.onsubmit=e=>{e.preventDefault();if(!$('#agree').checked)return;
 $('#confirm').textContent=total(draft)?split(draft)+'\n예상 간병비 '+won(total(draft)*fee):'상담 시 일정을 정할 수 있어요.';form.hidden=true;$('#done').hidden=false;form.reset();$('.bookscroll').scrollTop=0;$('#done button').focus({preventScroll:true})};
 book.addEventListener('close',()=>{form.reset()});
 const log=$('#msgs'),chatModeText=$('#chatModeText'),chatModeBtn=$('#chatModeBtn'),askInput=$('#ask input'),askBtn=$('#ask button');
-let declined=false,chatAccess='checking',chatConsent='',chatHistory=[],chatBusy=false,chatQueued=null,chatAbort=null,chatSimulation=false;
+let declined=false,chatAccess='checking',chatConsent='allow',chatHistory=[],chatBusy=false,chatAbort=null,chatSimulation=false;
 const chatAvailability=fetch('/api/chat',{cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(3000):undefined})
  .then(r=>r.ok?r.json():null)
  .then(x=>{chatSimulation=x?.simulation===true;chatAccess=x?.enabled===true?'ready':'local'})
  .catch(()=>{chatAccess='local'})
  .finally(paintChatMode);
+function setNoticeWithLink(text){
+ chatModeText.textContent=text+' ';
+ const a=document.createElement('a');
+ a.className='notice-link';
+ a.href='https://developers.openai.com/api/docs/guides/your-data';
+ a.target='_blank';a.rel='noopener noreferrer';a.textContent='안내';
+ chatModeText.append(a);
+}
 function paintChatMode(){
  if(!chatModeText||!chatModeBtn)return;
  if(chatAccess==='checking'){
-  chatModeText.textContent='연결 확인 중 · 이름, 연락처, 의료정보는 입력하지 마세요.';
+  chatModeText.textContent='AI 상담 연결 중 · 이름·연락처·병명 입력 금지';
   chatModeBtn.hidden=true;return;
  }
  if(chatAccess==='ready'){
   chatModeBtn.hidden=false;
   if(chatConsent==='allow'){
-   chatModeText.textContent=chatSimulation?'개발용 모의 AI 응답 중 · 개인정보 입력 금지':'AI 상담 중 · OpenAI · 개인정보 입력 금지';
-   chatModeBtn.textContent='기본 안내로 전환';
-  }else if(chatConsent==='local'){
-   chatModeText.textContent='기본 안내 모드 · 개인정보 입력 금지';
-   chatModeBtn.textContent='AI 상담 켜기';
+   if(chatSimulation)chatModeText.textContent='개발용 모의 AI 응답 중 · 개인정보 입력 금지';
+   else setNoticeWithLink('AI 상담 · OpenAI 전송 · 개인정보 입력 금지');
+   chatModeBtn.textContent='기본 안내로';
   }else{
-   chatModeText.textContent='AI 상담 가능 · 이름, 연락처, 의료정보는 입력하지 마세요.';
-   chatModeBtn.textContent='AI 설정';
+   chatModeText.textContent='기본 안내 모드 · 외부 전송 없음';
+   chatModeBtn.textContent='AI 상담 켜기';
   }
  }else{
-  chatModeText.textContent='기본 안내 모드 · 이름, 연락처, 의료정보는 입력하지 마세요.';
+  chatModeText.textContent='기본 안내 모드 · 이름·연락처·병명 입력 금지';
   chatModeBtn.hidden=true;
  }
 }
@@ -128,34 +134,10 @@ function bubble(msg,me=false,buttons=[],opts={}){
  log.append(row);log.scrollTop=log.scrollHeight;
  return row;
 }
-function showConsentPrompt(queuedQuestion=''){
- if(queuedQuestion)chatQueued=queuedQuestion;
- log.querySelector('.chat-consent-bubble')?.remove();
- const wrap=document.createElement('div');
- const lead=document.createElement('span');
- lead.textContent=chatSimulation
-  ?'개발용 모의 AI 응답 환경입니다. 이 모드에서는 OpenAI 호출이나 과금이 발생하지 않습니다.'
-  :'AI 상담을 선택하면 입력한 질문과 최근 AI 문답 최대 3쌍이 답변 생성을 위해 OpenAI에 전송됩니다. 이름·연락처·병명·병실 등 개인정보는 입력하지 마세요.';
- const note=document.createElement('p');note.className='chat-consent-note';
- note.append(document.createTextNode('대화 내용은 새로고침하면 비워지며, 안전 점검 로그에 통상 최대 30일간 남을 수 있습니다. '));
- const link=document.createElement('a');link.href='https://developers.openai.com/api/docs/guides/your-data';link.target='_blank';link.rel='noopener noreferrer';link.textContent='데이터 처리 안내 ↗';
- note.append(link);wrap.append(lead,note);
- const choose=mode=>{
-  chatConsent=mode;chatHistory=[];paintChatMode();
-  row.remove();
-  const q=chatQueued;chatQueued=null;
-  if(q)sendReply(q);
- };
- const row=bubble('',false,[
-  ['동의하고 AI 상담 이용하기',()=>choose('allow')],
-  ['전송 없이 기본 안내 이용하기',()=>choose('local')]
- ],{sourceLabel:'상담 방식 선택',htmlNode:wrap});
- row.classList.add('chat-consent-bubble');
-}
 if(chatModeBtn)chatModeBtn.onclick=()=>{
  if(chatBusy)return;
  if(chatConsent==='allow'){chatConsent='local';chatHistory=[];paintChatMode();bubble('기본 안내 모드로 전환했어요. 질문은 외부로 전송되지 않습니다.',false,[],{sourceLabel:'기본 안내',isLocal:true})}
- else showConsentPrompt('');
+ else{chatConsent='allow';chatHistory=[];paintChatMode();bubble('AI 상담 모드로 전환했어요. 질문과 최근 문답 최대 3쌍이 OpenAI로 전송됩니다. 개인정보는 입력하지 마세요.',false,[],{sourceLabel:'AI 상담 · OpenAI'})}
 };
 window.addEventListener('pagehide',()=>{if(chatAbort)chatAbort.abort()});
 const consult=['전화 상담 신청',()=>openBook('chat')];
@@ -246,9 +228,6 @@ async function sendReply(question){
   chatBusy=true;askBtn.disabled=true;
   await chatAvailability;
   chatBusy=false;askBtn.disabled=false;
- }
- if(chatAccess==='ready'&&!chatConsent){
-  showConsentPrompt(q);return;
  }
  bubble(q,true);
  const localPre=buildLocalReply(q);

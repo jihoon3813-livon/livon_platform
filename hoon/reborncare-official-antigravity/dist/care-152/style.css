@@ -179,7 +179,8 @@ dialog::backdrop{background:#08262f6e;backdrop-filter:blur(4px)}
 .dialog-head h2 svg{color:var(--teal)}
 .square{font-size:19px}
 .notice{color:#4a635f;background:#eff9f6;font-size:14px;padding:12px 22px;font-weight:500}
-.notice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;line-height:1.4}
+.notice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;line-height:1.4;font-size:13px}
+.notice-link{color:var(--teal);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 .notice-btn{flex:none;font-size:13px;font-weight:680;color:var(--teal);background:#fff;border:1px solid #b8dcd2;border-radius:999px;padding:4px 10px;white-space:nowrap}
 .notice-btn:hover{background:#e1f5ee}
 .chat-meta{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;font-weight:700;color:#4a635f}
