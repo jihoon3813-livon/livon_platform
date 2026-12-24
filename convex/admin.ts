@@ -673,7 +673,7 @@ const DEFAULT_BASE_LANDINGS = [
     name: "전국 간병비 정찰제 (152,000원)",
     category: "리본케어",
     baseUrl: "/care-152/",
-    description: "병원·재택 동일가 하루 152,000원 한시 특가 프로모션 랜딩페이지입니다.",
+    description: "전국 병원(입원) 간병 동일가 하루 152,000원 한시 특가 프로모션 랜딩페이지입니다.",
   },
   {
     slug: "smartcare60",

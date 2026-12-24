@@ -11,9 +11,9 @@ const sticky=$('.sticky');
 function bar(){sticky.hidden=$('.heroact').getBoundingClientRect().bottom>=$('header').offsetHeight||$('.bottom').getBoundingClientRect().top<window.innerHeight-60}
 window.addEventListener('scroll',bar,{passive:true});window.addEventListener('resize',bar);bar();
 $$('.faqs details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)$$('.faqs details').forEach(k=>{if(k!==d)k.open=false})}));
-let days=[3,0],draft=[0,0],edited=false,proposed=null,context=guide.blank();
-const total=a=>a[0]+a[1];
-function split(a){return a.map((v,i)=>v?['병원 ','재택 '][i]+v+'일':'').filter(Boolean).join(' · ')}
+let days=[3],draft=[0],edited=false,proposed=null,context=guide.blank();
+const total=a=>a[0];
+function split(a){return a[0]?'병원 '+a[0]+'일':''}
 const main=$('.costbox'), form=$('#schedule'), book=$('#book'),chat=$('#chat');
 $('#start').min=today;
 $$('.costbox .day').forEach((element,i)=>{const dupe=element.cloneNode(true);dupe.querySelector('input').id='edit'+i;dupe.querySelectorAll('button').forEach(b=>b.type='button');$('.bookingDays').append(dupe)});
@@ -30,10 +30,10 @@ $('#formula').textContent=won(fee)+' × '+n+'일';$('#old').textContent=won(orig
  box.querySelectorAll('[data-inc]').forEach(el=>el.onclick=()=>{const i=+el.dataset.place;change(i,(is?draft:days)[i]+Number(el.dataset.inc))});
  box.querySelectorAll('.counter input').forEach((el,i)=>{el.addEventListener('focus',()=>el.select());el.oninput=()=>{let t=el.value.replace(/\D/g,'');el.value=t?Math.min(365,+t):'';change(i,+el.value,el)};el.onblur=()=>refresh(is)});
 });refresh();
-$('#reset').onclick=()=>{days=[0,0];edited=true;proposed=null;refresh()};
+$('#reset').onclick=()=>{days=[0];edited=true;proposed=null;refresh()};
 function show(el){const other=$('dialog[open]');if(other)other.close();el.showModal();el.querySelector('.square').focus({preventScroll:true})}
 function openBook(source){
-const fromCalc=source==='calcBook', selected=fromCalc?days:(proposed||(edited?days:[0,0]));
+const fromCalc=source==='calcBook', selected=fromCalc?days:(proposed||(edited?days:[0]));
 draft=[...selected];
 form.reset();form.hidden=false;$('#done').hidden=true;
 $('#area').value=context.area||'';$('#start').value=/^\d{4}-/.test(context.start)?context.start:'';
@@ -166,16 +166,16 @@ const quote=a=>split(a)+' 기준으로 총 '+total(a)+'일, 예상 간병비는 
 let lastCalc='';
 function openChat(){
  show(chat);
- if(!log.childElementCount)bubble('안녕하세요. 리본케어입니다. 병원과 집에서 며칠씩 필요하신가요? 간병비와 이용 방법을 안내해 드릴게요.',false,[],{sourceLabel:'리본케어 안내'});
+ if(!log.childElementCount)bubble('안녕하세요. 리본케어입니다. 병원에서 며칠 동안 간병이 필요하신가요? 간병비와 이용 방법을 안내해 드릴게요.',false,[],{sourceLabel:'리본케어 안내'});
  if(edited&&total(days)&&lastCalc!==days.join()){lastCalc=days.join();proposed=[...days];bubble('계산기에서 선택한 '+quote(days),false,declined?[calc]:[consult,calc],{sourceLabel:'계산기 연동'})}
  log.scrollTop=log.scrollHeight;
 }
 $$('[data-chat]').forEach(el=>el.onclick=openChat);
-function mixedDays(t){
+function hospitalDays(t){
  const z=t.replace(/(?:20\d\d년)?\d{1,2}월\d{1,2}일|\d{1,2}일부터/g,'').replace(/일주일/g,'7일').replace(/이틀/g,'2일').replace(/하루/g,'1일').replace(/사흘/g,'3일').replace(/한달/g,'30일');
- const list=Array.from(z.matchAll(/(병원|입원|재택|자택|집|퇴원후)(?:에서|은|는|으로|에|간병|간|도|만|하고|을|를|후|동안|간병인|간병을|간병이|약|으로는)*(\d{1,3})일(?!부터)/g));
+ const list=Array.from(z.matchAll(/(?:병원|입원)(?:에서|은|는|으로|에|간병|간|도|만|하고|을|를|동안|간병인|간병을|간병이|약|으로는)*(\d{1,3})일(?!부터)/g));
  if(!list.length)return null;
- let v=[0,0];for(const m of list)v[/병원|입원/.test(m[1])?0:1]+=+m[2];return Math.max(...v)<=365&&total(v)?v:null
+ const v=list.reduce((sum,m)=>sum+Number(m[1]),0);return v>0&&v<=365?[v]:null
 }
 function buttonsForAiIntent(intent){
  if(intent==='diary')return [example,...(declined?[]:[consult])];
@@ -186,7 +186,10 @@ function buttonsForAiIntent(intent){
 }
 function buildLocalReply(q){
  const t=q.replace(/\s/g,'');
- const parsed=guide.extract(q,context);context=parsed.data;
+ const parsed=guide.extract(q,context);
+ const asksHome=/재택|자택|집에서|집에|집으로|집간병|집도|가정간병|가정에서|퇴원후|^집$|집\d{1,3}일|집(?:과|랑|하고)/.test(t)||/(?:^|[\s,/·])집(?:$|[\s,/·])/.test(q)||parsed.found.place==='재택';
+ const hospInHome=asksHome?hospitalDays(t):null;
+ context=asksHome?{...parsed.data,place:hospInHome?'병원':context.place==='재택'?'':context.place,days:hospInHome?hospInHome[0]+'일':context.days}:parsed.data;
  const act=LivonIntent.decide({question:q,conditions:context});
  if(act==='decline'){declined=true;return {text:'네, 전화 상담 없이 계속 질문하셔도 돼요.',buttons:[],intent:'general'}}
  if(act==='request'){declined=false;return {text:'신청 화면에서 희망 일정을 확인하실 수 있어요. 지금은 체험 모드로 실제 전화가 걸려 오지 않습니다.',buttons:[consult],intent:'contact'}}
@@ -195,34 +198,39 @@ function buildLocalReply(q){
  if(/일지|리포트|기록|보고서|PDF|pdf|모바일/.test(t))return {text:'간병인이 매일 앱에 남긴 내용을 AI가 정리하고 담당자가 확인해요. 간병이 끝나면 환자와 권한이 확인된 보호자가 각각 모바일과 PDF로 보실 수 있어요.',buttons:[example],intent:'diary'};
  if(/언제까지|종료일|마감/.test(t))return {text:'종료일이 아직 정해지지 않은 한시 행사예요. 신청 일정에 대한 할인 적용 여부는 상담 때 확인해 드려요.',buttons:[],intent:'general'};
  if(/취소|변경|환불|연장|교체/.test(t))return {text:'기존 신청의 변경이나 연장, 중도 종료 정산은 이용 조건에 따라 달라요. 담당자나 고객케어센터 1600-7835로 확인해 주세요.',buttons:[],intent:'general'};
- if(/요양보호|방문요양/.test(t))return {text:'간병인은 병원이나 집에서 일상 돌봄을 돕는 분이에요. 요양보호사는 국가자격으로, 그 자격을 가진 분도 개인 간병을 맡을 수 있어요. 이 페이지의 요금은 일반 유료 간병에 적용돼요.',buttons:[],intent:'general'};
+ if(/요양보호|방문요양/.test(t))return {text:'간병인은 병원에서 일상 돌봄을 돕는 분이에요. 요양보호사는 국가자격으로, 그 자격을 가진 분도 개인 간병을 맡을 수 있어요. 이 페이지의 요금은 병원 일반 유료 간병에 적용돼요.',buttons:[],intent:'general'};
  if(/전화번호|고객센터|운영시간|대표번호|몇시/.test(t))return {text:'고객케어센터는 1600-7835, 평일 오전 9시부터 오후 6시까지입니다. 주말에도 온라인 상담을 신청할 수 있어요.',buttons:[],intent:'contact'};
  if(/구직|채용|취업|간병인으로|일자리/.test(t))return {text:'이곳은 환자와 보호자를 위한 간병 서비스 상담 페이지입니다. 간병인으로 일하고 싶으시면 리본케어 홈페이지의 간병인 지원 메뉴를 이용해 주세요.',buttons:[],intent:'general'};
  if(parsed.invalid)return {text:'시작일이 지난 날짜이거나 올바르지 않아요. 다시 입력해 주세요.',buttons:[],intent:'general'};
  if(/반나절|한나절|시간제|시간만|야간만|하루미만|몇시간/.test(t)||(parsed.found.shift&&/시간/.test(parsed.found.shift)&&parsed.found.shift!=='24시간'))return {text:'하루 단위의 행사가는 152,000원이에요. 하루보다 짧은 간병은 이용 가능 시간과 정산 기준을 담당자와 확인해 주세요.',buttons:cta(),intent:'cost'};
- const mixed=mixedDays(t),count=parseInt(parsed.found.days,10);
+ const count=parseInt(parsed.found.days,10);
  const cost=/비용|금액|가격|요금|일당|얼마|비싸|정찰|간병비|견적|계산|할인|식대|교통비|추가|식비|차비|밥값|따로|총액|프로모션/.test(t);
  const needs=/가능|언제|주말|시간내|시간이내|배정|매칭|곧바로|오늘|내일|주일후|필요|시작|급해|공휴일|구해|지금|신청/.test(t)||parsed.found.start||parsed.found.area;
- if(mixed)proposed=mixed;else if(count){const place=context.place==='재택'||(proposed?.[1]&&!proposed[0]&&!parsed.found.place);proposed=place?[0,count]:[count,0]}
- else if(proposed&&parsed.found.place&&!/병원.*집|입원.*재택/.test(t)&&!cost)proposed=context.place==='재택'?[0,total(proposed)]:[total(proposed),0];
  let answers=[];
- if(mixed||count||cost||/병원|재택|자택|집에서|퇴원|입원|질병|상해|환자상태|중증/.test(t)){
+ if(asksHome){
+  answers.push('이 페이지의 정찰제 한시 특가는 병원(입원) 일반 유료 간병 전용이에요. 재택 간병은 안내나 일정 접수를 하지 않아요.');
+  if(hospInHome){
+   proposed=hospInHome;
+   answers.push('병원 간병 '+hospInHome[0]+'일은 '+won(hospInHome[0]*fee)+'이에요. 간병인 식대와 교통비는 따로 내지 않으셔도 돼요.');
+  }else answers.push('병원 간병이 필요하신 일수를 알려주시면 예상 간병비를 계산해 드릴게요.');
+  return {text:answers.join(' '),buttons:hospInHome?[calc,...(declined?[]:[consult])]:cta(),intent:hospInHome||cost?'cost':'general'};
+ }
+ if(count)proposed=[count];
+ if(count||cost||/병원|입원|질병|상해|환자상태|중증/.test(t)){
   const a=proposed||(edited&&total(days)?days:null);
-  if(a&&(mixed||count||cost)&&!/하루(에|는|비용|가격|요금|얼마)|일당/.test(t)){
-   if(a[0]&&a[1])answers.push('병원 '+a[0]+'일은 '+won(a[0]*fee)+', 재택 '+a[1]+'일은 '+won(a[1]*fee)+'으로 총 '+won(fee*total(a))+'이에요.');
-   else if(!parsed.found.place&&!context.place&&!edited)answers.push('병원과 집 모두 '+total(a)+'일이면 '+won(fee*total(a))+'이에요.');
-   else answers.push(quote(a));
-  }else answers.push('전국 어디서나, 병원과 집 모두 하루 152,000원이에요. 정상가보다 하루 17,000원 할인됩니다.');
+  if(a&&(count||cost)&&!/하루(에|는|비용|가격|요금|얼마)|일당/.test(t)){
+   answers.push(quote(a));
+  }else answers.push('전국 병원 어디서나 하루 152,000원이에요. 정상가보다 하루 17,000원 할인됩니다.');
   answers.push('간병인 식대와 교통비는 따로 내지 않으셔도 돼요.');
  }
  if(/거동|부축|이동|식사|돌봄|화장실|기저귀|휠체어|중증|위생|목욕/.test(t)) answers.push('식사나 이동, 위생 관리에 필요한 도움을 알려주시면 담당자가 가능한 돌봄 범위를 확인해 드려요.');
  if(needs){
   let value=[context.area,context.start&&guide.fmt(context.start)].filter(Boolean).join(' · ');
-  answers.push((value?value+' 일정으로 상담을 신청할 수 있어요. ':'')+'접수 후 24시간 이내 배정이 목표예요. 실제 방문 가능 여부와 시간은 담당자가 지역과 일정을 확인한 뒤 안내해 드려요.');
+  answers.push((value?value+' 일정으로 상담을 신청할 수 있어요. ':'')+'접수 후 24시간 이내 배정이 목표예요. 실제 배정 가능 여부와 시간은 담당자가 지역과 일정을 확인한 뒤 안내해 드려요.');
  }
  if(answers.length)return {text:answers.join(' '),buttons:needs?cta():[calc,...(declined?[]:[consult])],intent:cost?'cost':'match'};
  if(/안녕|반가|감사|고마워/.test(q))return {text:'편하게 물어보세요. 필요한 일수를 알려주시면 총액을 계산해 드릴게요.',buttons:[],intent:'general'};
- return {text:'간병비, 배정 일정, 간병일지를 안내할 수 있어요. “병원 3일, 집 4일이면 얼마예요?”처럼 질문해 보세요. 그 외 문의는 담당자와 상담할 수 있어요.',buttons:cta(),intent:'general'};
+ return {text:'간병비, 배정 일정, 간병일지를 안내할 수 있어요. “병원 3일이면 얼마예요?”처럼 질문해 보세요. 그 외 문의는 담당자와 상담할 수 있어요.',buttons:cta(),intent:'general'};
 }
 async function sendReply(question){
  const q=question.trim();if(!q||chatBusy)return;
@@ -232,7 +240,7 @@ async function sendReply(question){
   if(risk==='urgent')return bubble('응급 상황은 이 상담창에서 처리할 수 없습니다. 즉시 119에 연락해 주세요.',false,[],{sourceLabel:'긴급 안내',isLocal:true});
   if(risk==='isolation')return bubble('격리 중인 경우 현장 조건에 따라 간병이 어려울 수 있어요. 자세한 의료정보는 적지 마시고 담당자와 가능 여부를 확인해 주세요.',false,[],{sourceLabel:'기본 안내',isLocal:true});
   if(risk==='health')return bubble('질병이나 상해 종류에 따라 정찰제 금액이 달라지지 않아요. 구체적인 건강정보는 입력하지 마세요. 필요한 돌봄 범위는 담당자가 확인합니다.',false,[],{sourceLabel:'기본 안내',isLocal:true});
-  return bubble('개인정보는 이곳에 남기지 말아 주세요. 연락처 없이도 일수와 장소에 따른 간병비를 확인할 수 있어요.',false,[],{sourceLabel:'기본 안내',isLocal:true});
+  return bubble('개인정보는 이곳에 남기지 말아 주세요. 연락처 없이도 필요한 일수에 따른 간병비를 확인할 수 있어요.',false,[],{sourceLabel:'기본 안내',isLocal:true});
  }
  if(chatAccess==='checking'){
   chatBusy=true;askBtn.disabled=true;
