@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/care-152/carousel.css">
 <script src="/convex-config.js" defer></script>
 <script src="/care-152/track.js" defer></script>
-<script src="/care-152/policy.js" defer></script><script src="/care-152/intent.js" defer></script><script src="/care-152/guide.js" defer></script><script src="/care-152/ico.js" defer></script><script src="/care-152/app.js" defer></script><script src="/care-152/records.js" defer></script>
+<script src="/care-152/policy.js" defer></script><script src="/care-152/regions.js" defer></script><script src="/care-152/intent.js" defer></script><script src="/care-152/guide.js" defer></script><script src="/care-152/ico.js" defer></script><script src="/care-152/app.js" defer></script><script src="/care-152/records.js" defer></script>
 <script src="/care-152/carousel.js" defer></script>
 </head>
 <body>
@@ -257,16 +257,34 @@
   <button class="square modal-close" aria-label="신청창 닫기" data-close><svg aria-hidden="true" class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
 </div>
 <div class="bookscroll">
-<div class="notice book-notice">상담 신청 체험용입니다. 예시 번호로만 진행하며 실제 접수나 연락은 이루어지지 않아요.</div>
-<form id="schedule" autocomplete="off">
-<div class="where"><div><label for="area">지역 <small>선택</small></label><input id="area" placeholder="시·군·구" maxlength="16"></div><div><label for="start">시작일 <small>선택</small></label><input type="date" id="start"></div></div>
+<div class="notice book-notice">희망 일정을 남겨주시면 담당자가 배정 가능 여부를 확인해 빠르게 연락드려요. <b>24시간 온라인 접수</b></div>
+<form id="schedule" autocomplete="on">
+<div class="region-block">
+  <label for="sido">지역 <small class="req">필수</small></label>
+  <div class="where">
+    <select id="sido" required aria-label="시·도 선택"><option value="">시·도 선택</option></select>
+    <select id="sigungu" required disabled aria-label="시·군·구 선택"><option value="">시·도 먼저 선택</option></select>
+  </div>
+</div>
+<div class="date-block">
+  <label for="start">희망 시작일 <small class="req">필수</small></label>
+  <div class="date-wrap" id="startWrap">
+    <input type="date" id="start" required>
+    <svg class="date-ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+  </div>
+</div>
 <div class="price-card"><div class="bookingDays"></div><div class="subtotal"><div><b id="subdays">예상 간병비</b><span id="subsave" class="subsave" hidden></span></div><strong id="subsum"></strong></div></div>
-<div class="where contact-row"><div><label for="tel">연락처 <small>예시 번호</small></label><input type="tel" readonly id="tel" value="010-0000-0000"></div><div><label for="time">통화 희망 시간 <small>선택</small></label><select id="time"><option>가능한 시간에 연락 주세요</option><option>오전 9시–12시</option><option>오후 1시–3시</option><option>오후 3시–6시</option></select></div></div>
-<div class="consent-box"><label class="consent"><input type="checkbox" required id="agree">[체험] 상담을 위한 개인정보 수집·이용에 동의합니다.</label>
-<details class="terms"><summary>안내 보기</summary><p>이 화면은 신청 절차를 확인하는 예시입니다. 입력 내용은 화면에서만 사용하며 서버에 저장하거나 전송하지 않습니다. 동의하지 않으면 신청 체험은 진행되지 않습니다.</p></details></div>
-<button class="btn mainbtn full book-submit" type="submit" id="submit">상담 신청 체험하기</button>
+<div class="where contact-row">
+  <div><label for="bookName">신청자 성함 <small class="req">필수</small></label><input type="text" id="bookName" placeholder="예: 홍길동" maxlength="20" autocomplete="name" required></div>
+  <div><label for="tel">연락처 <small class="req">필수</small></label><input type="tel" id="tel" inputmode="numeric" placeholder="010-1234-5678" maxlength="13" autocomplete="tel" required></div>
+</div>
+<div class="time-block"><label for="time">통화 희망 시간 <small>선택</small></label><select id="time"><option>가능한 시간에 연락 주세요</option><option>오전 9시–12시</option><option>오후 1시–3시</option><option>오후 3시–6시</option></select></div>
+<div class="consent-box"><label class="consent"><input type="checkbox" required id="agree">상담을 위한 개인정보 수집·이용에 동의합니다.</label>
+<details class="terms"><summary>안내 보기</summary><p>수집 항목: 성함, 연락처, 희망 지역·일정, 통화 희망 시간 / 이용 목적: 간병 상담 및 배정 가능 여부 안내 / 보유 기간: 상담 완료 후 1년 또는 삭제 요청 시 즉시 파기. 동의를 거부할 수 있으나 상담 신청이 제한됩니다.</p></details></div>
+<p id="bookError" class="book-error" role="alert" hidden></p>
+<button class="btn mainbtn full book-submit" type="submit" id="submit">간병 상담 신청하기</button>
 </form>
-<div id="done" hidden><div class="mark"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div><h3>상담 신청 체험을 마쳤어요.</h3><p id="confirm"></p><p>실제 접수나 배정은 이루어지지 않았습니다.</p><button class="btn mainbtn full" data-close>확인</button></div>
-<a class="official" href="https://www.livon.care/care" rel="noreferrer" target="_blank">실제 문의는 리본케어 홈페이지에서</a>
+<div id="done" hidden><div class="mark"><svg aria-hidden="true" class="lucide lucide-circle-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div><h3>간병 상담 신청이 접수되었어요.</h3><div id="doneCode" class="done-code" hidden></div><p id="confirm"></p><p class="done-sub">담당자가 확인 후 입력하신 연락처로 안내해 드릴게요.<br>급한 문의는 고객케어센터 1600-7835 (평일 09:00–18:00)</p><button class="btn mainbtn full book-submit" data-close>확인</button></div>
+<p class="book-tel">전화 문의 <a href="tel:16007835">1600-7835</a> · 평일 09:00–18:00</p>
 </div></dialog>
 </body></html>

@@ -14,8 +14,76 @@ $$('.faqs details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)$$('.f
 let days=[3],draft=[0],edited=false,proposed=null,context=guide.blank();
 const total=a=>a[0];
 function split(a){return a[0]?'병원 '+a[0]+'일':''}
-const main=$('.costbox'), form=$('#schedule'), book=$('#book'),chat=$('#chat');
-$('#start').min=today;
+const main=$('.costbox'), form=$('#schedule'), book=$('#book'), chat=$('#chat');
+const sidoEl=$('#sido'), sigunguEl=$('#sigungu'), startEl=$('#start'), startWrap=$('#startWrap'), nameEl=$('#bookName'), telEl=$('#tel'), bookErr=$('#bookError'), submitBtn=$('#submit');
+const REGIONS=window.LIVON_REGIONS||{};
+if(sidoEl){
+ Object.keys(REGIONS).forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;sidoEl.append(o)});
+}
+function fillSigungu(sido,pick=''){
+ if(!sigunguEl)return;
+ sigunguEl.innerHTML='';
+ const list=REGIONS[sido]||[];
+ if(!sido||!list.length){
+  const o=document.createElement('option');o.value='';o.textContent='시·도 먼저 선택';sigunguEl.append(o);sigunguEl.disabled=true;return;
+ }
+ const head=document.createElement('option');head.value='';head.textContent='시·군·구 선택';sigunguEl.append(head);
+ list.forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g;sigunguEl.append(o)});
+ sigunguEl.disabled=false;
+ if(pick&&list.includes(pick))sigunguEl.value=pick;
+ else if(list.length===1)sigunguEl.value=list[0];
+}
+if(sidoEl)sidoEl.onchange=()=>fillSigungu(sidoEl.value);
+function prefillRegion(raw){
+ if(!sidoEl||!raw)return;
+ const txt=String(raw).trim();
+ const sido=Object.keys(REGIONS).find(s=>s===txt||s.startsWith(txt.split(/\s+/)[0])||txt.split(/\s+/)[0]===s.slice(0,2));
+ if(!sido)return;
+ sidoEl.value=sido;
+ const rest=txt.replace(/^\S+\s*/,'').trim();
+ const match=(REGIONS[sido]||[]).find(g=>g===rest||(rest&&g.includes(rest))||(rest&&rest.includes(g)));
+ fillSigungu(sido,match||'');
+}
+function openDatePicker(){
+ if(!startEl)return;
+ if(typeof startEl.showPicker==='function'){try{startEl.showPicker()}catch{}}
+}
+if(startEl){
+ startEl.min=today;
+ startEl.addEventListener('click',openDatePicker);
+}
+if(startWrap){
+ startWrap.addEventListener('click',e=>{if(e.target!==startEl)openDatePicker()});
+}
+function formatPhone(v){
+ const d=String(v||'').replace(/\D/g,'').slice(0,11);
+ if(d.length<=3)return d;
+ if(d.startsWith('02')){
+  if(d.length<=5)return d.slice(0,2)+'-'+d.slice(2);
+  if(d.length<=9)return d.slice(0,2)+'-'+d.slice(2,5)+'-'+d.slice(5);
+  return d.slice(0,2)+'-'+d.slice(2,6)+'-'+d.slice(6);
+ }
+ if(d.length<=7)return d.slice(0,3)+'-'+d.slice(3);
+ if(d.length<=10)return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);
+ return d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7);
+}
+if(telEl)telEl.oninput=()=>{telEl.value=formatPhone(telEl.value)};
+function showBookError(msg){if(!bookErr)return;bookErr.textContent=msg;bookErr.hidden=!msg}
+function getTrackingMeta(){
+ const t=window.LIVON_CARE152_TRACK||{};
+ let saved={};try{saved=JSON.parse(sessionStorage.getItem('livon_utm_meta')||'{}')||{}}catch{}
+ const p=new URLSearchParams(location.search);
+ let sid='';try{sid=sessionStorage.getItem('livon_sid')||''}catch{}
+ return {
+  landingSlug:'care-152',
+  referrer:t.referrer||saved.referrer||'',
+  utmSource:t.utmSource||p.get('utm_source')||saved.utmSource||'',
+  utmMedium:t.utmMedium||p.get('utm_medium')||saved.utmMedium||'',
+  utmCampaign:t.utmCampaign||p.get('utm_campaign')||saved.utmCampaign||'',
+  adCode:(t.adCode||p.get('ch')||saved.adCode||'').trim().toLowerCase(),
+  sessionId:t.sessionId||sid||'',
+ };
+}
 $$('.costbox .day').forEach((element,i)=>{const dupe=element.cloneNode(true);dupe.querySelector('input').id='edit'+i;dupe.querySelectorAll('button').forEach(b=>b.type='button');$('.bookingDays').append(dupe)});
 function refresh(inBook=false,keep=null){
 const a=inBook?draft:days, box=inBook?form:main,n=total(a);
@@ -35,16 +103,83 @@ function show(el){const other=$('dialog[open]');if(other)other.close();el.showMo
 function openBook(source){
 const fromCalc=source==='calcBook', selected=fromCalc?days:(proposed||(edited?days:[0]));
 draft=[...selected];
-form.reset();form.hidden=false;$('#done').hidden=true;
-$('#area').value=context.area||'';$('#start').value=/^\d{4}-/.test(context.start)?context.start:'';
+form.reset();form.hidden=false;$('#done').hidden=true;showBookError('');
+if(submitBtn){submitBtn.disabled=false;submitBtn.textContent='간병 상담 신청하기'}
+fillSigungu('');
+if(context.area)prefillRegion(context.area);
+startEl.value=/^\d{4}-/.test(context.start)?context.start:'';
 refresh(true);show(book);$('.bookscroll').scrollTop=0;
 }
 $$('[data-book]').forEach(b=>b.onclick=()=>openBook(b.id));
 $$('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $$('dialog').forEach(el=>el.onclick=e=>{if(e.target!==el)return;const r=el.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)el.close()});
-form.onsubmit=e=>{e.preventDefault();if(!$('#agree').checked)return;
-$('#confirm').textContent=total(draft)?split(draft)+'\n예상 간병비 '+won(total(draft)*fee):'상담 시 일정을 정할 수 있어요.';form.hidden=true;$('#done').hidden=false;form.reset();$('.bookscroll').scrollTop=0;$('#done button').focus({preventScroll:true})};
-book.addEventListener('close',()=>{form.reset()});
+form.onsubmit=async e=>{
+ e.preventDefault();showBookError('');
+ const sido=(sidoEl?.value||'').trim(), sigungu=(sigunguEl?.value||'').trim();
+ const start=(startEl?.value||'').trim();
+ const name=(nameEl?.value||'').trim();
+ const phone=(telEl?.value||'').trim();
+ const phoneDigits=phone.replace(/\D/g,'');
+ const time=($('#time')?.value||'').trim();
+ if(!sido||!sigungu)return showBookError('시·도와 시·군·구를 선택해 주세요.');
+ if(!start)return showBookError('희망 시작일을 선택해 주세요.');
+ if(!name)return showBookError('신청자 성함을 입력해 주세요.');
+ if(phoneDigits.length<9||phoneDigits.length>11)return showBookError('올바른 연락처를 입력해 주세요.');
+ if(!$('#agree').checked)return showBookError('개인정보 수집·이용에 동의해 주세요.');
+ const convexUrl=(window.LIVON_CONVEX_URL||'').replace(/\/+$/,'');
+ if(!convexUrl)return showBookError('접수 서버에 연결하지 못했습니다. 고객케어센터(1600-7835)로 문의해 주세요.');
+ const region=sido===sigungu?sido:(sido+' '+sigungu);
+ const n=total(draft);
+ const selectedOption=n?`병원 간병 ${n}일 (${won(n*fee)})`:'병원 간병 (기간 미정 · 하루 152,000원)';
+ const msgParts=[
+  `통화 희망 시간: ${time||'미지정'}`,
+  n?`정상가: ${won(n*original)} / 예상 할인: ${won(n*(original-fee))}`:'정찰제 한시 특가(152,000원/일)',
+ ];
+ const meta=getTrackingMeta();
+ if(submitBtn){submitBtn.disabled=true;submitBtn.textContent='접수 중…'}
+ try{
+  const res=await fetch(convexUrl+'/api/mutation',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({
+    path:'submissions:submitCareRequest',
+    args:{
+     name,
+     phone,
+     region,
+     preferredStartDate:start,
+     productCode:'LIVON_CARE_152',
+     productName:'전국 간병비 정찰제 (152,000원)',
+     selectedOption,
+     message:msgParts.join(' · '),
+     landingSlug:meta.landingSlug,
+     referrer:meta.referrer||undefined,
+     utmSource:meta.utmSource||undefined,
+     utmMedium:meta.utmMedium||undefined,
+     utmCampaign:meta.utmCampaign||undefined,
+     adCode:meta.adCode||undefined,
+     sessionId:meta.sessionId||undefined,
+    }
+   })
+  });
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok||data.status==='error')throw new Error(data.errorMessage||'submit_failed');
+  const code=data.value?.requestCode||'';
+  const codeBox=$('#doneCode');
+  if(codeBox){codeBox.hidden=!code;codeBox.textContent=code?'접수번호 '+code:''}
+  $('#confirm').textContent=[
+   `${region} · 시작일 ${start}`,
+   n?`병원 ${n}일 · 예상 간병비 ${won(n*fee)}`:'이용 기간 상담 후 확정 (하루 152,000원)',
+  ].join('\n');
+  form.hidden=true;$('#done').hidden=false;form.reset();fillSigungu('');
+  $('.bookscroll').scrollTop=0;$('#done button').focus({preventScroll:true});
+ }catch{
+  showBookError('접수 중 문제가 발생했습니다. 잠시 후 다시 시도하거나 고객케어센터(1600-7835)로 문의해 주세요.');
+ }finally{
+  if(submitBtn){submitBtn.disabled=false;submitBtn.textContent='간병 상담 신청하기'}
+ }
+};
+book.addEventListener('close',()=>{form.reset();showBookError('')});
 const log=$('#msgs'),chatModeText=$('#chatModeText'),chatModeBtn=$('#chatModeBtn'),askInput=$('#ask input'),askBtn=$('#ask button');
 let declined=false,chatAccess='checking',chatConsent='allow',chatHistory=[],chatBusy=false,chatAbort=null,chatSimulation=false;
 const chatAvailability=fetch('/api/chat',{cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(3000):undefined})
@@ -174,7 +309,7 @@ function buildLocalReply(q){
  context=asksHome?{...parsed.data,place:hospInHome?'병원':context.place==='재택'?'':context.place,days:hospInHome?hospInHome[0]+'일':context.days}:parsed.data;
  const act=LivonIntent.decide({question:q,conditions:context});
  if(act==='decline'){declined=true;return {text:'네, 전화 상담 없이 계속 질문하셔도 돼요.',buttons:[],intent:'general'}}
- if(act==='request'){declined=false;return {text:'신청 화면에서 희망 일정을 확인하실 수 있어요. 지금은 체험 모드로 실제 전화가 걸려 오지 않습니다.',buttons:[consult],intent:'contact'}}
+ if(act==='request'){declined=false;return {text:'아래 버튼에서 희망 지역, 일정, 연락처를 남기시면 담당자가 확인 후 연락드려요.',buttons:[consult],intent:'contact'}}
  const cta=()=>declined?[]:[consult,later];
  if(/어떤회사|뭐하는회사|리본케어가|리본케어는|신뢰|믿을|실적|몇건|몇시간|회사소개/.test(t))return {text:'주식회사 리본케어는 2025년 12월~2026년 12월 운영 기록 기준 누적 139,742시간(완료 496건, 병원 100곳)의 간병 실적을 보유한 전문 간병 운영사예요. 삼성화재 간병인지원 배정과 현대해상 간병인지원입원일당 특약 전담 운영 경험을 바탕으로 AI 간병일지까지 함께 제공하고 있어요.',buttons:cta(),intent:'general'};
  if(/개인정보|안전하게보호|정보보안|유출/.test(t))return {text:'채팅창에는 성명, 연락처, 병명, 상세 주소, 병실 정보를 입력하지 말아 주세요. 민감 정보는 필터로 차단되며, 전화 상담이 필요할 때만 분리된 신청서에서 입력하시면 돼요.',buttons:[],intent:'general'};

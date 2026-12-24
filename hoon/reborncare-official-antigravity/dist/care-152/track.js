@@ -3,9 +3,7 @@
 (() => {
   try {
     const siteUrl = (window.LIVON_CONVEX_SITE_URL || '').replace(/\/+$/, '');
-    if (!siteUrl) return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get('preview') === '1') return;
 
     const getId = (storage, key, prefix) => {
       try {
@@ -20,19 +18,18 @@
       }
     };
 
-    const ch = (params.get('ch') || '').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '').slice(0, 32);
-    const utmSource = (params.get('utm_source') || '').trim().slice(0, 40);
-    const utmMedium = (params.get('utm_medium') || '').trim().slice(0, 40);
-    const utmCampaign = (params.get('utm_campaign') || '').trim().slice(0, 60);
-    const utmContent = (params.get('utm_content') || '').trim().slice(0, 40);
+    let savedMeta = {};
+    try {
+      savedMeta = JSON.parse(sessionStorage.getItem('livon_utm_meta') || '{}') || {};
+    } catch {
+      savedMeta = {};
+    }
 
-    const safeQs = new URLSearchParams();
-    if (ch) safeQs.set('ch', ch);
-    if (utmSource) safeQs.set('utm_source', utmSource);
-    if (utmMedium) safeQs.set('utm_medium', utmMedium);
-    if (utmCampaign) safeQs.set('utm_campaign', utmCampaign);
-    if (utmContent) safeQs.set('utm_content', utmContent);
-    const safePath = '/care-152/' + (safeQs.toString() ? '?' + safeQs.toString() : '');
+    const ch = (params.get('ch') || savedMeta.adCode || '').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '').slice(0, 32);
+    const utmSource = (params.get('utm_source') || savedMeta.utmSource || '').trim().slice(0, 40);
+    const utmMedium = (params.get('utm_medium') || savedMeta.utmMedium || '').trim().slice(0, 40);
+    const utmCampaign = (params.get('utm_campaign') || savedMeta.utmCampaign || '').trim().slice(0, 60);
+    const utmContent = (params.get('utm_content') || savedMeta.utmContent || '').trim().slice(0, 40);
 
     let extRef = '';
     if (document.referrer) {
@@ -43,16 +40,53 @@
         }
       } catch {}
     }
+    const referrer = extRef || savedMeta.referrer || '';
+
+    const sessionId = getId(sessionStorage, 'livon_sid', 's');
+    const visitorId = getId(localStorage, 'livon_vid', 'v');
+
+    try {
+      sessionStorage.setItem('livon_utm_meta', JSON.stringify({
+        referrer,
+        utmSource,
+        utmMedium,
+        utmCampaign,
+        utmContent,
+        adCode: ch,
+      }));
+    } catch {}
+
+    window.LIVON_CARE152_TRACK = {
+      landingSlug: 'care-152',
+      sessionId,
+      visitorId,
+      referrer,
+      utmSource,
+      utmMedium,
+      utmCampaign,
+      utmContent,
+      adCode: ch,
+    };
+
+    if (!siteUrl || params.get('preview') === '1') return;
+
+    const safeQs = new URLSearchParams();
+    if (ch) safeQs.set('ch', ch);
+    if (utmSource) safeQs.set('utm_source', utmSource);
+    if (utmMedium) safeQs.set('utm_medium', utmMedium);
+    if (utmCampaign) safeQs.set('utm_campaign', utmCampaign);
+    if (utmContent) safeQs.set('utm_content', utmContent);
+    const safePath = '/care-152/' + (safeQs.toString() ? '?' + safeQs.toString() : '');
 
     fetch(siteUrl + '/api/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        sessionId: getId(sessionStorage, 'livon_sid', 's'),
-        visitorId: getId(localStorage, 'livon_vid', 'v'),
+        sessionId,
+        visitorId,
         landingSlug: 'care-152',
         path: safePath,
-        referrer: extRef,
+        referrer,
         utmSource: utmSource || undefined,
         utmMedium: utmMedium || undefined,
         utmCampaign: utmCampaign || undefined,
