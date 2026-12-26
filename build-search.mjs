@@ -92,6 +92,11 @@ function metadata(page, head) {
   };
   if (image) values['og:image'] = values['twitter:image'] = new URL(image.replaceAll('&amp;', '&'), home).href;
   const tags = ['<title>' + escape(title) + '</title>', '<link rel="canonical" href="' + url + '">'];
+  // Serve the care landing's mark from the advertised domain at a stable, square URL.
+  if (['/', '/care', '/care-152/'].includes(page.path)) {
+    head = head.replace(/<link\b[^>]*\brel="(?:shortcut )?icon"[^>]*>/gi, '');
+    tags.push('<link rel="icon" type="image/svg+xml" sizes="192x192" href="' + home + 'favicon.svg">');
+  }
   for (const [key, value] of Object.entries(values)) {
     const attr = key.startsWith('og:') ? 'property' : 'name';
     tags.push('<meta ' + attr + '="' + key + '" content="' + escape(value) + '">');
@@ -147,6 +152,8 @@ for (const line of ['Disallow: /admin', 'Disallow: /partner', 'Sitemap: ' + home
 const sitemap = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
   ...publicPages.map(p => '  <url><loc>' + origin + p.path + '</loc></url>'), '</urlset>', ''].join('\n');
 for (const [file, html] of outputs) write(file, html);
+const careIcon = read('care-152/assets/heart.svg').replace('<svg ', '<svg width="192" height="192" ');
+write('favicon.svg', careIcon);
 write('sitemap.xml', sitemap);
 write('robots.txt', robots);
 // The existing wildcard permits Googlebot, Yeti, OAI-SearchBot and Bingbot.
