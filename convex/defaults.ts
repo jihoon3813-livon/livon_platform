@@ -43,15 +43,15 @@ export const DEFAULT_FOOTER_SETTINGS = {
   csHolidayNote: "주말·공휴일 휴무 · 온라인 간병 신청은 24시간 상시 접수",
   csCtaText: "온라인 상담 신청",
   csCtaTarget: "open:apply",
-  companyName: "LivOn Care",
+  companyName: "주식회사 리본케어",
   ceoName: "이승엽",
   bizRegNo: "105-86-21696",
   telecomSalesNo: "",
-  privacyOfficer: "개인정보보호책임자 (livon@livon.care)",
-  address: "서울시 금천구 가산디지털2로 34, 지밸리더리브스마트타워 325호",
+  privacyOfficer: "이승엽 (lsy@livon.care)",
+  address: "서울특별시 금천구 가산디지털2로 34, 3층 325~328호(가산동, 지밸리 더리브스마트타워)",
   tel: "1600-7835",
   fax: "02-6203-6502",
-  email: "livon@livon.care",
+  email: "lsy@livon.care",
   copyright: "© LivOn Care. All rights reserved.",
   showAdminLink: true,
   adminLinkLabel: "관리자 콘솔",
@@ -91,7 +91,7 @@ export const DEFAULT_FOOTER_SETTINGS = {
     { type: "youtube", label: "유튜브", url: "", isActive: false },
   ],
   privacyHtml:
-    "<h3>1. 개인정보의 수집 및 이용 목적</h3><p>LivOn Care는 간병 상담 신청, 제휴 멤버십 가입내역 조회 및 혜택 안내, 간병인 지원 접수, 기업·기관 제휴 문의 응대를 위해 최소한의 개인정보를 처리합니다.</p><h3>2. 수집하는 개인정보 항목</h3><p>• 필수항목: 성명(또는 담당자명), 연락처(휴대전화번호), 서비스 지역/희망일 또는 문의내용<br>• 자동수집항목: 접속 IP 정보, 접속 일시, 유입 경로(Referrer), 브라우저 및 기기 정보</p><h3>3. 보유 및 이용 기간</h3><p>수집된 개인정보는 상담 및 서비스 제공 목적 달성 후 관련 법령에 따라 일정 기간 보관 후 지체 없이 파기합니다. (소비자 불만 또는 분쟁처리에 관한 기록: 3년)</p><h3>4. 개인정보 보호책임자 안내</h3><p>문의처: 1600-7835 / 이메일: livon@livon.care</p>",
+    "<h3>1. 개인정보의 수집 및 이용 목적</h3><p>LivOn Care는 간병 상담 신청, 제휴 멤버십 가입내역 조회 및 혜택 안내, 간병인 지원 접수, 기업·기관 제휴 문의 응대를 위해 최소한의 개인정보를 처리합니다.</p><h3>2. 수집하는 개인정보 항목</h3><p>• 필수항목: 성명(또는 담당자명), 연락처(휴대전화번호), 서비스 지역/희망일 또는 문의내용<br>• 자동수집항목: 접속 IP 정보, 접속 일시, 유입 경로(Referrer), 브라우저 및 기기 정보</p><h3>3. 보유 및 이용 기간</h3><p>수집된 개인정보는 상담 및 서비스 제공 목적 달성 후 관련 법령에 따라 일정 기간 보관 후 지체 없이 파기합니다. (소비자 불만 또는 분쟁처리에 관한 기록: 3년)</p><h3>4. 개인정보 보호책임자 안내</h3><p>성명: 이승엽 / 문의처: 1600-7835 / 이메일: lsy@livon.care</p>",
   termsHtml:
     "<h3>제1조 (목적)</h3><p>본 약관은 LivOn Care(이하 '회사')가 운영하는 공식 웹사이트 및 온라인 상담·멤버십 안내 서비스의 이용 조건 및 절차를 규정함을 목적으로 합니다.</p><h3>제2조 (서비스의 내용)</h3><p>회사는 간병 서비스 연결 상담, 제휴 멤버십 혜택 조회 및 이용 안내, AI 간병일지 열람 안내, 간병인 지원 및 기업 제휴 접수 서비스를 제공합니다.</p><h3>제3조 (이용자의 의무 및 유의사항)</h3><p>온라인 간병 신청은 전문 상담사의 일정·조건 확인 절차를 거쳐 최종 배정이 확정되며, 제휴 멤버십 혜택은 가입하신 상품의 약정 조건(대상자, 기간, 잔여 횟수)에 따라 제공됩니다.</p>",
 };
@@ -216,5 +216,5 @@ export const DEFAULT_SMARTCARE_SETTINGS = {
   stripPrice: "월 77,000원",
   stripNote: "36개월 약정 · 부가세 포함",
   consultPhone: "1600-7835",
-  footerEmail: "care@livonsmartcare.co.kr",
+  footerEmail: "lsy@livon.care",
 };

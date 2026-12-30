@@ -6175,7 +6175,7 @@
           </label>
           <label class="field">
             <span>문의 이메일</span>
-            <input type="email" name="footerEmail" value="${escapeHtml(s.footerEmail || "care@livonsmartcare.co.kr")}">
+            <input type="email" name="footerEmail" value="${escapeHtml(s.footerEmail || "lsy@livon.care")}">
           </label>
         </div>
 

@@ -684,3 +684,74 @@ export const removeSmartCareMembershipProduct = internalMutation({
     return { deleted: false };
   },
 });
+
+export const updateCompanyFooterInfo = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const updatedPrivacyHtml =
+      "<h3>1. 개인정보의 수집 및 이용 목적</h3><p>주식회사 리본케어는 간병 상담 신청, 제휴 멤버십 가입내역 조회 및 혜택 안내, 간병인 지원 접수, 기업·기관 제휴 문의 응대를 위해 최소한의 개인정보를 처리합니다.</p><h3>2. 수집하는 개인정보 항목</h3><p>• 필수항목: 성명(또는 담당자명), 연락처(휴대전화번호), 서비스 지역/희망일 또는 문의내용<br>• 자동수집항목: 접속 IP 정보, 접속 일시, 유입 경로(Referrer), 브라우저 및 기기 정보</p><h3>3. 보유 및 이용 기간</h3><p>수집된 개인정보는 상담 및 서비스 제공 목적 달성 후 관련 법령에 따라 일정 기간 보관 후 지체 없이 파기합니다. (소비자 불만 또는 분쟁처리에 관한 기록: 3년)</p><h3>4. 개인정보 보호책임자 안내</h3><p>성명: 이승엽 / 문의처: 1600-7835 / 이메일: lsy@livon.care</p>";
+
+    const companyPatch = {
+      companyName: "주식회사 리본케어",
+      ceoName: "이승엽",
+      bizRegNo: "105-86-21696",
+      telecomSalesNo: "",
+      privacyOfficer: "이승엽 (lsy@livon.care)",
+      address: "서울특별시 금천구 가산디지털2로 34, 3층 325~328호(가산동, 지밸리 더리브스마트타워)",
+      email: "lsy@livon.care",
+      privacyHtml: updatedPrivacyHtml,
+    };
+
+    const footerDoc = await ctx.db
+      .query("siteSettings")
+      .withIndex("by_key", (q) => q.eq("key", "footer"))
+      .first();
+
+    if (footerDoc) {
+      await ctx.db.patch(footerDoc._id, {
+        data: {
+          ...DEFAULT_FOOTER_SETTINGS,
+          ...(footerDoc.data || {}),
+          ...companyPatch,
+        },
+        updatedAt: Date.now(),
+      });
+    } else {
+      await ctx.db.insert("siteSettings", {
+        key: "footer",
+        data: {
+          ...DEFAULT_FOOTER_SETTINGS,
+          ...companyPatch,
+        },
+        updatedAt: Date.now(),
+      });
+    }
+
+    const smartcareDoc = await ctx.db
+      .query("siteSettings")
+      .withIndex("by_key", (q) => q.eq("key", "smartcare"))
+      .first();
+
+    if (smartcareDoc) {
+      await ctx.db.patch(smartcareDoc._id, {
+        data: {
+          ...DEFAULT_SMARTCARE_SETTINGS,
+          ...(smartcareDoc.data || {}),
+          footerEmail: "lsy@livon.care",
+        },
+        updatedAt: Date.now(),
+      });
+    } else {
+      await ctx.db.insert("siteSettings", {
+        key: "smartcare",
+        data: {
+          ...DEFAULT_SMARTCARE_SETTINGS,
+          footerEmail: "lsy@livon.care",
+        },
+        updatedAt: Date.now(),
+      });
+    }
+
+    return { ok: true, patchedFooter: !!footerDoc, patchedSmartcare: !!smartcareDoc };
+  },
+});
