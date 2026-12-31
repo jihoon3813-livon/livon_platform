@@ -1,0 +1,49 @@
+name: LivOn Instagram intake rollout
+on:
+  push:
+    branches: ['livon/ig-deploy-2743e29']
+    paths: ['.github/workflows/livon-ig-once.yml']
+permissions:
+  contents: read
+jobs:
+  intake:
+    if: github.repository == 'jihoon3813-livon/livon_platform'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 2743e2990d3effe471a76d8868fef8d58b64a443
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Validate intake and install Convex
+        run: |
+          node --test tests/instagramLeads.test.mjs
+          npm install --ignore-scripts --no-fund --no-audit --package-lock=false
+      - name: Check and deploy approved revision
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.LIVON_ONCE_2743E29 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CONVEX_DEPLOY_KEY"
+          log="$RUNNER_TEMP/deployment.log"
+          trap 'rm -f "$log"' EXIT
+          check() {
+            if ! ./node_modules/.bin/convex deploy "$@" >"$log" 2>&1; then
+              grep -Eo 'TS[0-9]{4,5}|[[:alnum:]_]+Error|[[:alnum:]_]+Failed|[[:alnum:]_]+Unauthorized|[[:alnum:]_]+NotFound|[[:alnum:]_]+Invalid|[[:alnum:]_]+Mismatch|[[:alnum:]_]+Required|[[:alnum:]_]+Forbidden|Invalid[[:alnum:]_]+' "$log" | sort -u | head -30 || true
+              exit 1
+            fi
+          }
+          echo "Checking deployment"
+          check --dry-run
+          if grep -Eiq '(would (delete|remove)|delet(ing|ed) (index|table)|removed index)' "$log"; then
+            echo "Unexpected removal. Stopping."
+            exit 1
+          fi
+          echo "Deploying tested intake"
+          check
+          echo "Deployed"
