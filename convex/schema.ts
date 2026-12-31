@@ -31,6 +31,17 @@ const trackingMetaFields = {
 };
 
 export default defineSchema({
+  // Minimal, non-contact receipt for idempotency, intake state and sync checkpoints.
+  igLeadSync: defineTable({
+    key: v.string(),
+    careId: v.optional(v.id("careRequests")),
+    syncedTo: v.optional(v.number()),
+    updated: v.optional(v.number()),
+    state: v.optional(v.union(
+      v.literal("registered"), v.literal("invalid_phone"), v.literal("needs_consent_review")
+    )),
+  }).index("by_key", ["key"]).index("by_state", ["state"]),
+
   careRequests: defineTable({
     name: v.string(),
     phone: v.string(),
